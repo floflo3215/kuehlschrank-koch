@@ -279,7 +279,9 @@ const XBTN='<div class="dxw"><button class="dx" data-close aria-label="Schließe
 const openD=h=>{$('#toast').classList.add('hide');const D=$('#dlgIn');D.innerHTML=XBTN+h;
   // Speichern/Eintragen-Leiste nach oben holen und dort festhalten – kein Scrollen mehr nötig
   const last=D.lastElementChild,h2=D.querySelector('h2');
-  if(last&&last.classList.contains('row')&&last.querySelector('.pri')&&h2&&last!==h2){last.classList.add('topact');h2.after(last)}
+  if(last&&last.classList.contains('row')&&h2&&last!==h2){const pri=last.querySelector('.pri');
+    if(pri){const bar=document.createElement('div');bar.className='topact';bar.appendChild(pri);h2.after(bar);
+      if(!last.querySelector('button:not([data-close])'))last.remove();else{last.querySelectorAll('[data-close]').forEach(b=>b.remove());last.classList.add('botact')}}}
   $('#dlg').classList.remove('hide');D.scrollTop=0};
 const closeD=()=>$('#dlg').classList.add('hide');
 
@@ -289,6 +291,15 @@ const OFFER_URL='https://raw.githubusercontent.com/floflo3215/kuehlschrank-koch/
 const MARKETS=['Netto','Lidl','REWE','Edeka'];
 let feed=load('kk-offers-feed',null),scanned=load('kk-offers-scan',[]),plan=load('kk-plan',null),fMk=load('kk-offers-mk',[]);
 const eur=v=>v==null?'':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+// Ersparnis: echter Streichpreis/Rabatt aus dem Prospekt, sonst Schätzung ggü. üblichem Normalpreis (€/kg bzw. €/Stück)
+const REF_KG={hack:10.98,fisch:18.99,haehnchen:11.3,haehnchenteile:5.5,schwein:5.99,wuerstchen:6.65,pute:13.9,rind:17.9,apfel:3.49,orange:2.49,birne:3.29,banane:1.69,trauben:5.98,brot:4.2,erdnussbutter:13.9};
+const REF_ST={kiwi:0.45,avocado:1.79,broetchen:0.33,croissant:0.49};
+function saving(o){if(o.alt&&o.alt>o.preis)return{p:o.rabatt||Math.round((1-o.preis/o.alt)*100),alt:o.alt,real:true};
+  if(o.rabatt)return{p:o.rabatt,real:true};
+  let ref=null,cur=null;if(o.kg&&REF_KG[o.ing]){ref=REF_KG[o.ing];cur=o.kg}
+  else{const n=(String(o.menge).match(/^(\d+)\s*Stk/)||[])[1];if(n&&REF_ST[o.ing]){ref=REF_ST[o.ing]*(+n);cur=o.preis}}
+  if(!ref)return null;const p=Math.round((1-cur/ref)*100);return p>=5?{p,real:false}:null}
+const savTag=o=>{const v=saving(o);return v?`<span class="sv${v.real?'':' est'}" title="${v.real?'laut Prospekt':'geschätzt ggü. üblichem Preis'}">${v.real?'':'ca. '}−${v.p} %</span>`:''};
 const dDE=iso=>pd(iso).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
 function activeOffers(){const t=today(),out=[];
   if(feed&&feed.angebote&&(!feed.bis||feed.bis>=t))for(const o of feed.angebote)out.push({...o,src:'feed',von:feed.von,bis:feed.bis});
@@ -308,7 +319,7 @@ const isMeal=r=>!BREAKFAST_R.has(r.name)&&!/pudding|bananenbrot|obstsalat|bowl|p
 function planScore(r,vs,om,used){let sc=0;const req=r.ings.filter(x=>!x.opt),why={st:[],of:[]};
   for(const x of req){const s=src(x.id),id=s.id||x.id,have=vs[id]||0,need=x.g*(planP()/r.srv);
     if(have>=need*0.6){sc+=2;const urg=items.find(i=>i.ing===id&&left(i.exp)<=3);if(urg){sc+=4;why.st.push(K[id].name)}}
-    else if(om[x.id]||om[id]){sc+=2.5;why.of.push(om[x.id]||om[id])}
+    else if(om[x.id]||om[id]){const o=om[x.id]||om[id],v=saving(o);sc+=2.5+(v?Math.min(v.p,50)/25:0);why.of.push(o)}
     else sc-=2.2}
   if(r.min<=30)sc+=0.6;
   const mp=req.map(x=>x.id).find(i=>MAINP.includes(i));if(mp&&used.p[mp])sc-=3*used.p[mp];
@@ -356,15 +367,15 @@ function renderAngebote(){
       return`<div class="pd${x.d===today()?' tdy':''}"><div class="pdh"><span class="pdd">${esc(pd(x.d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}))}</span>
         <button class="pdl" data-lk="${x.d}" aria-pressed="${!!x.lock}" title="Behalten">${x.lock?'Fest':'Behalten'}</button><button class="sec mini" data-sw="${x.d}" aria-label="Anderes Rezept">↻</button></div>
         <button class="pdr" data-r="${r.id}"><b>${esc(r.name)}</b><small>${r.min} Min. · ${e.kcal} kcal/Port.${dietTag(r)}</small>
-        ${urg.length?`<span class="pt st">Verbraucht: ${esc(urg.join(', '))}</span>`:''}${of.map(o=>`<span class="pt of">${esc(o.markt)}: ${esc(K[o.ing]?K[o.ing].name:o.name)} ${eur(o.preis)}${o.menge?' / '+esc(o.menge):''}</span>`).join('')}
+        ${urg.length?`<span class="pt st">Verbraucht: ${esc(urg.join(', '))}</span>`:''}${of.map(o=>`<span class="pt of">${esc(o.markt)}: ${esc(K[o.ing]?K[o.ing].name:o.name)} ${eur(o.preis)}${o.menge?' / '+esc(o.menge):''}${saving(o)?' · '+(saving(o).real?'':'ca. ')+'−'+saving(o).p+' %':''}</span>`).join('')}
         ${e.miss.length?`<span class="pt ms">fehlt: ${esc(e.miss.map(z=>K[z.id].name).join(', '))}</span>`:''}</button></div>`}).join('')}</div>
     <h3>Dafür einkaufen</h3>
-    ${needs.length?`<div class="nd">${needs.map(n=>`<div class="ndr"><span>${esc(K[n.id].name)} <span class="mute">~${esc(fmtAmt(roundU(fromG(n.g,defUnit(n.id),n.id),defUnit(n.id)),defUnit(n.id)))}</span></span>${n.o?`<span class="ndo mk-${n.o.markt.toLowerCase()}">${esc(n.o.markt)} ${eur(n.o.preis)}<small>${esc(n.o.menge||'')}</small></span>`:'<span class="mute">kein Angebot</span>'}</div>`).join('')}</div>
+    ${needs.length?`<div class="nd">${needs.map(n=>`<div class="ndr"><span>${esc(K[n.id].name)} <span class="mute">~${esc(fmtAmt(roundU(fromG(n.g,defUnit(n.id),n.id),defUnit(n.id)),defUnit(n.id)))}</span></span>${n.o?`<span class="ndo mk-${n.o.markt.toLowerCase()}">${esc(n.o.markt)} ${eur(n.o.preis)} ${savTag(n.o)}<small>${esc(n.o.menge||'')}</small></span>`:'<span class="mute">kein Angebot</span>'}</div>`).join('')}</div>
     <div class="row"><button class="pri" id="aShop">Alles auf die Einkaufsliste</button></div>`:'<p class="note">Alles für den Plan ist schon im Vorrat.</p>'}`}
   else ph='<p class="note">Noch kein Plan. Die App wählt Hauptgerichte, die deinen Vorrat aufbrauchen (zuerst, was bald abläuft), möglichst viele Angebote nutzen und abwechslungsreich sind. Dein Ernährungs-Filter wird beachtet.</p>';
   // Angebote nach Markt
   const by={};for(const o of list){const m=o.src==='scan'&&!MARKETS.includes(o.markt)?'Gescannt':o.markt;(by[m]=by[m]||[]).push(o)}
-  const ah=Object.keys(by).length?Object.entries(by).map(([m,L])=>`<h4 class="grp mk-${m.toLowerCase()}h">${esc(m)} <span>${L.length}</span></h4>${L.sort((a,b)=>(a.ing&&K[a.ing]?catName(a.ing):'zz').localeCompare(b.ing&&K[b.ing]?catName(b.ing):'zz')).map(o=>`<div class="ao"><span class="aon">${esc(o.name)}<small>${o.ing&&K[o.ing]?esc(K[o.ing].name)+' · ':''}${esc(o.menge||'')}${o.kg?' · '+eur(o.kg)+'/kg':''}${o.info?' · '+esc(o.info):''}</small></span><b>${eur(o.preis)}</b>${o.src==='scan'?`<button class="sec mini" data-ax="${o.id}" aria-label="Löschen">×</button>`:''}</div>`).join('')}`).join(''):'<p class="note">Keine Angebote für diese Auswahl.</p>';
+  const ah=Object.keys(by).length?Object.entries(by).map(([m,L])=>`<h4 class="grp mk-${m.toLowerCase()}h">${esc(m)} <span>${L.length}</span></h4>${L.sort((a,b)=>((saving(b)||{p:0}).p-(saving(a)||{p:0}).p)||(a.ing&&K[a.ing]?catName(a.ing):'zz').localeCompare(b.ing&&K[b.ing]?catName(b.ing):'zz')).map(o=>`<div class="ao"><span class="aon">${esc(o.name)} ${savTag(o)}<small>${o.ing&&K[o.ing]?esc(K[o.ing].name)+' · ':''}${esc(o.menge||'')}${o.kg?' · '+eur(o.kg)+'/kg':''}${o.info?' · '+esc(o.info):''}</small></span><b class="apr">${eur(o.preis)}${saving(o)&&saving(o).alt?`<s>${eur(saving(o).alt)}</s>`:''}</b>${o.src==='scan'?`<button class="sec mini" data-ax="${o.id}" aria-label="Löschen">×</button>`:''}</div>`).join('')}`).join(''):'<p class="note">Keine Angebote für diese Auswahl.</p>';
   el.innerHTML=`<div class="hcard"><div class="wph"><b>Wochenplan</b><div class="chips" id="aWk"><button class="chip" data-wk="0">ab heute</button><button class="chip" data-wk="1">nächste Woche</button></div></div>
     ${plan?`<p class="note">${plan.days.length} Abendessen ab ${esc(wd(plan.start))} · ${plan.port} Portionen <button class="sec mini" id="aRe">Neu mischen</button></p>`:''}</div>${ph}
     <h3>Angebote der Woche</h3>${ah}
@@ -383,12 +394,24 @@ function bindAngebote(){
 $('#aMk').onclick=e=>{const b=e.target.closest('[data-mk]');if(!b)return;const v=b.dataset.mk;fMk=!v?[]:fMk.includes(v)?fMk.filter(x=>x!==v):[...fMk,v];store('kk-offers-mk',fMk);renderAngebote()};
 $('#aLoad').onclick=()=>loadFeed(true);
 // ---- Prospekt scannen (Foto, PDF oder kopierter Text) ----
-function parseOffers(t){const out=[],seen=new Set();
+function parseOffers(t){const out=[],seen=new Set(),PR=/(\d{1,3})[,.](\d{2}|-)(?!\d)/g;
   for(let l of String(t).split(/\n+/)){l=l.replace(/\s+/g,' ').trim();if(l.length<5)continue;
-    const m=l.match(/^(.*?[A-Za-zÄÖÜäöüß]{3}.*?)\s*(?:[-–:]|je|nur|für)?\s*(\d{1,3})[,.](\d{2}|-)\s*(?:€|eur|euro)?\b(.*)$/i);if(!m)continue;
-    const name=m[1].replace(/[*•·]+/g,' ').replace(/\s+(je|pro|nur|für|ab)(\s+(kg|stück|stk|packung|100 ?g))?$/i,'').replace(/\s+/g,' ').trim(),preis=parseFloat(m[2]+'.'+(m[3]==='-'?'00':m[3]));
-    if(!name||preis<=0||preis>200||SKIP.test(norm(name)))continue;const k=nameKey(name);if(seen.has(k))continue;seen.add(k);
-    const sz=sizeOf(l);out.push({name:cleanName(name)||name,preis,menge:sz?fmtAmt(sz.amt,sz.unit):''})}
+    const ps=[...l.matchAll(PR)];if(!ps.length)continue;
+    const val=m=>parseFloat(m[1]+'.'+(m[2]==='-'?'00':m[2]));
+    let name=l.slice(0,ps[0].index).replace(/(statt|uvp|bisher|vorher|nur|je|pro|für|ab|aktion)\s*$/i,'');
+    name=name.replace(/[-–−]?\s*\d{1,2}\s*%/g,'').replace(/[*•·:€]+/g,' ').replace(/\s+(je|pro|nur|für|ab)(\s+(kg|stück|stk|packung|100 ?g))?\s*$/i,'').replace(/\s+/g,' ').trim();
+    if(!/[A-Za-zÄÖÜäöüß]{3}/.test(name))continue;
+    let preis=val(ps[0]),alt=null;
+    const om=l.match(/(?:statt|uvp|bisher|vorher|regulär|normalpreis)\s*:?\s*(\d{1,3})[,.](\d{2}|-)/i);
+    if(om)alt=parseFloat(om[1]+'.'+(om[2]==='-'?'00':om[2]));
+    const others=ps.map(val).filter(v=>v!==alt);
+    if(others.length)preis=Math.min(...others);
+    if(!alt&&ps.length>=2){const mx=Math.max(...ps.map(val));if(mx>preis&&mx<=preis*3)alt=mx}
+    const pc=l.match(/[-–−]\s?(\d{1,2})\s?%/);let rabatt=pc?+pc[1]:null;
+    if(alt&&!rabatt)rabatt=Math.round((1-preis/alt)*100);
+    if(alt&&alt<=preis){alt=null;rabatt=pc?+pc[1]:null}
+    if(preis<=0||preis>200||SKIP.test(norm(name)))continue;const k=nameKey(name);if(seen.has(k))continue;seen.add(k);
+    const sz=sizeOf(l),o={name:cleanName(name)||name,preis,menge:sz?fmtAmt(sz.amt,sz.unit):''};if(alt)o.alt=alt;if(rabatt)o.rabatt=rabatt;out.push(o)}
   return out}
 function scanReview(L){
   const sat=(()=>{const d=pd(today()),w=(d.getDay()+6)%7;d.setDate(d.getDate()+(5-w<0?12-w:5-w));return ds(d)})();
@@ -396,7 +419,7 @@ function scanReview(L){
   openD(`<h2>Gefundene Angebote</h2><p class="note">${rows.length} Zeilen mit Preis erkannt. Haken entfernen, was nicht passt.</p>
   <label class="fl">Markt<select id="sMk">${MARKETS.map(m=>`<option>${m}</option>`).join('')}<option>Anderer Markt</option></select></label>
   <label class="fl">Gültig bis<input type="date" id="sBis" value="${sat}"></label>
-  <div class="hlist">${rows.map((o,i)=>`<label class="he sr"><input type="checkbox" data-si="${i}" ${o.ing?'checked':''}><span class="hn">${esc(o.name)}<small>${o.ing?esc(K[o.ing].name):'nicht zugeordnet'}${o.menge?' · '+esc(o.menge):''}</small></span><b>${eur(o.preis)}</b></label>`).join('')}</div>
+  <div class="hlist">${rows.map((o,i)=>`<label class="he sr"><input type="checkbox" data-si="${i}" ${o.ing?'checked':''}><span class="hn">${esc(o.name)}<small>${o.ing?esc(K[o.ing].name):'nicht zugeordnet'}${o.menge?' · '+esc(o.menge):''}</small></span><b class="apr">${eur(o.preis)}${o.alt?`<s>${eur(o.alt)}</s>`:''}${o.rabatt?` <span class="sv">−${o.rabatt} %</span>`:''}</b></label>`).join('')}</div>
   <div class="row"><button class="pri" id="sOk">Übernehmen</button><button class="sec" data-close>Abbrechen</button></div>`);
   $('#sOk').onclick=()=>{const mk=$('#sMk').value,bis=$('#sBis').value;let n=0;
     for(const b of $$('[data-si]'))if(b.checked){const o=rows[+b.dataset.si];scanned.push({...o,id:Math.random().toString(36).slice(2,9),markt:mk,bis,von:today()});n++}
@@ -1294,5 +1317,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }
