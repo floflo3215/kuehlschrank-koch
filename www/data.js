@@ -193,7 +193,8 @@ const R=[
 ['Ofen-Pommes mit Spiegelei und Paprika',30,2,'pommes 400, eier 120, paprika 150?, salat 80?','Salz, Pfeffer, Öl',['Pommes oder Kroketten nach Packung im Ofen backen.','Paprika in Streifen schneiden und kurz anbraten.','Spiegeleier braten.','Alles zusammen anrichten, mit Salat servieren.']],
 ['Kroketten mit Hähnchen und Gemüse',30,2,'pommes 400, haehnchen 250, brokkoli 250?, moehre 150?','Salz, Pfeffer, Öl, Paprikapulver',['Kroketten im Ofen backen.','Hähnchen würfeln, würzen und braten.','Gemüse bissfest garen oder mitbraten.','Zusammen servieren.']],
 ['Apfel-Zimt-Quark',5,1,'quark 250, apfel 150, haferflocken 30?, banane 100?','Zimt, Honig',['Quark mit 2 EL Wasser cremig rühren.','Apfel reiben oder würfeln und unterheben.','Mit Zimt, Honig und Haferflocken toppen.']]
-].map((r,i)=>({id:'r'+i,name:r[0],min:r[1],srv:r[2],ings:r[3].split(',').map(s=>{s=s.trim();const opt=s.endsWith('?');const [id,g]=s.replace('?','').split(' ');return{id,g:+g,opt}}),staples:r[4],steps:r[5]}));
+,...(typeof R_MORE!=='undefined'?R_MORE:[])
+].map((r,i)=>({id:'r'+i,name:r[0],min:r[1],srv:r[2],ings:r[3].split(',').map(s=>{s=s.trim();const opt=s.endsWith('?');const [id,g]=s.replace('?','').split(' ');return{id,g:+g,opt}}),staples:r[4],steps:r[5],fr:r[6]==='F'}));
 
 // Zusätzliche Suchbegriffe aus data_ext.js (Open Food Facts) anhängen
 if(typeof EXT!=='undefined')for(const id in EXT)if(K[id]){const s=new Set(K[id].al);for(const a of EXT[id])if(!s.has(a)){K[id].al.push(a);s.add(a)}}

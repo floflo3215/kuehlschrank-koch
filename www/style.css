@@ -231,3 +231,34 @@ nav button[aria-current=page]{color:var(--acc);background:color-mix(in srgb,var(
 .dx .ic{width:20px;height:20px}
 .dx:active{transform:scale(.94)}
 #dlgIn h2{padding-right:46px}
+
+/* Vorrat: seitlich wischen -> −/+ und Löschen */
+.sw{position:relative;margin-top:8px;border-radius:16px;overflow:hidden;box-shadow:var(--sh);background:var(--line)}
+.sw>.it{margin-top:0;box-shadow:none;position:relative;z-index:1;transition:transform .22s ease;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sw.open>.it{transform:translateX(-222px)}
+.swa{position:absolute;top:0;right:0;bottom:0;display:flex;width:222px}
+.swa button{flex:1;border:0;border-radius:0;color:#fff;font-size:12.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;min-height:0;line-height:1.1}
+.swa button b{font-size:22px;line-height:1}
+.swa .swm{background:#c46a00}.swa .swp{background:#2e8a54}.swa .swd{background:#d33a26}
+.swa .ic{width:20px;height:20px}
+.swa button:active{filter:brightness(.9)}
+.swhint{margin:6px 0 0;font-size:13px}
+
+/* Kühlschrank-Symbol oben links = versteckter Zugang zur Sicherung */
+button.logo{border:0;display:grid;place-items:center;min-height:0;color:#fff;cursor:pointer}
+button.logo svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+button.logo:active{background:rgba(255,255,255,.22)}
+.bkst{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 14px}
+.bkst span{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.bkst b{font-size:20px;color:var(--ink)}
+#dlgIn h3{margin-top:22px}
+
+/* Ernährungs-Filter */
+.dtag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;vertical-align:1px}
+.dtag.vegan{background:var(--greenbg);color:var(--green)}
+.dtag.veg{background:var(--greenbg);color:var(--green);opacity:.85}
+.dtag.fish{background:#e1eef8;color:#2160a0}
+@media (prefers-color-scheme:dark){.dtag.fish{background:#14304a;color:#8cc4f0}}
+.h2b{margin-top:26px}
+button.logo.flt{position:relative}
+button.logo.flt::after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#7fd6a0;box-shadow:0 0 0 2px var(--deep)}

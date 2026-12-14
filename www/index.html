@@ -13,7 +13,7 @@
 
 <header><div class="wrap">
   <div class="hrow">
-    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg>
+    <button class="logo" id="logo" aria-label="Sicherung und App-Infos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg></button>
     <div><h1>Kühlschrank-Koch</h1><p>Was weg muss, kommt zuerst in den Topf.</p></div>
   </div>
   <div id="stat"></div>
@@ -33,6 +33,8 @@
     </div>
   </div>
   <div class="bar2" id="fIng"></div>
+  <div class="lbl">Ernährung</div>
+  <div class="chips" id="fDiet"></div>
   <div class="lbl">Zeigen</div>
   <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
   <div class="lbl">Sortieren nach</div>
@@ -49,14 +51,9 @@
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
   <div class="vsrow"><span class="note">Sortieren:</span><div class="chips" id="vSort"><button class="chip" data-v="ablauf">Ablauf</button><button class="chip" data-v="kat">Kategorie</button><button class="chip" data-v="name">Name</button></div></div>
-  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Einheit, Ort oder Datum zu ändern.</p>
+  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Einheit, Ort oder Datum zu ändern. Nach links wischen: schnell −/+ oder löschen.</p>
   <div id="kList"></div>
   <datalist id="cat"></datalist>
-  <details class="bk">
-    <summary>Sicherung</summary>
-    <p class="note">Die App speichert nach jeder Änderung automatisch eine Sicherung unter <b>Dokumente/KuehlschrankKoch</b>. Hier kannst du zusätzlich eine datierte Sicherung anlegen oder eine laden.</p>
-    <div class="row"><button class="sec" id="bExp">Sicherung speichern</button><label class="sec btnl">Sicherung laden<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
-  </details>
 </section>
 
 <!-- ============ Check (Ampel) ============ -->
@@ -122,6 +119,7 @@
 <script src="vendor/html5-qrcode.min.js" defer></script>
 <script src="vendor/pdf.min.js" defer></script>
 <script src="data_ext.js" defer></script>
+<script src="rezepte.js" defer></script>
 <script src="data.js" defer></script>
 <script src="app.js" defer></script>
 </body>
