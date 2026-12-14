@@ -42,4 +42,9 @@ Node 24, JDK 21 und Android Studio: `npm ci && npx cap sync android && npx cap o
 
 ## Datenquellen
 
+Nährwerte (`www/naehrwerte.js`): Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0, Lizenz CC BY 4.0. Zuordnung der Produkte: `QUELLEN-NAEHRWERTE.md`.
+
+Energiebedarf und Referenzwerte für Vitamine und Mineralstoffe: Deutsche Gesellschaft für Ernährung (DGE), DGE/ÖGE-Referenzwerte für die Nährstoffzufuhr (3. Auflage 2025).
+
+
 Zusätzliche Suchbegriffe in `www/data_ext.js` stammen aus der Open-Food-Facts-Taxonomie (Open Database License, ODbL, © Open Food Facts contributors, openfoodfacts.org). Barcode- und Produktsuche nutzen die Open-Food-Facts-API.

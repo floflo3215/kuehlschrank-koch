@@ -56,7 +56,7 @@ const CATS={
  backwaren:['Brot & Backwaren','kammer'], milch:['Milchprodukte & Eier','kuehl'], kaese:['Käse','kuehl'], fleisch:['Fleisch & Wurst','kuehl'],
  fisch:['Fisch','kuehl'], gemuese:['Gemüse & Salat','kuehl'], obst:['Obst','kammer'], feinkost:['Feinkost & Fertiges','kuehl'], tk:['Tiefkühl','tk'],
  trocken:['Nudeln, Reis & Trockenes','kammer'], konserven:['Konserven & Gläser','kammer'], saucen:['Öl, Saucen & Gewürze','kammer'],
- aufstrich:['Aufstriche & Müsli','kammer'], getraenke:['Getränke','kammer'], suess:['Süßes & Snacks','suess'], nonfood:['Drogerie & Haushalt','kammer']};
+ aufstrich:['Aufstriche & Müsli','kammer'], getraenke:['Getränke','getraenke'], suess:['Süßes & Snacks','suess'], nonfood:['Drogerie & Haushalt','kammer']};
 const CATOF={eier:'milch',butter:'milch',gouda:'kaese',mozzarella:'kaese',feta:'kaese',frischkaese:'kaese',joghurt:'milch',quark:'milch',schmand:'milch',
  haehnchen:'fleisch',hack:'fleisch',speck:'fleisch',kochschinken:'fleisch',wuerstchen:'fleisch',tofu:'feinkost',
  tomate:'gemuese',paprika:'gemuese',zucchini:'gemuese',gurke:'gemuese',moehre:'gemuese',zwiebel:'gemuese',knoblauch:'gemuese',kartoffel:'gemuese',
