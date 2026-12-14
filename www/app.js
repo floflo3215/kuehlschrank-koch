@@ -845,7 +845,10 @@ function consume(ing,g){
 }
 
 // ================= Vorrat =================
-let curLoc='kuehl',vSort='ablauf';
+let curLoc='kuehl',vSort='ablauf',vQ='';
+// Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
+const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||''].join(' '));
+const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
 function sameNote(i){if(!i.ing)return'';const o=items.filter(x=>x.ing===i.ing);if(o.length<2)return'';
   const u=i.unit,tot=o.reduce((s,x)=>s+fromG(toG(x),u,i.ing),0);return` · ${o.length}× im Vorrat, zusammen ${fmtAmt(roundU(tot,u),u)}`}
 // Schrittweite fürs schnelle Ab-/Zubuchen: 100 g / 100 ml, bei kg/l 0,1, bei Stück, Dose, Packung … 1
@@ -857,7 +860,7 @@ function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),cn=catName(i.ing
     <button class="it ${c}" data-id="${i.id}">
       <span class="lic loc-${i.loc}">${icon(i.loc)}</span>
       <span class="itx"><span class="n">${esc(i.name)}</span>
-        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${cn&&vSort!=='kat'?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${esc(sameNote(i))}</span>
+        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ?' · '+esc(LOCN[i.loc]||''):''}${cn&&vSort!=='kat'?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${esc(sameNote(i))}</span>
         <span class="bar"><i class="${fillCls(fr)}" style="width:${Math.round(fr*100)}%"></i></span></span>
       <span class="pill ${c}">${leftShort(d,i.exp)}</span></button></div>`}
 function renderVorrat(){
@@ -865,6 +868,13 @@ function renderVorrat(){
   $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
     return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
   $$('#vSort .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vSort));
+  const ws=nq(vQ).split(' ').filter(Boolean);
+  $('#segLoc').classList.toggle('dim',!!ws.length);
+  if(ws.length){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
+    const H=items.filter(i=>vHit(i,ws)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp);
+    $('#kList').innerHTML=H.length?`<p class="note">${H.length===1?'1 Treffer':H.length+' Treffer'} in allen Lagerorten</p>`+H.map(itemRow).join('')
+      :`<div class="empty">Nichts gefunden für „${esc(vQ.trim())}“ – das hast du gerade nicht da.<div class="row"><button class="sec" id="vQshop">„${esc(vQ.trim())}“ auf die Einkaufsliste</button></div></div>`;
+    return}
   const all=items.filter(i=>curLoc==='alle'||i.loc===curLoc);
   let L=all.filter(i=>!isNF(i.ing));const NFL=all.filter(i=>isNF(i.ing));
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
@@ -878,8 +888,12 @@ function renderVorrat(){
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
 $('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(b){vSort=b.dataset.v;renderVorrat()}};
-$('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;renderVorrat()}};
+$('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
+let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
+$('#vQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('#vQx').onclick=()=>{vQ='';$('#vQ').value='';$('#vQx').classList.add('hide');renderVorrat()};
 $('#kList').onclick=e=>{
+  if(e.target.closest('#vQshop')){const n=vQ.trim();const n2=n.charAt(0).toUpperCase()+n.slice(1);if(n){const k=addShop([{name:n2,ing:match(n)}]);toast(k?`„${n2}“ steht auf der Einkaufsliste`:`„${n2}“ stand schon auf der Einkaufsliste`)}return}
   const a=e.target.closest('[data-sa]');if(a){swAct(a.closest('.sw').dataset.id,a.dataset.sa);return}
   const b=e.target.closest('.it');if(!b)return;
   if(Date.now()-swEnd<400)return;                                   // Klick direkt nach dem Wischen ignorieren

@@ -355,3 +355,7 @@ nav button{font-size:10.5px;padding:0 2px}
 #dlgIn .topact .pri{width:100%;display:block}
 .dxw{z-index:4}
 #dlgIn .row.botact{margin-top:22px}#dlgIn .row.botact button{flex:1}
+
+/* Vorrat-Suche: Lagerort-Reiter treten zurück, solange gesucht wird */
+#segLoc.dim .seg[aria-pressed="true"]{opacity:.55}
+.empty .row{justify-content:center;margin-top:10px}
