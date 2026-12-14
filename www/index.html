@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kühlschrank-Koch</title>
-<meta name="description" content="Rezeptvorschläge aus deinem Kühlschrank – bald Ablaufendes zuerst.">
+<meta name="description" content="Rezeptvorschläge aus Kühlschrank, Speisekammer und Tiefkühler – bald Ablaufendes zuerst.">
 <meta name="theme-color" content="#123a4c">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
@@ -12,48 +12,90 @@
 <body>
 
 <header><div class="wrap">
-  <h1>Kühlschrank-Koch</h1>
-  <p>Was weg muss, kommt zuerst in den Topf.</p>
+  <div class="hrow">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg>
+    <div><h1>Kühlschrank-Koch</h1><p>Was weg muss, kommt zuerst in den Topf.</p></div>
+  </div>
   <div id="stat"></div>
 </div></header>
 
 <main>
 <div id="upd" class="wrap hide"></div>
+
+<!-- ============ Rezepte ============ -->
 <section id="v-rez" class="wrap">
-  <h2>Vorschläge</h2>
+  <div class="shead">
+    <h2>Vorschläge</h2>
+    <div class="stepper" aria-label="Portionen">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
+      <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button>
+      <span>Port.</span>
+    </div>
+  </div>
+  <div class="bar2" id="fIng"></div>
   <div class="lbl">Zeigen</div>
-  <div class="bar" id="fMiss"></div>
+  <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
   <div class="lbl">Sortieren nach</div>
-  <div class="bar" id="fSort"></div>
+  <div class="chips" id="fSort"></div>
   <div id="rList"></div>
 </section>
 
+<!-- ============ Vorrat ============ -->
 <section id="v-kue" class="wrap hide">
-  <h2>Im Kühlschrank</h2>
-  <button class="pri big" id="scanBtn">Barcode scannen</button>
-  <div class="add">
-    <input id="aName" list="cat" placeholder="oder Name eingeben, z. B. Paprika" autocomplete="off">
-    <input id="aDate" type="date" aria-label="Ablaufdatum">
-    <button class="sec" id="aBtn">Hinzufügen</button>
+  <h2>Vorrat</h2>
+  <div class="segs scroll" id="segLoc"></div>
+  <div class="row2">
+    <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
+    <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <datalist id="cat"></datalist>
-  <div class="lbl">Das Ablaufdatum wird geschätzt, tipp aufs Datum, um es zu ändern.</div>
+  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Ort oder Datum zu ändern.</p>
   <div id="kList"></div>
+  <datalist id="cat"></datalist>
   <details class="bk">
     <summary>Sicherung</summary>
-    <p class="note" id="bkNote">Deine Daten liegen in der App auf diesem Handy. Zusätzlich speichert die App nach jeder Änderung automatisch eine Sicherung unter <b>Dokumente/KuehlschrankKoch</b>.</p>
-    <div class="row"><button class="sec" id="bExp">Sicherung speichern</button><label class="sec btnl">Sicherung laden<input type="file" id="bImp" accept=".json,application/json" class="hide"></label></div>
+    <p class="note">Die App speichert nach jeder Änderung automatisch eine Sicherung unter <b>Dokumente/KuehlschrankKoch</b>. Hier kannst du zusätzlich eine datierte Sicherung anlegen oder eine laden.</p>
+    <div class="row"><button class="sec" id="bExp">Sicherung speichern</button><label class="sec btnl">Sicherung laden<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
   </details>
 </section>
 
+<!-- ============ Check (Ampel) ============ -->
+<section id="v-chk" class="wrap hide">
+  <h2>Check</h2>
+  <div class="lights" id="lights"></div>
+  <h3>Läuft bald ab</h3>
+  <div class="card" id="cExp"></div>
+  <h3>Immer im Haus</h3>
+  <p class="note">Stammartikel wie fürs Frühstück: Rot = leer, Orange = unter der Mindestmenge, Grün = genug da.</p>
+  <div class="card" id="cSt"></div>
+  <div class="row"><select id="cAddSel" aria-label="Stammartikel wählen"></select><button class="sec" id="cAdd">Hinzufügen</button></div>
+  <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
+  <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes auf die Einkaufsliste</button></div>
+</section>
+
+<!-- ============ Einkauf ============ -->
 <section id="v-ein" class="wrap hide">
-  <h2>Einkauf einlesen</h2>
-  <p class="note"><b>Kassenbon:</b> in der Netto-App den eBon öffnen, <b>Teilen</b> → „Kühlschrank-Koch“, oder das PDF unten laden. <b>Einkaufszettel:</b> ebenfalls teilen oder Text hier einfügen, eine Zeile pro Produkt.</p>
-  <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
-  <div class="row"><button class="pri" id="pBtn">Neues erkennen</button><label class="sec btnl">Kassenbon (PDF) laden<input type="file" id="bon" accept="application/pdf,.pdf" class="hide"></label></div>
-  <div id="pMsg" class="note"></div>
+  <div class="shead"><h2>Einkaufsliste</h2><span class="note" id="sCount"></span></div>
+  <div class="card">
+    <div class="addrow"><input id="sName" list="cat" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button></div>
+    <div id="sList"></div>
+    <div class="row"><button class="sec" id="sCopy">Liste kopieren</button><button class="sec" id="sClear">Erledigte löschen</button></div>
+  </div>
+
+  <h2 class="mt">Einkauf einlesen</h2>
+  <p class="note">Kassenbon fotografieren oder den eBon aus der Netto-App <b>teilen</b> → „Kühlschrank-Koch“. Abkürzungen werden erraten; deine Korrekturen merkt sich die App.</p>
+  <div class="row2">
+    <label class="pri big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Foto vom Bon<input type="file" id="bonCam" accept="image/*" capture="environment" hidden></label>
+    <label class="sec big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> PDF / Bild<input type="file" id="bon" accept="application/pdf,.pdf,image/*" hidden></label>
+  </div>
+  <details class="bk" id="pTxtBox">
+    <summary>Einkaufszettel als Text einfügen</summary>
+    <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
+    <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
+  </details>
+  <div id="ocrBar" class="prog hide"><i></i></div>
+  <div id="pMsg" class="note pad"></div>
   <div id="pList"></div>
-  <div class="row hide" id="pDo"><button class="pri" id="pTake">In den Kühlschrank übernehmen</button></div>
+  <div class="row hide sticky" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
 </section>
 </main>
 
@@ -68,9 +110,10 @@
 <div id="toast" class="hide"><span id="tTxt"></span><button id="tUndo">Rückgängig</button></div>
 
 <nav>
-  <button data-v="rez" aria-current="page">Rezepte</button>
-  <button data-v="kue">Kühlschrank</button>
-  <button data-v="ein">Einkauf</button>
+  <button data-v="rez" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/></svg><span>Rezepte</span></button>
+  <button data-v="kue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg><span>Vorrat</span></button>
+  <button data-v="chk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg><span>Check</span></button>
+  <button data-v="ein"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg><span>Einkauf</span></button>
 </nav>
 
 <script src="vendor/html5-qrcode.min.js" defer></script>

@@ -22,12 +22,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Einkaufszettel (Text) und Kassenbon (PDF) aus anderen Apps per "Teilen" empfangen -->
+            <!-- Einkaufszettel (Text) und Kassenbon (PDF oder Foto) aus anderen Apps per "Teilen" empfangen -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
             </intent-filter>
 
         </activity>

@@ -30,7 +30,7 @@ const C=[
 ['mais','Mais (Dose)',['mais','gemuesemais'],80,2.5,15,1.2,365],
 ['kidney','Kidneybohnen',['kidney','kidneybohnen','bohnen'],110,7,15,0.5,365],
 ['kichererbsen','Kichererbsen',['kichererbsen'],120,7,17,2.5,365],
-['passiert','Passierte Tomaten',['passierte','passata','tomatenmark','stueckige tomaten','gehackte tomaten','pizzatomaten'],30,1.4,5,0.2,365],
+['passiert','Passierte Tomaten',['passiert','passierte','passata','tomatenmark','stueckige tomaten','gehackte tomaten','pizzatomaten'],30,1.4,5,0.2,365],
 ['nudeln','Nudeln',['nudeln','spaghetti','penne','fusilli','farfalle','pasta','makkaroni','tagliatelle'],355,12,71,1.5,365],
 ['reis','Reis',['reis','basmati','jasminreis','langkornreis','parboiled'],350,7,78,0.6,365],
 ['toast','Toastbrot',['toast','toastbrot','vollkorntoast','buttertoast','sandwich'],260,8,48,4,7],

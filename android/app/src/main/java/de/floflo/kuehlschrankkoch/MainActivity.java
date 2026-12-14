@@ -27,24 +27,28 @@ public class MainActivity extends BridgeActivity {
         handleShare(intent);
     }
 
-    // Geteilten Einkaufszettel (Text) oder Kassenbon (PDF) an die Web-App weiterreichen
+    // Geteilten Einkaufszettel (Text) oder Kassenbon (PDF/Foto) an die Web-App weiterreichen
     private void handleShare(Intent intent) {
         if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
         String type = intent.getType();
         setIntent(new Intent(this, MainActivity.class));
 
-        if (type != null && type.equals("application/pdf")) {
+        if (type != null && (type.equals("application/pdf") || type.startsWith("image/"))) {
             Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
             if (uri == null) return;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in == null) return;
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
-                byte[] buf = new byte[8192];
+                byte[] buf = new byte[16384];
                 int n;
-                while ((n = in.read(buf)) > 0 && out.size() < 10_000_000) out.write(buf, 0, n);
-                deliver("kkSharedPdf", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP), 0);
+                while ((n = in.read(buf)) > 0 && out.size() < 25_000_000) out.write(buf, 0, n);
+                JSONObject o = new JSONObject();
+                o.put("mime", type);
+                o.put("name", type.equals("application/pdf") ? "bon.pdf" : "bon.jpg");
+                o.put("b64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+                deliver("kkSharedFile", o.toString(), 0);
             } catch (Exception e) {
-                deliver("kkShared", "", 0);
+                // Datei nicht lesbar – ignorieren
             }
             return;
         }
