@@ -46,7 +46,9 @@ const C=[
 ['gnocchi','Gnocchi',['gnocchi','schupfnudeln'],150,4,33,0.3,30],
 ['fruehlingszwiebel','Frühlingszwiebeln',['fruehlingszwiebel','fruehlingszwiebeln','lauchzwiebel','lauchzwiebeln'],32,1.8,7,0.2,5],
 ['linsen','Rote Linsen',['linsen','rote linsen'],330,24,50,1.5,365],
-['mehl','Mehl',['mehl','weizenmehl'],350,10,72,1,365]
+['mehl','Mehl',['mehl','weizenmehl'],350,10,72,1,365],
+['pommes','Pommes/Kroketten (TK)',['pommes','fries','kroketten','ofenkroketten','roesti','kartoffelpuffer','wedges','rosti'],160,2.5,25,5,180],
+['pizza','Pizza (TK)',['pizza','flammkuchen'],250,10,30,10,180]
 ];
 const K={};C.forEach(c=>K[c[0]]={id:c[0],name:c[1],al:c[2],kcal:c[3],p:c[4],ch:c[5],f:c[6],days:c[7]});
 
@@ -83,6 +85,8 @@ const R=[
 ['Gefüllte Paprika',50,2,'paprika 400, hack 250, reis 80, passiert 300, zwiebel 80, gouda 60?','Salz, Pfeffer, Öl, Paprikapulver',['Reis halb gar kochen. Ofen auf 200 °C vorheizen.','Hack mit Zwiebel anbraten, mit Reis mischen und würzen.','Paprika aushöhlen, füllen, in die Form mit den passierten Tomaten stellen.','Mit Käse bestreuen und 30 Min. backen.']],
 ['Eiersalat-Brot',15,2,'eier 240, joghurt 80, fruehlingszwiebel 20, brot 150, gurke 100?','Salz, Pfeffer, Senf',['Eier 10 Min. hart kochen, abschrecken, pellen und hacken.','Mit Joghurt, Senf, Frühlingszwiebel und Gurkenwürfeln mischen.','Würzen und auf Brot verteilen.']],
 ['Möhren-Kokos-Suppe',30,3,'moehre 600, kartoffel 200, zwiebel 80, kokosmilch 200','Salz, Öl, 700 ml Brühe, Ingwer, Curry',['Zwiebel, Möhren und Kartoffel würfeln, in Öl andünsten.','Mit Brühe auffüllen, 20 Min. köcheln.','Kokosmilch dazu, fein pürieren und abschmecken.']],
+['Ofen-Pommes mit Spiegelei und Paprika',30,2,'pommes 400, eier 120, paprika 150?, salat 80?','Salz, Pfeffer, Öl',['Pommes oder Kroketten nach Packung im Ofen backen.','Paprika in Streifen schneiden und kurz anbraten.','Spiegeleier braten.','Alles zusammen anrichten, mit Salat servieren.']],
+['Kroketten mit Hähnchen und Gemüse',30,2,'pommes 400, haehnchen 250, brokkoli 250?, moehre 150?','Salz, Pfeffer, Öl, Paprikapulver',['Kroketten im Ofen backen.','Hähnchen würfeln, würzen und braten.','Gemüse bissfest garen oder mitbraten.','Zusammen servieren.']],
 ['Apfel-Zimt-Quark',5,1,'quark 250, apfel 150, haferflocken 30?, banane 100?','Zimt, Honig',['Quark mit 2 EL Wasser cremig rühren.','Apfel reiben oder würfeln und unterheben.','Mit Zimt, Honig und Haferflocken toppen.']]
 ].map((r,i)=>({id:'r'+i,name:r[0],min:r[1],srv:r[2],ings:r[3].split(',').map(s=>{s=s.trim();const opt=s.endsWith('?');const [id,g]=s.replace('?','').split(' ');return{id,g:+g,opt}}),staples:r[4],steps:r[5]}));
 

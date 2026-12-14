@@ -81,3 +81,6 @@ nav button[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--ac
 
 #upd{margin-top:14px}
 #upd a{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--acc);color:#fff;border-radius:14px;padding:12px 14px;text-decoration:none;font-weight:600}
+.mrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.mrow select{width:auto;min-height:36px;padding:4px 8px;font-size:14px;max-width:100%}
+.tag.gs{background:var(--warnbg);color:var(--warn)}

@@ -16,15 +16,36 @@ const norm=s=>String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').re
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
 
-// Produktname -> Katalog-ID (längster Treffer gewinnt; kurze Begriffe nur am Wortanfang)
-function match(line){
-  const n=' '+norm(line).replace(/[^a-z ]/g,' ')+' ';let best=null,bl=0;
-  for(const c of Object.values(K))for(const a of c.al){
-    const hit=a.length>=5?n.includes(a):new RegExp('[^a-z]'+a.replace(' ','\\s+')).test(n);
-    if(hit&&a.length>bl){best=c.id;bl=a.length}
-  }
-  return best;
+// ---------- Abgleich Produktname -> Zutat aus der Datenbank (unscharf) ----------
+// Gelernte Zuordnungen (vom Nutzer im Kassenbon gewählt) haben Vorrang.
+const LSM='kk-learned';let learned={};
+try{learned=JSON.parse(localStorage.getItem(LSM)||'{}')}catch(e){learned={}}
+const learn=(name,ing)=>{const k=nameKey(name);if(!k)return;learned[k]=ing||'';try{localStorage.setItem(LSM,JSON.stringify(learned))}catch(e){}};
+const STOP=new Set(['ds','st','fl','stk','bio','rot','gruen','gelb','frisch','clas','classic','mini','minis','xxl','gut','guenstig','beutel','dose','glas','packung','pck','natur','original','fein','extra','und','mit']);
+const nameKey=s=>norm(s).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+function toks(s){return norm(s).replace(/\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*(g|kg|ml|l|st|er|stk)?(?![a-z])/g,' ').split(/[^a-z]+/).filter(t=>t.length>=3&&!STOP.has(t))}
+function bigr(w){const r=[];for(let i=0;i<w.length-1;i++)r.push(w.slice(i,i+2));return r}
+function dice(a,b){const A=bigr(a),B=bigr(b);let m=0;const used=B.slice();for(const x of A){const i=used.indexOf(x);if(i>=0){m++;used.splice(i,1)}}return 2*m/(A.length+B.length)}
+function simTok(t,a){
+  if(t===a)return 1;
+  if(a.length>=4&&t.length>=4&&(t.startsWith(a)||a.startsWith(t)))return .85;  // Abkürzung oder Wortanfang
+  if(a.length>=5&&t.includes(a))return .8;                                       // zusammengesetzt: Rispentomaten
+  if(a.length>=5&&t.length>=5){const d=dice(t,a);if(d>=.6)return d*.9}           // Tippfehler, ähnliche Schreibweise
+  return 0;
 }
+function matchInfo(name){
+  const k=nameKey(name);
+  if(k in learned)return{id:learned[k]||null,score:learned[k]?1:0,learned:true};
+  const T=toks(name),line=' '+k+' ';let best=null,bs=0;
+  for(const c of Object.values(K))for(const a of c.al){
+    let sc=0;
+    if(a.includes(' '))sc=line.includes(' '+a+' ')?1:0;
+    else for(const t of T)sc=Math.max(sc,simTok(t,a));
+    if(sc>bs||(sc===bs&&sc>0&&a.length>(best&&best.len||0))){bs=sc;best={id:c.id,len:a.length}}
+  }
+  return{id:bs>=.5?best.id:null,score:bs};
+}
+const match=name=>{const m=matchInfo(name);return m.score>=.75?m.id:null};
 const clean=l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^\d+([.,]\d+)?\s*(x|×|stk\.?|stück|g|kg|ml|l|packung|pck\.?|dose|dosen)?\s+/i,'').replace(/\s+\d+([.,]\d+)?\s*(g|kg|ml|l|stk\.?|stück)\s*$/i,'').trim();
 
 // ---------- Android-Funktionen (Capacitor) ----------
@@ -114,7 +135,7 @@ $('#aBtn').onclick=()=>{const n=$('#aName').value.trim();if(!n)return;items.push
 $('#aName').onkeydown=e=>{if(e.key==='Enter')$('#aBtn').click()};
 function renderKue(){
   const L=items.slice().sort((a,b)=>left(a.exp)-left(b.exp));
-  $('#kList').innerHTML=L.length?L.map(i=>{const d=left(i.exp);return`<div class="it ${cls(d)}"><div><div class="n">${esc(i.name)}</div><div class="d">${leftTxt(d)}${i.ing?'':' · in keinem Rezept'}</div></div>
+  $('#kList').innerHTML=L.length?L.map(i=>{const d=left(i.exp);return`<div class="it ${cls(d)}"><div><div class="n">${i.qty>1?i.qty+'× ':''}${esc(i.name)}</div><div class="d">${leftTxt(d)}${i.ing?'':' · in keinem Rezept'}</div></div>
   <input type="date" value="${esc(i.exp)}" data-id="${i.id}" aria-label="Ablaufdatum ${esc(i.name)}"><button class="x" data-del="${i.id}" aria-label="${esc(i.name)} entfernen">×</button></div>`}).join(''):'<div class="empty">Noch nichts eingetragen.</div>';
 }
 $('#kList').onchange=e=>{const i=items.find(x=>x.id===e.target.dataset.id);if(i){i.exp=e.target.value;save();renderAll()}};
@@ -180,23 +201,74 @@ function addDlg(ean,p){
   $('#close').onclick=closeD;
 }
 
+// ---------- Kassenbon (Netto eBon u. ä.) ----------
+const SKIP=/pfand|leergut|rabatt|coupon|gutschein|summe|zwischensumme|kartenzahlung|bar\b|rueckgeld/;
+function parseBon(text){
+  const L=text.split(/\r?\n/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[];let qty=1,started=false;
+  for(const l of L){
+    const n=norm(l);
+    if(/^summe/.test(n))break;
+    const q=l.match(/^(\d+)\s*[x×]\s*-?\d+,\d\d$/i);if(q){qty=+q[1];started=true;continue}
+    const m=l.match(/^(.+?)\s+(-?\d+,\d\d)\s*\*?\s*([AB12])?$/);
+    if(!m){continue}
+    started=true;
+    const price=parseFloat(m[2].replace(',','.'));
+    if(price<=0||SKIP.test(norm(m[1]))){qty=1;continue}
+    const name=m[1].replace(/\s+(DS|ST|FL|STK|BT|PK|GL)$/i,'').trim();
+    out.push({name,qty,price,tax:m[3]||''});qty=1;
+  }
+  return out;
+}
+async function pdfText(buf){
+  if(!window.pdfjsLib)throw new Error('PDF-Leser fehlt');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;const lines=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const tc=await (await pdf.getPage(p)).getTextContent();const rows=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=it.transform[5],x=it.transform[4];
+      let r=rows.find(r=>Math.abs(r.y-y)<=3);if(!r){r={y,parts:[]};rows.push(r)}r.parts.push({x,s:it.str})}
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>lines.push(r.parts.sort((a,b)=>a.x-b.x).map(p=>p.s.trim()).join(' ')));
+  }
+  return lines.join('\n');
+}
+async function handleBon(buf){
+  show('ein');$('#pMsg').textContent='Kassenbon wird gelesen …';
+  try{const t=await pdfText(buf);const L=parseBon(t);
+    if(!L.length){$('#pMsg').textContent='Auf diesem PDF wurden keine Artikel gefunden.';return}
+    check(L,true);
+  }catch(e){$('#pMsg').textContent='PDF konnte nicht gelesen werden: '+(e.message||e)}
+}
+$('#bon').onchange=async e=>{const f=e.target.files[0];if(f)await handleBon(new Uint8Array(await f.arrayBuffer()));e.target.value=''};
+window.kkSharedPdf=b64=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);closeD();handleBon(u)};
+
 // ---------- Einkauf einlesen ----------
 let diff=[];
-function check(lines){
+const catOpts=sel=>'<option value="">nicht in Rezepten</option>'+Object.values(K).sort((a,b)=>a.name.localeCompare(b.name,'de')).map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+function check(lines,fromBon){
   const seen=new Set();
-  diff=lines.map(clean).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(l=>{const ing=match(l);const key=ing||norm(l);if(seen.has(key))return null;seen.add(key);
-    const there=items.some(i=>ing?i.ing===ing:norm(i.name)===norm(l));
-    return{name:l,ing,there,take:!there,exp:ing?addDays(K[ing].days):''}}).filter(Boolean);
-  const nNew=diff.filter(d=>!d.there).length;
-  $('#pMsg').textContent=diff.length?`${diff.length} Produkte erkannt, davon ${nNew} neu. Haken setzen, Datum prüfen, übernehmen.`:'Keine Produkte gefunden.';
+  const src=fromBon?lines:lines.map(clean).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(name=>({name,qty:1}));
+  diff=src.map(o=>{const mi=matchInfo(o.name);const ing=mi.id;const key=ing||nameKey(o.name);if(seen.has(key)&&!fromBon)return null;seen.add(key);
+    const there=items.some(i=>ing?i.ing===ing:nameKey(i.name)===nameKey(o.name));
+    const sure=mi.score>=.75,guess=!sure&&!!ing;
+    // vorab anhaken: erkannte Lebensmittel; unbekannte nur bei 7 % MwSt (meist Lebensmittel)
+    const take=!there&&(!!ing||o.tax==='B'||(!fromBon));
+    return{name:o.name,qty:o.qty||1,ing,sure,guess,learned:mi.learned,there,take,exp:ing?addDays(K[ing].days):''}}).filter(Boolean);
+  const nNew=diff.filter(d=>!d.there).length,nRec=diff.filter(d=>d.ing).length;
+  $('#pMsg').textContent=diff.length?`${diff.length} Artikel erkannt, ${nRec} davon passen zu Zutaten der Rezeptdatenbank, ${nNew} sind neu. Zuordnung prüfen, Haken setzen, übernehmen.`:'Keine Produkte gefunden.';
   $('#pList').innerHTML=diff.map((d,k)=>`<div class="df"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen">
-  <div><div>${esc(d.name)}</div><span class="tag ${d.there?'old':d.ing?'':'unk'}">${d.there?'schon da':d.ing?'neu':'neu · unbekannt'}</span></div>
+  <div><div>${d.qty>1?d.qty+'× ':''}${esc(d.name)}</div>
+   <div class="mrow"><span class="tag ${d.there?'old':d.sure?'':d.guess?'gs':'unk'}">${d.there?'schon da':d.sure?'erkannt':d.guess?'ähnlich?':'unbekannt'}</span>
+   <select data-m="${k}" aria-label="Zuordnung für ${esc(d.name)}">${catOpts(d.ing)}</select></div></div>
   <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Ablaufdatum"></div>`).join('');
   $('#pDo').classList.toggle('hide',!diff.length);
 }
 $('#pBtn').onclick=()=>check($('#pTxt').value.split(/\n|;/));
-$('#pList').onchange=e=>{const t=e.target;if(t.dataset.k)diff[t.dataset.k].take=t.checked;if(t.dataset.e)diff[t.dataset.e].exp=t.value};
-$('#pTake').onclick=()=>{const add=diff.filter(d=>d.take).map(d=>newItem(d.name,d.exp));items.push(...add);save();
+$('#pList').onchange=e=>{const t=e.target;if(t.dataset.k)diff[t.dataset.k].take=t.checked;if(t.dataset.e)diff[t.dataset.e].exp=t.value;
+  if(t.dataset.m){const d=diff[t.dataset.m];d.ing=t.value||null;d.changed=true;if(d.ing){d.exp=addDays(K[d.ing].days);d.take=true;
+    const row=t.closest('.df');row.querySelector('[data-e]').value=d.exp;row.querySelector('[data-k]').checked=true}
+    const tag=t.closest('.df').querySelector('.tag');tag.className='tag'+(d.ing?'':' unk');tag.textContent=d.ing?'zugeordnet':'nicht in Rezepten'}};
+$('#pTake').onclick=()=>{diff.filter(d=>d.changed).forEach(d=>learn(d.name,d.ing));const add=diff.filter(d=>d.take).map(d=>newItem(d.name,d.exp,{ing:d.ing,qty:d.qty}));items.push(...add);save();
   diff=[];$('#pList').innerHTML='';$('#pDo').classList.add('hide');$('#pTxt').value='';$('#pMsg').textContent=add.length+' Produkte im Kühlschrank eingetragen.';renderAll()};
 
 // ---------- Sicherung ----------
@@ -232,14 +304,38 @@ if(FS&&!items.length){FS.readFile({path:BK_PATH,directory:'DOCUMENTS',encoding:'
   $('#close').onclick=closeD;$('#rsY').onclick=()=>{items=j.items;Object.assign(prodCache,j.products||{});save();saveP();closeD();renderAll();toast(items.length+' Einträge wiederhergestellt')};
 }).catch(()=>{})}
 
-// Update-Hinweis: neueste Version auf GitHub prüfen
-const REPO='floflo3215/kuehlschrank-koch';
-if(APP)APP.getInfo().then(async info=>{
-  const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)return;
-  const rel=await r.json();const n=parseInt(String(rel.tag_name||'').split('.').pop(),10);
-  const apk=(rel.assets||[]).find(a=>/\.apk$/.test(a.name));
-  if(n>parseInt(info.build,10)&&apk&&/^https:\/\//.test(apk.browser_download_url)){
-    const u=$('#upd');u.innerHTML='<a target="_blank" rel="noopener"><span>Neue Version '+esc(rel.tag_name)+' verfügbar</span><span>Laden</span></a>';
-    u.querySelector('a').href=apk.browser_download_url;u.classList.remove('hide')}
-}).catch(()=>{});
+// Update-Hinweis: neueste Version auf GitHub prüfen (beim Start und beim Zurückkehren in die App)
+const REPO='floflo3215/kuehlschrank-koch',UPD=plug('KKUpdate');
+let lastCheck=0,shownTag=null;
+async function checkUpdate(force){
+  if(!APP||(!force&&Date.now()-lastCheck<3*3600e3))return;lastCheck=Date.now();
+  try{
+    const info=await APP.getInfo();
+    const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)return;
+    const rel=await r.json();const n=parseInt(String(rel.tag_name||'').split('.').pop(),10);
+    const apk=(rel.assets||[]).find(a=>/\.apk$/.test(a.name));
+    if(!(n>parseInt(info.build,10)&&apk&&/^https:\/\/github\.com\//.test(apk.browser_download_url)))return;
+    const url=apk.browser_download_url,tag=String(rel.tag_name);
+    const u=$('#upd');u.innerHTML='<a href="#"><span>Neue Version '+esc(tag)+' verfügbar</span><span>Installieren</span></a>';u.classList.remove('hide');
+    u.querySelector('a').onclick=e=>{e.preventDefault();updDlg(url,tag,rel.body)};
+    if(shownTag!==tag){shownTag=tag;try{if(localStorage.getItem('kk-upd-skip')!==tag)updDlg(url,tag,rel.body)}catch(e){updDlg(url,tag,rel.body)}}
+  }catch(e){}
+}
+function updDlg(url,tag,notes){
+  openD(`<h2>Update verfügbar</h2><p>Version <b>${esc(tag)}</b> ist da. Deine Daten bleiben beim Aktualisieren erhalten.</p>
+  ${notes?`<p class="note">${esc(notes)}</p>`:''}
+  <div class="row"><button class="pri" id="uGo">Jetzt aktualisieren</button><button class="sec" id="uLater">Später</button></div>
+  <p class="note" id="uMsg"></p>`);
+  $('#uLater').onclick=()=>{try{localStorage.setItem('kk-upd-skip',tag)}catch(e){}closeD()};
+  $('#uGo').onclick=async()=>{
+    if(!UPD){location.href=url;return}
+    $('#uGo').disabled=true;$('#uMsg').textContent='Wird heruntergeladen …';
+    try{const r=await UPD.install({url});
+      if(r&&r.needsPermission){$('#uMsg').textContent='Bitte „Apps aus dieser Quelle installieren“ für Kühlschrank-Koch erlauben, dann zurückkommen und nochmal tippen.';$('#uGo').disabled=false}
+      else $('#uMsg').textContent='Der Android-Installer ist offen. Tippe dort auf „Aktualisieren“.';
+    }catch(e){$('#uMsg').textContent=(e&&e.message)||'Download fehlgeschlagen.';$('#uGo').disabled=false}
+  };
+}
+checkUpdate(true);
+if(APP)APP.addListener('appStateChange',s=>{if(s.isActive)checkUpdate(false)});
 }

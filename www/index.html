@@ -48,9 +48,9 @@
 
 <section id="v-ein" class="wrap hide">
   <h2>Einkauf einlesen</h2>
-  <p class="note">In der Netto-App den Einkaufszettel <b>teilen</b> und „Kühlschrank-Koch“ wählen, oder den Text kopieren und hier einfügen. Eine Zeile pro Produkt.</p>
+  <p class="note"><b>Kassenbon:</b> in der Netto-App den eBon öffnen, <b>Teilen</b> → „Kühlschrank-Koch“, oder das PDF unten laden. <b>Einkaufszettel:</b> ebenfalls teilen oder Text hier einfügen, eine Zeile pro Produkt.</p>
   <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
-  <div class="row"><button class="pri" id="pBtn">Neues erkennen</button></div>
+  <div class="row"><button class="pri" id="pBtn">Neues erkennen</button><label class="sec btnl">Kassenbon (PDF) laden<input type="file" id="bon" accept="application/pdf,.pdf" class="hide"></label></div>
   <div id="pMsg" class="note"></div>
   <div id="pList"></div>
   <div class="row hide" id="pDo"><button class="pri" id="pTake">In den Kühlschrank übernehmen</button></div>
@@ -74,6 +74,7 @@
 </nav>
 
 <script src="vendor/html5-qrcode.min.js" defer></script>
+<script src="vendor/pdf.min.js" defer></script>
 <script src="data.js" defer></script>
 <script src="app.js" defer></script>
 </body>
