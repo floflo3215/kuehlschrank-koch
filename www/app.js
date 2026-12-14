@@ -27,12 +27,22 @@ function match(line){
 }
 const clean=l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^\d+([.,]\d+)?\s*(x|×|stk\.?|stück|g|kg|ml|l|packung|pck\.?|dose|dosen)?\s+/i,'').replace(/\s+\d+([.,]\d+)?\s*(g|kg|ml|l|stk\.?|stück)\s*$/i,'').trim();
 
-// ---------- Speicher (nur auf diesem Gerät) ----------
+// ---------- Android-Funktionen (Capacitor) ----------
+const CAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
+const plug=n=>CAP?(Capacitor.Plugins[n]||Capacitor.registerPlugin(n)):null;
+const FS=plug('Filesystem'),APP=plug('App');
+const BK_PATH='KuehlschrankKoch/sicherung.json';
+const backupJSON=()=>JSON.stringify({v:1,saved:new Date().toISOString(),items,products:prodCache},null,1);
+let bkT;
+function autoBackup(){if(!FS)return;clearTimeout(bkT);bkT=setTimeout(()=>{
+  FS.writeFile({path:BK_PATH,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).catch(()=>{})},1500)}
+
+// ---------- Speicher (in der App auf diesem Gerät) ----------
 const LS='kk-items',LSP='kk-products';
 let items=[],prodCache={};
 try{items=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){items=[]}
 try{prodCache=JSON.parse(localStorage.getItem(LSP)||'{}')}catch(e){prodCache={}}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}autoBackup()};
 const saveP=()=>{try{localStorage.setItem(LSP,JSON.stringify(prodCache))}catch(e){}};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 
@@ -190,7 +200,11 @@ $('#pTake').onclick=()=>{const add=diff.filter(d=>d.take).map(d=>newItem(d.name,
   diff=[];$('#pList').innerHTML='';$('#pDo').classList.add('hide');$('#pTxt').value='';$('#pMsg').textContent=add.length+' Produkte im Kühlschrank eingetragen.';renderAll()};
 
 // ---------- Sicherung ----------
-$('#bExp').onclick=()=>{const b=new Blob([JSON.stringify({v:1,items,products:prodCache},null,1)],{type:'application/json'});
+$('#bExp').onclick=async()=>{
+  if(FS){const p='KuehlschrankKoch/sicherung-'+today()+'.json';
+    try{await FS.writeFile({path:p,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true});toast('Gespeichert: Dokumente/'+p)}catch(e){toast('Speichern ging nicht: '+(e.message||e))}
+    return}
+  const b=new Blob([backupJSON()],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kuehlschrank-sicherung-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('#bImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());const ids=new Set(items.map(i=>i.id));let n=0;
@@ -207,11 +221,25 @@ function renderStat(){const u=items.filter(i=>left(i.exp)<=2).length;
 function renderAll(){renderStat();renderRez();renderKue()}
 renderAll();
 
-// Geteilter Text aus einer anderen App (z. B. Netto-Einkaufszettel über „Teilen“)
-const qs=new URLSearchParams(location.search);
-const shared=[qs.get('title'),qs.get('text')].filter(Boolean).join('\n');
-if(shared){show('ein');$('#pTxt').value=shared;check(shared.split(/\n|;|,(?=\s*\D)/));history.replaceState(null,'',location.pathname)}
+// Geteilter Text aus einer anderen App (z. B. Netto-Einkaufszettel über „Teilen“); MainActivity ruft das auf
+window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();show('ein');$('#pTxt').value=text;check(text.split(/\n|;|,(?=\s*\D)/))};
 
-// Offline-Fähigkeit
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Nach Neuinstallation: Sicherung aus „Dokumente“ anbieten
+if(FS&&!items.length){FS.readFile({path:BK_PATH,directory:'DOCUMENTS',encoding:'utf8'}).then(r=>{
+  const j=JSON.parse(r.data);if(!j.items||!j.items.length||items.length)return;
+  openD(`<h2>Sicherung gefunden</h2><p>Vom ${esc(new Date(j.saved).toLocaleString('de-DE'))} mit ${j.items.length} Einträgen. Wiederherstellen?</p>
+  <div class="row"><button class="pri" id="rsY">Wiederherstellen</button><button class="sec" id="close">Nein</button></div>`);
+  $('#close').onclick=closeD;$('#rsY').onclick=()=>{items=j.items;Object.assign(prodCache,j.products||{});save();saveP();closeD();renderAll();toast(items.length+' Einträge wiederhergestellt')};
+}).catch(()=>{})}
+
+// Update-Hinweis: neueste Version auf GitHub prüfen
+const REPO='floflo3215/kuehlschrank-koch';
+if(APP)APP.getInfo().then(async info=>{
+  const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest');if(!r.ok)return;
+  const rel=await r.json();const n=parseInt(String(rel.tag_name||'').split('.').pop(),10);
+  const apk=(rel.assets||[]).find(a=>/\.apk$/.test(a.name));
+  if(n>parseInt(info.build,10)&&apk&&/^https:\/\//.test(apk.browser_download_url)){
+    const u=$('#upd');u.innerHTML='<a target="_blank" rel="noopener"><span>Neue Version '+esc(rel.tag_name)+' verfügbar</span><span>Laden</span></a>';
+    u.querySelector('a').href=apk.browser_download_url;u.classList.remove('hide')}
+}).catch(()=>{});
 }

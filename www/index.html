@@ -6,9 +6,7 @@
 <title>Kühlschrank-Koch</title>
 <meta name="description" content="Rezeptvorschläge aus deinem Kühlschrank – bald Ablaufendes zuerst.">
 <meta name="theme-color" content="#123a4c">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,6 +18,7 @@
 </div></header>
 
 <main>
+<div id="upd" class="wrap hide"></div>
 <section id="v-rez" class="wrap">
   <h2>Vorschläge</h2>
   <div class="lbl">Zeigen</div>
@@ -42,7 +41,7 @@
   <div id="kList"></div>
   <details class="bk">
     <summary>Sicherung</summary>
-    <p class="note">Deine Daten liegen nur auf diesem Gerät. Mit einer Sicherung kannst du sie auf ein anderes Gerät mitnehmen.</p>
+    <p class="note" id="bkNote">Deine Daten liegen in der App auf diesem Handy. Zusätzlich speichert die App nach jeder Änderung automatisch eine Sicherung unter <b>Dokumente/KuehlschrankKoch</b>.</p>
     <div class="row"><button class="sec" id="bExp">Sicherung speichern</button><label class="sec btnl">Sicherung laden<input type="file" id="bImp" accept=".json,application/json" class="hide"></label></div>
   </details>
 </section>

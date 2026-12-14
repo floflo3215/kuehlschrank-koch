@@ -1,0 +1,6 @@
+{
+  "appId": "de.floflo.kuehlschrankkoch",
+  "appName": "Kühlschrank-Koch",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

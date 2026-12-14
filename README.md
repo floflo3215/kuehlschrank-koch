@@ -1,54 +1,40 @@
-# Kühlschrank-Koch
+# Kühlschrank-Koch (Android-App)
 
-Eigenständige Handy-App (PWA) für Rezeptvorschläge aus dem Kühlschrank. Zutaten, die bald ablaufen, werden bevorzugt.
-Sie läuft offline, scannt Barcodes mit der Kamera, holt Nährwerte aus Open Food Facts und nimmt den Netto-Einkaufszettel über „Teilen“ an.
+Schlägt einfache Rezepte aus dem Kühlschrankinhalt vor. Zutaten, die bald ablaufen, kommen zuerst.
+Barcode-Scan mit Nährwerten aus Open Food Facts, Netto-Einkaufszettel über „Teilen“, automatische Sicherung unter **Dokumente/KuehlschrankKoch**.
 
-## Dateien
+## APK installieren
 
-| Datei | Inhalt |
+Neueste Version: **Releases** (rechts auf der Repository-Seite) → `kuehlschrank-koch.apk` am Handy herunterladen und öffnen.
+Beim ersten Mal die Installation aus dieser Quelle erlauben. Bei Samsung ggf. kurz die **Automatische Sperre** (Einstellungen → Sicherheit und Datenschutz) ausschalten.
+Updates werden einfach über die alte Version installiert, die Daten bleiben. Die App zeigt selbst an, wenn eine neue Version da ist.
+
+## Aufbau
+
+| Pfad | Inhalt |
 |---|---|
-| `index.html` | Aufbau der App |
-| `style.css` | Aussehen |
-| `app.js` | Logik: Kühlschrank, Scan, Einkauf, Rezeptbewertung |
-| `data.js` | Zutaten-Katalog (Nährwerte, Haltbarkeit, Suchbegriffe) und Rezeptdatenbank |
-| `manifest.webmanifest` | Name, Icon, Vollbild, „Teilen“-Ziel |
-| `sw.js` | Offline-Cache. **Nach jeder Änderung `CACHE='kk-v1'` hochzählen** (kk-v2, …), sonst lädt das Handy die alte Version. |
-| `vendor/` | Barcode-Bibliothek html5-qrcode (Apache-2.0) |
+| `www/` | Die eigentliche App (HTML, CSS, JavaScript) |
+| `www/data.js` | Zutaten-Katalog und Rezeptdatenbank |
+| `www/app.js` | Logik: Kühlschrank, Scan, Einkauf, Rezeptbewertung, Sicherung, Update-Hinweis |
+| `android/` | Android-Projekt (Capacitor): Kamera-Berechtigung, Teilen-Empfang in `MainActivity.java`, Icons |
+| `.github/workflows/android.yml` | Baut bei jedem Push automatisch die signierte APK und veröffentlicht sie als Release |
 
-## Am PC ausprobieren (VS Code)
+## Ändern und neue Version bauen
 
-Erweiterung **Live Server** (Ritwick Dey) installieren, `index.html` öffnen, unten rechts auf **Go Live** klicken.
-Auf `localhost` funktioniert auch die Kamera (Webcam).
+Dateien in `www/` bearbeiten (VS Code oder Codespace), committen und pushen. GitHub baut die APK in ca. 5 Minuten (Reiter **Actions**), danach liegt sie unter **Releases**.
 
-## Aufs Handy bringen (einmalig, ca. 10 Minuten)
-
-Die Kamera braucht eine https-Adresse, deshalb wird die App kostenlos über GitHub Pages veröffentlicht:
-
-1. Konto auf github.com anlegen (falls nicht vorhanden).
-2. Neues Repository **kuehlschrank-koch** erstellen (Public).
-3. Auf „uploading an existing file“ klicken und **alle Dateien und Ordner** dieses Projekts hineinziehen, dann „Commit changes“.
-4. Im Repository: Settings → Pages → Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)` → Save.
-5. Nach 1–2 Minuten ist die App unter `https://DEINNAME.github.io/kuehlschrank-koch/` erreichbar.
-6. Am Samsung diese Adresse in **Chrome** öffnen → Menü (⋮) → **App installieren** bzw. „Zum Startbildschirm hinzufügen“.
-
-Danach liegt die App mit eigenem Icon auf dem Startbildschirm und erscheint im Teilen-Menü anderer Apps.
-
-## Netto-Einkaufszettel übernehmen
-
-In der Netto-App den Einkaufszettel teilen und **Kühlschrank-Koch** wählen (nur bei über Chrome installierter App).
-Falls die Netto-App kein Teilen anbietet: Text kopieren und im Reiter „Einkauf“ einfügen.
-
-## Daten
-
-Alles wird nur auf dem Handy gespeichert (Browser-Speicher der App). Unter Kühlschrank → Sicherung lässt sich eine Sicherungsdatei speichern und auf einem anderen Gerät laden.
-Gescannte Produkte merkt sich die App, beim zweiten Scan geht es auch ohne Internet.
+Der Signaturschlüssel liegt als Secret `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` im Repository, nicht im Code.
 
 ## Rezepte erweitern
 
-In `data.js` unten in der Liste `R` eine Zeile anlegen:
+In `www/data.js` unten in der Liste `R` eine Zeile anlegen:
 
 ```js
 ['Name',Minuten,Portionen,'zutat gramm, zutat gramm, optionale_zutat gramm?','Vorrat (Salz, Öl …)',['Schritt 1','Schritt 2']],
 ```
 
 Zutaten-IDs stehen oben in `C` (z. B. `eier`, `tomate`, `nudeln`). Neue Zutaten dort ergänzen: ID, Anzeigename, Suchbegriffe (ohne Umlaute: ae, oe, ue), kcal, Eiweiß, Kohlenhydrate, Fett pro 100 g, Haltbarkeit in Tagen.
+
+## Lokal bauen (optional)
+
+Node 24, JDK 21 und Android Studio: `npm ci && npx cap sync android && npx cap open android`.
