@@ -48,7 +48,8 @@
     <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Ort oder Datum zu ändern.</p>
+  <div class="vsrow"><span class="note">Sortieren:</span><div class="chips" id="vSort"><button class="chip" data-v="ablauf">Ablauf</button><button class="chip" data-v="kat">Kategorie</button><button class="chip" data-v="name">Name</button></div></div>
+  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Einheit, Ort oder Datum zu ändern.</p>
   <div id="kList"></div>
   <datalist id="cat"></datalist>
   <details class="bk">
@@ -69,6 +70,7 @@
   <div class="card" id="cSt"></div>
   <div class="row"><select id="cAddSel" aria-label="Stammartikel wählen"></select><button class="sec" id="cAdd">Hinzufügen</button></div>
   <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
+  <div id="cSug"></div>
   <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes auf die Einkaufsliste</button></div>
 </section>
 
@@ -93,6 +95,7 @@
     <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
   </details>
   <div id="ocrBar" class="prog hide"><i></i></div>
+  <div id="pDup" class="warnbox hide"></div>
   <div id="pMsg" class="note pad"></div>
   <div id="pList"></div>
   <div class="row hide sticky" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
@@ -118,6 +121,7 @@
 
 <script src="vendor/html5-qrcode.min.js" defer></script>
 <script src="vendor/pdf.min.js" defer></script>
+<script src="data_ext.js" defer></script>
 <script src="data.js" defer></script>
 <script src="app.js" defer></script>
 </body>
