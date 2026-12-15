@@ -26,6 +26,10 @@ Dateien in `www/` bearbeiten (VS Code oder Codespace), committen und pushen. Git
 
 Der Signaturschlüssel liegt als Secret `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` im Repository, nicht im Code.
 
+## Navigation
+
+Drei Bereiche auf einem Drehrad unten: **Rezepte** (Vorschläge, Angebote & Plan), **Vorrat** (Bestand, Check, Einkauf) und **Tag** (Heute). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
+
 ## Geöffnete Produkte
 
 Im Eintrag auf „Geöffnet“ tippen – oder einfach weniger übrig eintragen, kochen bzw. nach links wischen und „−“: Dann gilt das Produkt als angebrochen. Das Haltbarkeitsdatum sinkt auf den Wert aus `www/geoeffnet.js`, der Ort wechselt in den Kühlschrank, und Rezepte mit offenen Zutaten werden bevorzugt. Neue Werte: in `OPEN` (pro Zutat) oder `OPEN_NAME` (nach Produktname) ergänzen.

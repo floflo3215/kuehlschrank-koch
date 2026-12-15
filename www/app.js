@@ -1282,12 +1282,54 @@ function bkDlg(){
 $('#logo').onclick=bkDlg;
 
 // ================= Navigation & Kopf =================
-function show(v){if(v==='ang')renderAngebote();if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}$$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));scrollTo(0,0)}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+// Drei Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
+const SECS=[
+ {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Vorschläge'],['ang','Angebote & Plan']]},
+ {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check'],['ein','Einkauf']]},
+ {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute']]}];
+const SUBIC={rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+ kue:'<path d="M4 7h16M4 12h16M4 17h10"/>',chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',ein:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',
+ heu:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>'};
+const secOf=v=>SECS.findIndex(s=>s.subs.some(x=>x[0]===v));
+const NSLOT=12,STEP=30;let rot=0,secI=0,curV='rez';const lastSub=SECS.map(s=>s.subs[0][0]);
+$('#dItems').innerHTML=Array.from({length:NSLOT},(_,k)=>{const S=SECS[k%3];return`<button class="di" data-k="${k}" aria-label="${S.name}"><span class="dc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${S.ic}</svg></span><span class="dl">${S.name}</span></button>`}).join('');
+function placeDial(){const open=!$('#bub').classList.contains('hide');
+  $$('.di').forEach(el=>{const th=+el.dataset.k*STEP+rot,n=((th%360)+540)%360-180,on=Math.abs(n)<1,vis=Math.abs(n)<=STEP+1;
+    el.style.transform=`rotate(${th}deg) translateY(calc(-1 * var(--dr))) rotate(${-th}deg)`;el.style.opacity=vis?1:0;el.tabIndex=vis?0:-1;
+    el.classList.toggle('on',on);el.classList.toggle('open',on&&open);el.setAttribute('aria-current',on?'page':'false');el.setAttribute('aria-hidden',vis?'false':'true')})}
+function renderSub(){const S=SECS[secI],el=$('#subnav');el.classList.toggle('hide',S.subs.length<2);
+  el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
+function show(v){if(v==='ang')renderAngebote();if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
+  $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
+  const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){rot-=((si-secI+3)%3===1?1:-1)*STEP;secI=si}}
+  closeBub();placeDial();renderSub();scrollTo(0,0)}
+const step=d=>show(lastSub[(secI+d+3)%3]);
+// Blasen mit Unterpunkten
+function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return false;b.classList.add('hide');b.setAttribute('aria-hidden','true');b.innerHTML='';placeDial();return true}
+function subInfo(v){const c=counts();const food=items.filter(i=>!isNF(i.ing)).length,soon=c.expRed+c.expOrange,open=shop.filter(s=>!s.done).length;
+  return{rez:'aus deinem Vorrat',ang:'Prospekte & Woche',kue:food===1?'1 Artikel':food+' Artikel',chk:soon?soon+' laufen bald ab':'alles im grünen Bereich',ein:open?open+' offen':'nichts offen',heu:'Essen & Trinken'}[v]||''}
+function openBub(){const S=SECS[secI],b=$('#bub');
+  const act=S.id==='vor'?`<button class="bact" data-a="scan">${icon('scan')}Bon / Barcode scannen</button>`:S.id==='tag'?'':'';
+  b.innerHTML=act+`<div class="brow n${S.subs.length}">${S.subs.map(([v,n])=>`<button class="bb" data-v="${v}" aria-current="${v===curV}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SUBIC[v]}</svg><b>${n}</b><small>${esc(subInfo(v))}</small></button>`).join('')}</div>`;
+  b.classList.remove('hide');b.setAttribute('aria-hidden','false');placeDial()}
+$('#bub').onclick=e=>{const a=e.target.closest('[data-a]');if(a){closeBub();show('kue');$('#scanBtn').click();return}
+  const v=e.target.closest('[data-v]');if(v){show(v.dataset.v);return}closeBub()};
+$('#subnav').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==curV)show(b.dataset.v)};
+// Drehrad: Tippen und Wischen
+let dSw=null,dSwT=0;
+$('#dial').addEventListener('pointerdown',e=>{dSw={x:e.clientX,y:e.clientY,id:e.pointerId}});
+$('#dial').addEventListener('pointerup',e=>{if(!dSw||e.pointerId!==dSw.id)return;const dx=e.clientX-dSw.x,dy=e.clientY-dSw.y;dSw=null;
+  if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){dSwT=Date.now();closeBub();step(dx<0?1:-1)}});
+$('#dial').addEventListener('pointercancel',()=>{dSw=null});
+$('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.di');if(!b)return;
+  const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
+  if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
+$('#dial').classList.add('noanim');placeDial();renderSub();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#dial').classList.remove('noanim')));
 // Zurück (Samsung-Zurücktaste / Wischgeste): erst Fenster schließen, dann zu „Rezepte“, dann App in den Hintergrund
 function goBack(){
   if(!$('#scan').classList.contains('hide')){stopScan();return true}
   if(!$('#dlg').classList.contains('hide')){closeD();return true}
+  if(closeBub())return true;
   if(closeSw())return true;
   const cur=$$('main>section').find(s=>!s.classList.contains('hide'));
   if(cur&&cur.id!=='v-rez'){show('rez');return true}
