@@ -42,6 +42,8 @@
     <div class="chips wrapc" id="fDiet"></div>
     <div class="lbl">Unverträglichkeit</div>
     <div class="chips wrapc" id="fGF"></div>
+    <div id="fNoBox" class="hide"><div class="lbl">Rücksicht nehmen auf</div>
+    <div class="chips wrapc" id="fNo"></div></div>
     <div class="lbl">Dauer</div>
     <div class="chips" id="fTime"></div>
   </div>
@@ -64,7 +66,6 @@
   
   <details class="fold sfold" id="vFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody"><div class="lbl">Nur zeigen</div><div class="chips wrap" id="vCat"></div></div></details>
   <div id="kList"></div>
-  <datalist id="cat"></datalist>
 </section>
 
 <!-- ============ Check (Ampel) ============ -->
@@ -107,7 +108,7 @@
 <section id="v-ein" class="wrap hide">
   <div class="shead"><h2>Einkaufsliste</h2><span class="note" id="sCount"></span></div>
   <div class="card">
-    <div class="addrow"><input id="sName" list="cat" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button></div>
+    <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button></div>
     <div id="sList"></div>
     <div class="row"><button class="sec" id="sCopy">Liste kopieren</button><button class="sec" id="sClear">Erledigte löschen</button></div>
   </div>
@@ -150,6 +151,8 @@
 <script src="naehrwerte.js" defer></script>
 <script src="rezepte.js" defer></script>
 <script src="data.js" defer></script>
+<script src="gerichte.js" defer></script>
+<script src="vorlieben.js" defer></script>
 <script src="geoeffnet.js" defer></script>
 <script src="sicherung-format.js" defer></script>
 <script src="app.js" defer></script>

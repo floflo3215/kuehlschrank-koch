@@ -3,13 +3,14 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=5;
+const BK_FORMAT_VERSION=6;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
  [3,'Dazu: Personen, Ernährungstagebuch, aktive Person. Feld „v“ = 3.'],
  [4,'Selbstbeschreibend: alle Daten unter „daten“, Erklärungen unter „liesmich“, „aufbau“ und „verzeichnisse“. Neu gesichert: Wochenplan und Einstellungen. Vorratseinträge können „opened“ (geöffnet am) haben.'],
- [5,'Dazu: „waste“ (Weggeworfen-Statistik) und „prices“ (Preise vom Kassenbon). Vorratseinträge können „price“, „store“ und „rest“ (Reste eines Rezepts) haben, Personen „wlog“ (Gewichtsverlauf) und „zielKg“. Neue Einheit „Portion“.']
+ [5,'Dazu: „waste“ (Weggeworfen-Statistik) und „prices“ (Preise vom Kassenbon). Vorratseinträge können „price“, „store“ und „rest“ (Reste eines Rezepts) haben, Personen „wlog“ (Gewichtsverlauf) und „zielKg“. Neue Einheit „Portion“.'],
+ [6,'Personen können „no“ haben (isst nicht). Neue Einstellung „noOff“. Tagebuch-Einträge der Art „free“ (frei eingetragen) sind jetzt beschrieben.']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
@@ -38,15 +39,15 @@ const BK_AUFBAU={
  bons:['Fingerabdrücke eingelesener Kassenbons, um doppeltes Einlesen zu erkennen (höchstens 60).','intern',{d:'eingelesen am',k:'Liste der Artikel-Schlüssel'}],
  users:['Personen für die Tagesübersicht.','Tag › Heute › Profil',{
   id:'Kennung',name:'Name',sex:'m oder w',age:'Alter in Jahren',cm:'Größe in cm',kg:'Gewicht in kg',pal:'Aktivität (PAL, 1,4 bis 2,0)',sport:'zusätzlich Sport (true/false, +0,3 PAL)',
-  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)',wlog:'Gewichtsverlauf: Liste {d: Datum, kg: Gewicht}',zielKg:'Zielgewicht in kg (optional)'}],
+  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)',wlog:'Gewichtsverlauf: Liste {d: Datum, kg: Gewicht}',zielKg:'Zielgewicht in kg (optional)',no:'isst nicht: Liste aus „g:Gruppe“ (z. B. g:ei, g:kokos), „i:Zutat-ID“ oder „t:eigenes Stichwort“'}],
  dlog:['Ernährungstagebuch: dlog[Personen-ID][JJJJ-MM-TT] = Liste der Einträge des Tages.','Tag › Heute',{
-  id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept) oder drink (Getränk)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink',
+  id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept), drink (Getränk) oder free (frei eingetragen, z. B. Restaurant)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink, immer 1 bei free',
   ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],
  activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
  plan:['Wochenplan aus Angeboten.','Rezepte › Angebote & Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
  waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)'}],
  prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Vorrat › Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
- settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',vopen:'aufgeklappte Lagerort-Gruppen im Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
+ settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',vopen:'aufgeklappte Lagerort-Gruppen im Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
 };
 const BK_NAEHRWERTE=[['kcal','Energie','kcal'],['water','Wasser','g'],['p','Eiweiß','g'],['f','Fett','g'],['ch','Kohlenhydrate','g'],['fib','Ballaststoffe','g'],['alc','Alkohol','g'],
  ['vita','Vitamin A','µg'],['vitd','Vitamin D','µg'],['vite','Vitamin E','mg'],['vitk','Vitamin K','µg'],['b1','Vitamin B1','mg'],['b2','Vitamin B2','mg'],['nia','Niacin','mg'],

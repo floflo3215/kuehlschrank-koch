@@ -592,3 +592,14 @@ button,.btnl{font-size:15px}
 .pwrap #pUnit{font-size:13px;color:var(--mute)}
 .pnote{margin:0;font-size:12px;text-align:right}
 .dtag.gf{background:#fdf1d8;color:#9a6200}@media (prefers-color-scheme:dark){.dtag.gf{background:#3a2a0a;color:#f3c26b}}
+
+/* Vorschläge beim Tippen */
+.sug{margin-top:6px;max-height:292px;overflow:auto;overscroll-behavior:contain;background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.sugi{width:100%;min-height:50px;justify-content:space-between;text-align:left;background:none;border-radius:0;padding:7px 14px;font-weight:600;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}
+.sugi:last-child{border-bottom:0}
+.sugi[aria-selected=true],.sugi:active{background:var(--soft)}
+.sugi>span{display:flex;flex-direction:column;line-height:1.3}
+.sugi small{color:var(--mute);font-size:13px;font-weight:500}
+.sugi b{flex:none;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.nochip{gap:6px}
+.dtag.swp{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
