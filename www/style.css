@@ -433,3 +433,13 @@ body.noSub .shead{justify-content:flex-end}
 .gear.flt{color:var(--acc)}
 .gear.flt::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 #stat{display:none!important}
+/* Gleiche Höhe und Abstände oben in jedem Bereich */
+.subrow{height:48px}
+.subnav{height:48px;box-sizing:border-box;align-items:stretch}
+.subnav button{min-height:0}
+.sectitle{line-height:48px;height:48px;padding-left:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gear{width:48px;height:48px}
+.subwrap{padding-top:calc(8px + var(--top));padding-bottom:6px}
+main>section.wrap{padding-top:6px}
+main>section.wrap>:first-child:not(h2){margin-top:0}
+body.hasSub main>section>h2:first-child+*{margin-top:0}
