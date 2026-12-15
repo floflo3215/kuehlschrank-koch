@@ -910,12 +910,13 @@ function evalR(r,P){
     score:(req-miss.length)/req*100+urg*12-miss.length*20-low.length*8+have.length*2,
     kcal:Math.round(kcal/r.srv),p:Math.round(p/r.srv),ch:Math.round(ch/r.srv),f:Math.round(fat/r.srv)};
 }
-// Symbol je Zutat: grün = da, orange = wenig oder bald fällig (mit Name, wenn es heute/morgen weg muss), gestrichelt = fehlt
+// Zutat als Text: grün = da, orange = wenig oder bald fällig, rot = muss heute/morgen weg, gestrichelt = fehlt
+const shortN=id=>K[id].name.replace(/\s*\(.*?\)/g,'').trim();
 function ingChip(x,P,r){
-  const S=src(x.id),g=S.g,need=x.g*P/r.srv,N=K[g>0?S.id:x.id].name;
-  if(g<=0)return x.opt?'':`<span class="ig miss">${fico(x.id)}${esc(N)}${gfTxt(x)}</span>`;
-  const d=soonest(S.id),few=g<need*.9&&!x.opt,c=few||(d>1&&d<=3)?'few':d<=1?'hot':'ok',show=d<=1||few||S.sub||x.from||x.alt||(x.gf&&fGF);
-  return`<span class="ig ${c}" title="${esc(N)}">${fico(S.id)}${show?esc(N)+(few?' <i>wenig</i>':'')+gfTxt(x):`<span class="vh">${esc(N)}</span>`}</span>`;
+  const S=src(x.id),g=S.g,need=x.g*P/r.srv,st=x.from?x.from:S.sub?x.id:null,sub=st?' <i>statt '+esc(shortN(st))+'</i>':'';
+  if(g<=0)return x.opt?'':`<span class="ig miss">${esc(shortN(x.id))}${x.from?sub:''}${gfTxt(x)}</span>`;
+  const d=soonest(S.id),few=g<need*.9&&!x.opt,c=few||(d>1&&d<=3)?'few':d<=1?'hot':'ok';
+  return`<span class="ig ${c}">${esc(shortN(S.id))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
 }
 function renderRez(){
   $('#pNum').textContent=portions;
@@ -1068,8 +1069,8 @@ function openR(id,P){
   const rows=r.ings.map(x=>{
     const S=src(x.id),need=x.g*f,g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
     const pcs=!x.q&&PIECE.has(x.id)?` <span class="mute">≈ ${fmtAmt(Math.max(.25,Math.round(need/pw(x.id)*4)/4),'Stk')}</span>`:'';
-    return`<li class="${x.opt?'liopt':''}">${fico(x.id,x.n)}<span class="li-n"><b>${qTxt(x,f)}</b> ${esc(x.n&&!x.no&&!x.from?x.n:K[x.id].name)}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.alt?' <span class="mute">→ '+esc(x.alt)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
-      <span class="li-s t-${c}">${g>0?(S.sub?esc(K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li>${fico(o.id,'','dimi')}<span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('');
+    return`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${qTxt(x,f)}</b> ${esc(x.n&&!x.no&&!x.from?x.n:K[x.id].name)}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.alt?' <span class="mute">→ '+esc(x.alt)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
+      <span class="li-s t-${c}">${g>0?(S.sub?esc(K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('');
   const missing=r.ings.filter(x=>!x.opt&&src(x.id).g<x.g*f*.9);
   openD(`<h2>${esc(r.name)}</h2>
   <div class="meta">${icon('clock','sm')} ${r.min} Min. ${BREAKFAST_R.has(r.name)?'<span>·</span> Frühstück':''}${dietTag(r)}</div>
@@ -1080,7 +1081,7 @@ function openR(id,P){
   ${r.drop&&r.drop.length?`<p class="note">${esc(DIET_NAME[r.mode])}: ohne ${r.drop.map(x=>esc(K[x.id].name)).join(', ')}</p>`:''}
   ${noSet().on&&!viewNo(r0)?`<p class="warnline">Passt nicht für ${esc(noSet().who.join(', '))} – kein Ersatz möglich.</p>`:''}
   ${r.nodrop&&r.nodrop.length?`<p class="note">Für ${esc(noSet().who.join(', '))} weglassen: ${esc(r.nodrop.join(', '))}</p>`:''}
-  ${r.staples?`<p class="spice">${fi('salt')}<span>${esc(r.staples)}</span></p>`:''}
+  ${r.staples?`<p class="spice">+ ${esc(r.staples)}</p>`:''}
   ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const sk=(r.drop||[]).filter(x=>{const w=K[x.id].name.split(/[ /(,]/)[0];return w.length>=4&&s.toLowerCase().includes(w.toLowerCase().slice(0,4))});
     const ns=noStep(r,s);return`<li>${esc(s)}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}${sk.length?` <span class="mute">(entfällt: ${sk.map(x=>esc(K[x.id].name)).join(', ')})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
@@ -1739,7 +1740,7 @@ function finishDlg(r,P){
 let ckm=null;
 function cookMode(r,P){
   const f=P/r.srv,steps=r.steps.map(s=>{const ns=noStep(r,s);return ns.length?`${s} (${ns.join('; ')})`:s});
-  const ingL=r.ings.filter(x=>!x.opt||stockG(src(x.id).id)>0).map(x=>`<li>${fico(src(x.id).id||x.id)}<span class="li-n"><b>${qTxt(x,f)}</b> ${esc(K[src(x.id).id||x.id].name)}${x.opt?' <span class="mute">optional</span>':''}</span></li>`).join('');
+  const ingL=r.ings.filter(x=>!x.opt||stockG(src(x.id).id)>0).map(x=>`<li><span class="li-n"><b>${qTxt(x,f)}</b> ${esc(K[src(x.id).id||x.id].name)}${x.opt?' <span class="mute">optional</span>':''}</span></li>`).join('');
   let el=$('#ckm');if(!el){el=document.createElement('div');el.id='ckm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el)}
   ckm={r,P,i:0,steps,timers:{},lock:null};
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(ckm)ckm.lock=l;else l.release()}).catch(()=>{})}catch(e){}

@@ -624,12 +624,11 @@ button,.btnl{font-size:15px}
 .sempty,.sdone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 0 18px;color:var(--mute);font-weight:600}.sempty .fi{width:64px;height:64px}.sdone{color:var(--green);padding:24px 0 8px}.sdone .ic{width:40px;height:40px}
 /* Rezeptkarte: Zutaten als Symbole */
 .ings{align-items:center}
-.ig{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 6px;border-radius:11px;font-size:13px;font-weight:600;background:var(--greenbg);color:var(--green)}
-.ig .fi{width:25px;height:25px}.ig i{font-style:normal;font-weight:500}
+.ig{display:inline-block;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:600;line-height:1.4;background:var(--greenbg);color:var(--green)}
+.ig i{font-style:normal;font-weight:500}
 .ig.few{background:var(--orangebg);color:var(--orange)}.ig.hot{background:var(--redbg);color:var(--red)}
-.ig.few:not(:has(.vh)),.ig.hot,.ig.miss,.ig.ok:not(:has(.vh)){padding-right:10px}
-.ig.miss{background:transparent;border:1.5px dashed var(--mute);color:var(--mute)}.ig.miss .fi{filter:grayscale(1);opacity:.55}
-.ig .vh,span.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ig.miss{background:transparent;border:1.5px dashed var(--mute);color:var(--mute)}
+span.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rc{position:relative}
 .rch .pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .dtag.own{background:var(--deep);color:#fff}
@@ -637,7 +636,7 @@ button,.btnl{font-size:15px}
 body.hasSub .shead:has(.ownb){justify-content:space-between;flex-wrap:nowrap;margin-bottom:8px}
 .ownb{display:flex;gap:6px;min-width:0}.ownb button{white-space:nowrap}
 /* Rezept-Ansicht */
-.ilist li{padding:8px 14px}.ilist li.liopt{opacity:.75}.li-s{font-weight:600}.dimi{opacity:.4;filter:grayscale(1)}
+.ilist li{padding:8px 14px}.ilist li.liopt{opacity:.75}.li-s{font-weight:600}
 .spice{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;margin:10px 14px}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-top:10px}
 .acts button{flex-direction:column;gap:4px;min-height:68px;padding:8px 4px;font-size:13px}
