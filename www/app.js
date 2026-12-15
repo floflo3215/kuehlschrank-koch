@@ -1351,7 +1351,7 @@ $('#logo').onclick=bkDlg;
 // ================= Navigation & Kopf =================
 // Drei Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
 const SECS=[
- {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Vorschläge'],['ang','Angebote & Plan']]},
+ {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Vorschläge'],['ang','Angebote']]},
  {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check'],['ein','Einkauf']]},
  {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute'],['woc','Woche'],['zie','Ziele']]}];
 const SUBIC={rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
