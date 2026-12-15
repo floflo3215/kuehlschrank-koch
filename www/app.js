@@ -895,7 +895,7 @@ function consume(ing,g){
 }
 
 // ================= Vorrat =================
-let curLoc='kuehl',vSort=(()=>{try{return localStorage.getItem('kk-vsort')||'ablauf'}catch(e){return'ablauf'}})(),vQ='';
+let curLoc='kuehl',vSort=(()=>{try{const v=localStorage.getItem('kk-vsort');return v==='name'?v:'ablauf'}catch(e){return'ablauf'}})(),vCat='',vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
 const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||''].join(' '));
 const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
@@ -910,7 +910,7 @@ function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),cn=catName(i.ing
     <button class="it ${c}" data-id="${i.id}">
       <span class="lic loc-${i.loc}">${icon(i.loc)}</span>
       <span class="itx"><span class="n">${esc(i.name)}</span>
-        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ?' · '+esc(LOCN[i.loc]||''):''}${cn&&vSort!=='kat'?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${i.opened?' · <b class="open">offen</b>':''}${esc(sameNote(i))}</span>
+        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ?' · '+esc(LOCN[i.loc]||''):''}${cn?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${i.opened?' · <b class="open">offen</b>':''}${esc(sameNote(i))}</span>
         <span class="bar"><i class="${fillCls(fr)}" style="width:${Math.round(fr*100)}%"></i></span></span>
       <span class="pill ${c}">${leftShort(d,i.exp)}</span></button></div>`}
 function renderVorrat(){
@@ -918,30 +918,29 @@ function renderVorrat(){
   $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
     return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
   $$('#vSort .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vSort));
-  $('#vSortTxt').textContent=(VSORT.find(x=>x[0]===vSort)||VSORT[0])[2];
+  renderVCat();
   const ws=nq(vQ).split(' ').filter(Boolean);
-  $('#segLoc').classList.toggle('dim',!!ws.length);
-  if(ws.length){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-    const H=items.filter(i=>vHit(i,ws)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp);
-    $('#kList').innerHTML=H.length?`<p class="note">${H.length===1?'1 Treffer':H.length+' Treffer'} in allen Lagerorten</p>`+H.map(itemRow).join('')
-      :`<div class="empty">Nichts gefunden für „${esc(vQ.trim())}“ – das hast du gerade nicht da.<div class="row"><button class="sec" id="vQshop">„${esc(vQ.trim())}“ auf die Einkaufsliste</button></div></div>`;
+  $('#segLoc').classList.toggle('dim',!!(ws.length||vCat));
+  if(ws.length||vCat){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
+    const H=items.filter(i=>vHit(i,ws)&&(!vCat||catOf(i.ing)===vCat)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):byExp);
+    $('#kList').innerHTML=H.length?`<p class="note">${vCat?esc(VCATN[vCat])+': ':''}${H.length===1?'1 Treffer':H.length+' Treffer'} in allen Lagerorten</p>`+H.map(itemRow).join('')
+      :vCat&&!ws.length?`<div class="empty">Gerade kein ${esc(VCATN[vCat])} im Vorrat.</div>`:`<div class="empty">Nichts gefunden für „${esc(vQ.trim())}“ – das hast du gerade nicht da.<div class="row"><button class="sec" id="vQshop">„${esc(vQ.trim())}“ auf die Einkaufsliste</button></div></div>`;
     return}
   // Vier angepinnte, ausklappbare Gruppen nach Lagerort (Süßes und Getränke zusammen)
   const NFL=items.filter(i=>isNF(i.ing));
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
+  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):byExp;
   const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b><small>Drogerie, Haushalt, Tierfutter – zählt nicht als Vorrat</small></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
   $('#kList').innerHTML=(swHint&&food.length?'<p class="note swhint">Tipp: Eintrag nach links wischen für −/+ und Löschen.</p>':'')+VGRP.map(g=>{
     const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=vOpen[g.id]!==false&&(vOpen[g.id]||g.id==='kuehl');
     return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
-      ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
+      ${L.length?L.map(itemRow).join(''):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
 }
 const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
 const vOpen=load('kk-vopen',{});
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
-const VSORT=[['ablauf','Haltbarkeit','Was zuerst abläuft, steht oben.'],['kat','Art','Gleiche Lebensmittel-Arten stehen zusammen, mit Überschriften wie „Gemüse & Salat“ oder „Käse“ – innerhalb jeder Art nach Haltbarkeit.'],['name','Name A–Z','Alphabetisch nach Namen.']];
 $('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;vSort=b.dataset.v;try{localStorage.setItem('kk-vsort',vSort)}catch(_){}renderVorrat()};
 $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
 let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
@@ -1402,7 +1401,7 @@ $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
 // Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
-function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|ablauf|haltbarkeit)$/i.test(t));
+function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|läuft zuerst ab|ablauf|haltbarkeit)$/i.test(t));
   const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ');
   const pr=SFOLD.find(x=>x[1]==='#'+d.id);if(pr){const bx=$(pr[0]).closest('.search');bx.classList.toggle('hasf',t.length>0);bx.title=t.length?'Aktive Filter: '+t.join(', '):''}}
 const SFOLD=[['#rQ','#rFold'],['#vQ','#vFold']];
@@ -1670,6 +1669,17 @@ goBack=function(){if(gsOpen()){$('#gs').classList.add('hide');return true}if(ckO
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(gsOpen()||ckOpen())){e.stopImmediatePropagation();goBack()}},true);
 $('#gsBtn').onclick=gSearch;
 
+// Schnellfilter nach Lebensmittel-Art – häufig genutzte stehen vorne
+const VCATN={obst:'Obst',gemuese:'Gemüse',milch:'Milch & Eier',kaese:'Käse',fleisch:'Fleisch & Wurst',fisch:'Fisch',backwaren:'Brot',feinkost:'Fertiges',trocken:'Nudeln & Reis',konserven:'Konserven',saucen:'Saucen & Öl',tk:'Tiefkühl'};
+const vCnt=load('kk-vfcnt',{});let vCatAll=false;
+function renderVCat(){const keys=Object.keys(VCATN),base=keys.slice();
+  keys.sort((a,b)=>(vCnt[b]||0)-(vCnt[a]||0)||base.indexOf(a)-base.indexOf(b));
+  const have=new Set(items.map(i=>catOf(i.ing)));
+  const show=vCatAll?keys:keys.filter((k,n)=>n<6||k===vCat);
+  $('#vCat').innerHTML=show.map(k=>`<button class="chip${have.has(k)?'':' dim'}" data-c="${k}" aria-pressed="${k===vCat}">${VCATN[k]}</button>`).join('')+`<button class="chip more" data-m="1">${vCatAll?'Weniger':'Mehr …'}</button>`}
+$('#vCat').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.m){vCatAll=!vCatAll;renderVCat();return}const c=b.dataset.c;
+  if(vCat===c)vCat='';else{vCat=c;vCnt[c]=(vCnt[c]||0)+1;try{localStorage.setItem('kk-vfcnt',JSON.stringify(vCnt))}catch(_){}}
+  renderVorrat()};
 function renderAll(){renderStat();renderRez();renderVorrat();renderCheck();renderShop();renderHeute();renderAngebote()}
 renderAll();
 

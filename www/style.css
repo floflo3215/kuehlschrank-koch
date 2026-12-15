@@ -569,3 +569,5 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 #rCount:empty{display:none}
 #rCount{margin:6px 2px 0;text-align:right}
 #vSort{flex-wrap:wrap;overflow:visible}
+#vCat .chip.dim{opacity:.45}
+#vCat{flex-wrap:wrap;overflow:visible;padding-left:0}#vCat .chip.more{border-style:dashed}
