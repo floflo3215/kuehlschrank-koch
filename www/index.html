@@ -51,18 +51,14 @@
 <!-- ============ Vorrat ============ -->
 <section id="v-kue" class="wrap hide">
   <h2>Vorrat</h2>
-  <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="vQ" type="search" placeholder="Im Vorrat suchen, z. B. Käse" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div>
+<div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div><button class="sec sortbtn" id="vSortBtn" aria-label="Sortierung wechseln"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span id="vSortL">Ablauf</span></button></div>
   <div class="row2">
     <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <details class="fold" id="vFold"><summary><span class="fl">Sortierung</span><span class="fs"></span></summary><div class="fbody">
   <div class="segs scroll hide" id="segLoc"></div>
-
-  <div class="vsrow"><span class="note">Sortieren:</span><div class="chips" id="vSort"><button class="chip" data-v="ablauf">Ablauf</button><button class="chip" data-v="kat">Kategorie</button><button class="chip" data-v="name">Name</button></div></div>
-  <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Einheit, Ort oder Datum zu ändern. Nach links wischen: schnell −/+ oder löschen.</p>
-  </div></details>
+  <div class="hide" id="vSort"></div>
   <div id="kList"></div>
   <datalist id="cat"></datalist>
 </section>

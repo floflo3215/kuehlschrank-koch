@@ -895,7 +895,7 @@ function consume(ing,g){
 }
 
 // ================= Vorrat =================
-let curLoc='kuehl',vSort='ablauf',vQ='';
+let curLoc='kuehl',vSort=(()=>{try{return localStorage.getItem('kk-vsort')||'ablauf'}catch(e){return'ablauf'}})(),vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
 const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||''].join(' '));
 const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
@@ -917,7 +917,7 @@ function renderVorrat(){
   const food=items.filter(i=>!isNF(i.ing));
   $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
     return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
-  $$('#vSort .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vSort));
+  $('#vSortL').textContent=(VSORT.find(x=>x[0]===vSort)||VSORT[0])[1];
   const ws=nq(vQ).split(' ').filter(Boolean);
   $('#segLoc').classList.toggle('dim',!!ws.length);
   if(ws.length){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
@@ -933,14 +933,16 @@ function renderVorrat(){
   $('#kList').innerHTML=(swHint&&food.length?'<p class="note swhint">Tipp: Eintrag nach links wischen für −/+ und Löschen.</p>':'')+VGRP.map(g=>{
     const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=vOpen[g.id]!==false&&(vOpen[g.id]||g.id==='kuehl');
     return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
-      ${L.length?L.map(itemRow).join(''):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
+      ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
 }
 const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
 const vOpen=load('kk-vopen',{});
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
-$('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(b){vSort=b.dataset.v;renderVorrat()}};
+// Ein Knopf neben der Suche wechselt die Sortierung: Ablauf → Kategorie → Name
+const VSORT=[['ablauf','Ablauf','zuerst, was bald abläuft'],['kat','Kategorie','nach Kategorien gruppiert'],['name','Name','alphabetisch']];
+$('#vSortBtn').onclick=()=>{const k=(VSORT.findIndex(x=>x[0]===vSort)+1)%VSORT.length;vSort=VSORT[k][0];try{localStorage.setItem('kk-vsort',vSort)}catch(e){}renderVorrat();toast('Sortiert: '+VSORT[k][2])};
 $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
 let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
 $('#vQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
