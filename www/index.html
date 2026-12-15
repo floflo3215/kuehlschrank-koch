@@ -30,7 +30,8 @@
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="rQ" type="search" placeholder="Rezept suchen, z. B. Kichererbsen Curry" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
   <div class="bar2" id="fIng"></div>
-  <details class="fold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span><span class="note fc" id="rCount"></span></summary><div class="fbody">
+  <p class="note fc" id="rCount"></p>
+  <details class="fold sfold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody">
   <div class="lbl">Was da sein muss</div>
   <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
   <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button></div>
@@ -52,13 +53,14 @@
 <section id="v-kue" class="wrap hide">
   <h2>Vorrat</h2>
 <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div><button class="sec sortbtn" id="vSortBtn" aria-label="Sortierung wechseln"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span id="vSortL">Ablauf</span></button></div>
+    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div></div>
   <div class="row2">
     <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
   <div class="segs scroll hide" id="segLoc"></div>
-  <div class="hide" id="vSort"></div>
+  
+  <details class="fold sfold" id="vFold"><summary><span class="fl">Sortierung</span><span class="fs"></span></summary><div class="fbody"><div class="lbl">Sortieren nach</div><div class="chips" id="vSort"><button class="chip" data-v="ablauf">Ablauf</button><button class="chip" data-v="kat">Kategorie</button><button class="chip" data-v="name">Name</button></div></div></details>
   <div id="kList"></div>
   <datalist id="cat"></datalist>
 </section>

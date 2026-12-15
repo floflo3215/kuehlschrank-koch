@@ -557,3 +557,14 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .sortbtn{min-width:48px;justify-content:center}
 #vSortL:empty{display:none}
 .sortbtn.on{border-color:var(--acc);color:var(--acc)}
+/* Filter klappen unter der Suchleiste auf (statt eigener Zeile) */
+.fold.sfold{margin-top:6px;border:0;background:none}
+.fold.sfold>summary{display:none}
+.fold.sfold[open]{background:var(--card);border:1px solid var(--line);border-radius:14px;animation:sfIn .18s ease-out}
+.fold.sfold .fbody{padding:8px 12px 12px}
+@keyframes sfIn{from{opacity:0;transform:translateY(-6px)}}
+.search{position:relative}
+.search .fdot{position:absolute;top:8px;left:30px;width:8px;height:8px;border-radius:50%;background:var(--acc);display:none}
+.search.hasf .fdot{display:block}
+#rCount:empty{display:none}
+#rCount{margin:6px 2px 0;text-align:right}

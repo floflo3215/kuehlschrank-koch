@@ -917,8 +917,7 @@ function renderVorrat(){
   const food=items.filter(i=>!isNF(i.ing));
   $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
     return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
-  {const def=vSort==='ablauf',b=$('#vSortBtn');$('#vSortL').textContent=def?'':(VSORT.find(x=>x[0]===vSort)||VSORT[0])[1];b.classList.toggle('on',!def);
-   b.setAttribute('aria-label','Sortierung: '+(VSORT.find(x=>x[0]===vSort)||VSORT[0])[1]+' – antippen zum Wechseln')}
+  $$('#vSort .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vSort));
   const ws=nq(vQ).split(' ').filter(Boolean);
   $('#segLoc').classList.toggle('dim',!!ws.length);
   if(ws.length){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
@@ -941,9 +940,8 @@ const vOpen=load('kk-vopen',{});
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
-// Ein Knopf neben der Suche wechselt die Sortierung: Ablauf → Kategorie → Name
-const VSORT=[['ablauf','Ablauf','zuerst, was bald abläuft'],['kat','Kategorie','nach Kategorien gruppiert'],['name','Name','alphabetisch']];
-$('#vSortBtn').onclick=()=>{const k=(VSORT.findIndex(x=>x[0]===vSort)+1)%VSORT.length;vSort=VSORT[k][0];try{localStorage.setItem('kk-vsort',vSort)}catch(e){}renderVorrat();toast('Sortiert: '+VSORT[k][2])};
+const VSORT=[['ablauf','Ablauf'],['kat','Kategorie'],['name','Name']];
+$('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;vSort=b.dataset.v;try{localStorage.setItem('kk-vsort',vSort)}catch(_){}renderVorrat()};
 $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
 let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
 $('#vQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -1403,8 +1401,14 @@ $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
 // Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
-function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab)$/i.test(t));
-  const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ')}
+function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|ablauf)$/i.test(t));
+  const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ');
+  const pr=SFOLD.find(x=>x[1]==='#'+d.id);if(pr){const bx=$(pr[0]).closest('.search');bx.classList.toggle('hasf',t.length>0);bx.title=t.length?'Aktive Filter: '+t.join(', '):''}}
+const SFOLD=[['#rQ','#rFold'],['#vQ','#vFold']];
+for(const [q,f] of SFOLD){const inp=$(q),fold=$(f),box=inp.closest('.search');
+  box.insertAdjacentHTML('beforeend','<span class="fdot" aria-hidden="true"></span>');
+  inp.addEventListener('focus',()=>{fold.open=true});
+  document.addEventListener('pointerdown',e=>{if(fold.open&&!e.target.closest(f)&&!box.contains(e.target))fold.open=false},true)}
 $$('details.fold').forEach(d=>{foldSum(d);new MutationObserver(()=>foldSum(d)).observe(d.querySelector('.fbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']})});
 // Beim Runterscrollen einziehen, beim Hochscrollen (oder ganz oben) wieder zeigen; Tippen auf den Rest holt es zurück
 let lastY=scrollY,tuck=false;
