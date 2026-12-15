@@ -603,3 +603,60 @@ button,.btnl{font-size:15px}
 .sugi b{flex:none;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
 .nochip{gap:6px}
 .dtag.swp{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+
+/* ===== Bunte Symbole, weniger Text ===== */
+.fi{width:26px;height:26px;flex:none;display:block}
+.lic .fi{width:28px;height:28px}
+.lic.fl-green{background:var(--greenbg)}.lic.fl-orange{background:var(--orangebg)}.lic.fl-red{background:var(--redbg)}.lic[class$="fl-"],.lic.fl-none{background:var(--soft)}
+.t-green{color:var(--green)!important}.t-orange{color:var(--orange)!important}.t-red{color:var(--red)!important}
+.ibtn{width:46px;min-width:46px;padding:0;flex:none}
+.ctr{text-align:center}
+.sugi{gap:12px}.sugi .sgt{flex:1}
+/* Einkaufsliste als Kacheln */
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px}
+.stile{flex-direction:column;gap:6px;min-height:104px;padding:12px 6px 10px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:16px;font-size:14px;line-height:1.2;font-weight:600;color:var(--ink);justify-content:flex-start}
+.stile .fi{width:44px;height:44px}
+.stile>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.stile small{font-size:12px;font-weight:700;color:var(--green)}
+.stile.done{min-height:0;box-shadow:none;background:transparent;color:var(--mute);font-weight:500;padding:8px 6px}
+.stile.done .fi{width:30px;height:30px;opacity:.45}.stile.done>span{text-decoration:line-through}
+.sdh{display:flex;align-items:center;justify-content:space-between;margin:18px 2px -8px;font-weight:700;color:var(--mute);font-size:14px}
+.sempty,.sdone{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 0 18px;color:var(--mute);font-weight:600}.sempty .fi{width:64px;height:64px}.sdone{color:var(--green);padding:24px 0 8px}.sdone .ic{width:40px;height:40px}
+/* Rezeptkarte: Zutaten als Symbole */
+.ings{align-items:center}
+.ig{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 6px;border-radius:11px;font-size:13px;font-weight:600;background:var(--greenbg);color:var(--green)}
+.ig .fi{width:25px;height:25px}.ig i{font-style:normal;font-weight:500}
+.ig.few{background:var(--orangebg);color:var(--orange)}.ig.hot{background:var(--redbg);color:var(--red)}
+.ig.few:not(:has(.vh)),.ig.hot,.ig.miss,.ig.ok:not(:has(.vh)){padding-right:10px}
+.ig.miss{background:transparent;border:1.5px dashed var(--mute);color:var(--mute)}.ig.miss .fi{filter:grayscale(1);opacity:.55}
+.ig .vh,span.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rc{position:relative}
+.rch .pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.dtag.own{background:var(--deep);color:#fff}
+.rc.top .ings{margin-top:10px}
+body.hasSub .shead:has(.ownb){justify-content:space-between;flex-wrap:nowrap;margin-bottom:8px}
+.ownb{display:flex;gap:6px;min-width:0}.ownb button{white-space:nowrap}
+/* Rezept-Ansicht */
+.ilist li{padding:8px 14px}.ilist li.liopt{opacity:.75}.li-s{font-weight:600}.dimi{opacity:.4;filter:grayscale(1)}
+.spice{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;margin:10px 14px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-top:10px}
+.acts button{flex-direction:column;gap:4px;min-height:68px;padding:8px 4px;font-size:13px}
+/* Tagesansicht */
+.hadd .fi{width:24px;height:24px}
+.hdr .chip{align-items:center;text-align:center;border-radius:14px;padding:8px 4px}.hdr .chip .fi{width:30px;height:30px;margin-bottom:3px}
+.he .fi,.ao .fi,.ndr .fi{width:28px;height:28px}
+/* Eigenes Rezept */
+.ogr{margin-top:10px}
+.oq{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}.oq input{flex:1;color:var(--ink)}
+.ospc{margin-top:12px}
+.ostk{display:flex;gap:6px;overflow-x:auto;margin:0 -18px 10px;padding:2px 18px;scrollbar-width:none}.ostk::-webkit-scrollbar{display:none}
+.ostk button{flex:none;flex-direction:column;gap:3px;width:74px;min-height:74px;padding:7px 4px;background:var(--card);border:1px solid var(--line);font-size:12px;font-weight:600;line-height:1.15}
+.ostk button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ostk .fi{width:34px;height:34px}
+.oi{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.oi .lic{flex:none;font-weight:800;color:var(--orange)}
+.oin{flex:1;display:flex;flex-direction:column;line-height:1.25;overflow-wrap:anywhere}.oin small{font-size:12.5px;font-weight:600}
+.oi>input{width:58px;padding:8px 4px;text-align:center;flex:none}.oi>select{width:70px;padding:8px 4px;flex:none}.oi .x{min-width:32px}
+.oin select{margin-top:4px;min-height:40px;padding:6px 8px;border-color:var(--orange)}
+.ost{display:flex;gap:10px;align-items:center;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.35}
+.ost.green{background:var(--greenbg);color:var(--green)}.ost.orange{background:var(--orangebg);color:var(--orange)}
+#ownAdd.only{width:42px;padding:0}#ownAdd.only span{display:none}

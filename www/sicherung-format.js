@@ -3,14 +3,15 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=6;
+const BK_FORMAT_VERSION=7;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
  [3,'Dazu: Personen, Ernährungstagebuch, aktive Person. Feld „v“ = 3.'],
  [4,'Selbstbeschreibend: alle Daten unter „daten“, Erklärungen unter „liesmich“, „aufbau“ und „verzeichnisse“. Neu gesichert: Wochenplan und Einstellungen. Vorratseinträge können „opened“ (geöffnet am) haben.'],
  [5,'Dazu: „waste“ (Weggeworfen-Statistik) und „prices“ (Preise vom Kassenbon). Vorratseinträge können „price“, „store“ und „rest“ (Reste eines Rezepts) haben, Personen „wlog“ (Gewichtsverlauf) und „zielKg“. Neue Einheit „Portion“.'],
- [6,'Personen können „no“ haben (isst nicht). Neue Einstellung „noOff“. Tagebuch-Einträge der Art „free“ (frei eingetragen) sind jetzt beschrieben.']
+ [6,'Personen können „no“ haben (isst nicht). Neue Einstellung „noOff“. Tagebuch-Einträge der Art „free“ (frei eingetragen) sind jetzt beschrieben.'],
+ [7,'Dazu: „recipes“ (eigene Rezepte).']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
@@ -34,6 +35,7 @@ const BK_AUFBAU={
   '<Name klein, ohne Umlaute>':'{ing: Zutat-ID oder null, loc: Lagerort}'}],
  staples:['Stammartikel („Immer im Haus“) mit Mindestmenge.','Vorrat › Check',{ing:'Zutat-ID',min:'Mindestmenge',unit:'Einheit der Mindestmenge'}],
  shop:['Einkaufsliste.','Vorrat › Einkauf',{id:'Kennung',name:'Text auf der Liste',ing:'Zutat-ID oder null',done:'abgehakt (true/false)'}],
+ recipes:['Eigene Rezepte. Die Zutaten sind mit verzeichnisse.zutaten verknüpft und werden so mit dem Vorrat abgeglichen.','Rezepte › Vorschläge › Eigenes Rezept',{id:'Kennung (beginnt mit „e“), wird als Rezept-ID in Tagebuch und Plan verwendet',name:'Name',min:'Dauer in Minuten',srv:'Portionen, für die die Mengen gelten',ings:'Zutaten: Liste {id: Zutat-ID, n: eingegebener Name, amt: Menge, unit: g, ml, Stk, EL (15 g), TL (5 g), Zehe (5 g), Scheibe, Dose, Pck, Becher, Glas oder Bund, opt: optional}',staples:'Gewürze, Öl usw. als Text (ohne Abgleich)',steps:'Zubereitung, ein Text je Schritt'}],
  portions:['Standard-Portionenzahl für Rezepte (Zahl).','Rezepte › Vorschläge',{}],
  hist:['Kaufverlauf für Vorschläge zu Stammartikeln (höchstens 1500 Einträge).','intern',{ing:'Zutat-ID',d:'gekauft am (JJJJ-MM-TT)'}],
  bons:['Fingerabdrücke eingelesener Kassenbons, um doppeltes Einlesen zu erkennen (höchstens 60).','intern',{d:'eingelesen am',k:'Liste der Artikel-Schlüssel'}],

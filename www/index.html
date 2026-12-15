@@ -21,14 +21,12 @@
 <section id="v-rez" class="wrap">
   <div class="shead">
     <h2>Vorschläge</h2>
-    <div class="pwrap"><div class="stepper" aria-label="Portionen">
-      <span class="plbl">Kochen für</span>
-      <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button>
-      <span id="pUnit">Portionen</span>
-    </div><p class="note pnote" id="pNote"></p></div>
+    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> Eigenes Rezept</span></button><button class="chip hide" id="ownF" aria-pressed="false">Meine</button></div>
+    <div class="stepper" aria-label="Portionen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
+      <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button></div>
   </div>
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="rQ" type="search" placeholder="Rezept suchen, z. B. Kichererbsen Curry" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
+    <input id="rQ" type="search" placeholder="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
   <div class="bar2" id="fIng"></div>
   <p class="note fc" id="rCount"></p>
   <details class="fold sfold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody">
@@ -36,9 +34,9 @@
   <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
   <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button></div>
   <div id="fPanel" class="fpanel hide">
-    <div class="lbl">Grundlage <span class="mute">– mehrere möglich</span></div>
+    <div class="lbl">Grundlage</div>
     <div class="chips wrapc" id="fBase"></div>
-    <div class="lbl">Ernährung <span class="mute">– mehrere möglich</span></div>
+    <div class="lbl">Ernährung</div>
     <div class="chips wrapc" id="fDiet"></div>
     <div class="lbl">Unverträglichkeit</div>
     <div class="chips wrapc" id="fGF"></div>
@@ -95,32 +93,28 @@
   <h3>Läuft bald ab</h3>
   <div class="card" id="cExp"></div>
   <h3>Immer im Haus</h3>
-  <p class="note">Stammartikel wie fürs Frühstück: Rot = leer, Orange = unter der Mindestmenge, Grün = genug da.</p>
   <div class="card" id="cSt"></div>
   <div class="row"><select id="cAddSel" aria-label="Stammartikel wählen"></select><button class="sec" id="cAdd">Hinzufügen</button></div>
   <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
   <div id="cSug"></div>
-  <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes auf die Einkaufsliste</button></div>
+  <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes einkaufen</button></div>
   <div id="wasteBox"></div>
 </section>
 
 <!-- ============ Einkauf ============ -->
 <section id="v-ein" class="wrap hide">
-  <div class="shead"><h2>Einkaufsliste</h2><span class="note" id="sCount"></span></div>
-  <div class="card">
-    <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button></div>
-    <div id="sList"></div>
-    <div class="row"><button class="sec" id="sCopy">Liste kopieren</button><button class="sec" id="sClear">Erledigte löschen</button></div>
-  </div>
+  <h2>Einkaufsliste</h2>
+  <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button><button class="sec ibtn hide" id="sCopy" aria-label="Liste kopieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
+  <span class="vh" id="sCount"></span>
+  <div id="sList"></div>
 
-  <h2 class="mt">Einkauf einlesen</h2>
-  <p class="note">Kassenbon fotografieren oder den eBon aus der Netto-App <b>teilen</b> → „Kühlschrank-Koch“. Abkürzungen werden erraten; deine Korrekturen merkt sich die App.</p>
+  <h3 class="mt">Kassenbon einlesen</h3>
   <div class="row2">
-    <label class="pri big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Foto vom Bon<input type="file" id="bonCam" accept="image/*" capture="environment" hidden></label>
+    <label class="pri big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Foto<input type="file" id="bonCam" accept="image/*" capture="environment" hidden></label>
     <label class="sec big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> PDF / Bild<input type="file" id="bon" accept="application/pdf,.pdf,image/*" hidden></label>
   </div>
   <details class="bk" id="pTxtBox">
-    <summary>Einkaufszettel als Text einfügen</summary>
+    <summary>Text einfügen</summary>
     <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
     <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
   </details>
@@ -155,6 +149,7 @@
 <script src="vorlieben.js" defer></script>
 <script src="geoeffnet.js" defer></script>
 <script src="sicherung-format.js" defer></script>
+<script src="symbole.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
