@@ -195,7 +195,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px
 nav button{background:transparent;border-radius:14px;min-height:56px;font-size:12px;color:var(--mute);flex-direction:column;gap:2px;padding:0 4px}
 nav button[aria-current=page]{color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
 #toast{position:fixed;left:50%;bottom:calc(88px + var(--bot));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:flex;gap:12px;align-items:center;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
-#toast button{min-height:34px;background:var(--acc);color:#fff;padding:0 12px}
+#toast button{flex:none;min-height:34px;background:var(--acc);color:#fff;padding:0 12px}
 
 /* Kategorien & Einheiten */
 .grp{font-size:13px;color:var(--mute);margin:18px 2px 2px;font-weight:700;letter-spacing:.01em;display:flex;gap:6px;align-items:center}
@@ -359,3 +359,7 @@ nav button{font-size:10.5px;padding:0 2px}
 /* Vorrat-Suche: Lagerort-Reiter treten zurück, solange gesucht wird */
 #segLoc.dim .seg[aria-pressed="true"]{opacity:.55}
 .empty .row{justify-content:center;margin-top:10px}
+/* Geöffnet */
+.itx .d b.open{color:var(--orange);font-weight:700}
+.openbtn{width:100%;margin-top:12px}
+.opennote{color:var(--orange);font-weight:600}

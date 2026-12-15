@@ -257,6 +257,12 @@ const SUBST={brot:['broetchen','baguette','toast'],toast:['brot','broetchen'],ha
   kochschinken:['aufschnitt'],speck:['kochschinken'],nudeln:[],passiert:[],schmand:['sahne'],joghurt:['quark'],quark:['joghurt'],tomate:[],salat:[],wuerstchen:['salami']};
 function src(id){const g=stockG(id);if(g>0)return{id,g,sub:false};for(const s of SUBST[id]||[]){const h=stockG(s);if(h>0)return{id:s,g:h,sub:true}}return{id,g:0,sub:false}}
 const soonest=ing=>Math.min(999,...items.filter(i=>i.ing===ing).map(i=>left(i.exp)));
+// Geöffnet: Haltbarkeit sinkt auf den Wert aus geoeffnet.js, das Produkt kommt in den Kühlschrank.
+// Gibt die Info zurück, wenn sich etwas geändert hat, sonst null.
+const isOpen=ing=>items.some(i=>i.ing===ing&&i.opened);
+function markOpen(it){if(!it||it.opened||typeof openInfo!=='function')return null;const inf=openInfo(it);if(!inf)return null;
+  it.opened=today();if(!it.exp||left(it.exp)>inf.days)it.exp=addDays(inf.days);if(it.loc!=='tk')it.loc='kuehl';return inf}
+const openMsg=(it,inf)=>`${it.name} offen: ${leftTxt(left(it.exp))}`;
 // Standard-Mindestmenge für „Immer im Haus“
 function stapleDef(ing){const u=PIECE.has(ing)?'Stk':(K[ing]&&K[ing].unit)||'g';
   if(u==='l')return{ing,min:.5,unit:'l'};if(u==='kg')return{ing,min:.25,unit:'kg'};
@@ -719,7 +725,7 @@ function evalR(r,P){
     const S=src(x.id),g=S.g,need=x.g*f;
     const inv=items.filter(i=>i.ing===S.id).sort((a,b)=>left(a.exp)-left(b.exp))[0];
     const n=(inv&&inv.nut)||K[S.id];
-    if(g>0){have.push(x);const d=soonest(S.id);if(d<=4)urg+=(5-Math.max(d,0))*(x.opt?.5:1);
+    if(g>0){have.push(x);const d=soonest(S.id);if(d<=4)urg+=(5-Math.max(d,0))*(x.opt?.5:1);if(isOpen(S.id))urg+=3*(x.opt?.5:1);
       if(!x.opt){if(g<need*.9)low.push(x);can=Math.min(can,g/(x.g/r.srv))}}
     else if(!x.opt){miss.push(x);can=0}
     if(g>0||!x.opt){kcal+=(n.kcal||0)*x.g/100;p+=(n.p||0)*x.g/100;ch+=(n.ch||0)*x.g/100;fat+=(n.f||0)*x.g/100}
@@ -829,16 +835,19 @@ function cookDlg(r,P){
   box.oninput=e=>{const k=e.target.dataset.c;if(k==null)return;const o=rows[k],v=pNum(e.target.value)||0;$(`[data-after="${k}"]`).textContent=fmtAmt(Math.max(0,o.stock-v),o.u)};
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const k=b.dataset.all,o=rows[k],inp=box.querySelector(`[data-c="${k}"]`);inp.value=String(Math.round(o.stock*100)/100).replace('.',',');inp.dispatchEvent(new Event('input',{bubbles:true}))});
   $('#ckGo').onclick=()=>{
-    const undo=snapshot();let gone=0;
+    const undo=snapshot();let gone=0;justOpened=[];
     rows.forEach((o,k)=>{const v=pNum(box.querySelector(`[data-c="${k}"]`).value)||0;if(v>0)gone+=consume(o.id,v*unitG(o.u,o.id))});
-    save();closeD();renderAll();toast('Verbrauch eingetragen'+(gone?`, ${gone} aufgebraucht`:''),undo)};
+    const op=justOpened.length?` · jetzt offen: ${justOpened.join(', ')}`:'';
+    save();closeD();renderAll();toast('Verbrauch eingetragen'+(gone?`, ${gone} aufgebraucht`:'')+op,undo)};
 }
 // Menge (in g bzw. ml) abziehen – zuerst von dem, was am ehesten abläuft, über alle Einheiten hinweg.
+let justOpened=[];
 function consume(ing,g){
   let rest=g;
   for(const it of items.filter(i=>i.ing===ing).sort((a,b)=>left(a.exp)-left(b.exp))){
     if(rest<=0)break;const have=toG(it),take=Math.min(have,rest);
     it.amt=Math.round((it.amt-fromG(take,it.unit,ing))*1000)/1000;rest-=take;
+    if(it.amt>0.001&&toG(it)>=1){const inf=markOpen(it);if(inf)justOpened.push(it.name)}  // Rest übrig: Packung ist jetzt offen
   }
   const before=items.length;items=items.filter(i=>!(i.ing===ing&&(i.amt<=0.001||toG(i)<1)));
   return before-items.length;
@@ -860,7 +869,7 @@ function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),cn=catName(i.ing
     <button class="it ${c}" data-id="${i.id}">
       <span class="lic loc-${i.loc}">${icon(i.loc)}</span>
       <span class="itx"><span class="n">${esc(i.name)}</span>
-        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ?' · '+esc(LOCN[i.loc]||''):''}${cn&&vSort!=='kat'?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${esc(sameNote(i))}</span>
+        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ?' · '+esc(LOCN[i.loc]||''):''}${cn&&vSort!=='kat'?' · '+esc(cn):''}${i.ing?'':' · ohne Zuordnung'}${i.opened?' · <b class="open">offen</b>':''}${esc(sameNote(i))}</span>
         <span class="bar"><i class="${fillCls(fr)}" style="width:${Math.round(fr*100)}%"></i></span></span>
       <span class="pill ${c}">${leftShort(d,i.exp)}</span></button></div>`}
 function renderVorrat(){
@@ -906,7 +915,8 @@ function swAct(id,act){const i=items.find(x=>x.id===id);if(!i)return;const undo=
   if(act==='del'){items=items.filter(x=>x.id!==id);openSw=null;save();renderAll();toast(i.name+' gelöscht',undo);return}
   const st=stepOf(i.unit),v=Math.round((i.amt+(act==='plus'?st:-st))*1000)/1000;
   if(v<=0){items=items.filter(x=>x.id!==id);openSw=null;save();renderAll();toast(i.name+' aufgebraucht – ausgetragen',undo);return}
-  i.amt=v;if(v>i.amt0)i.amt0=v;save();renderAll();toast(`${i.name}: noch ${fmtAmt(v,i.unit)}`,undo)}
+  const inf=act==='minus'?markOpen(i):null;
+  i.amt=v;if(v>i.amt0)i.amt0=v;save();renderAll();toast(`${i.name}: noch ${fmtAmt(v,i.unit)}`+(inf?` · offen, ${leftTxt(left(i.exp))}`:''),undo)}
 $('#kList').addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.it');if(!it||e.button>0)return;const sw=it.parentElement;
   drag={sw,it,x:e.clientX,y:e.clientY,base:sw.classList.contains('open')?-SWW:0,dx:0,mode:null,id:e.pointerId}});
 $('#kList').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -929,6 +939,7 @@ function editDlg(it,pre){
   const isNew=!it;const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:curLoc==='alle'?'kuehl':curLoc,locTouched:!pre&&curLoc!=='alle',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
   let prevUnit=o.unit;
   const isStaple=()=>o.ing&&staples.some(s=>s.ing===o.ing);
+  const OINF=typeof openInfo==='function'?openInfo(o):null;
   openD(`<h2>${isNew?'Eintragen':esc(o.name)}</h2>
   ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
   <label class="lbl" for="eName">Name</label><input id="eName" list="cat" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">
@@ -938,6 +949,8 @@ function editDlg(it,pre){
   <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}" aria-label="Menge"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
   ${isNew?'':`<div class="quick" id="eQ"><button class="sec" data-q="0">Alles verbraucht</button><button class="sec" data-q=".5">Hälfte davon</button><button class="sec" data-q="step" id="eStep"></button><button class="sec" data-q="plus" id="ePlus"></button><button class="sec" data-q="full">Wieder voll</button></div>
   <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>`}
+  ${!isNew&&OINF?(o.opened?`<p class="note opennote">Offen seit ${pd(o.opened).toLocaleDateString('de-DE')} · ${esc(OINF.hint)}</p>`
+    :`<button class="sec openbtn" id="eOpen">Geöffnet – hält dann noch ca. ${OINF.days} ${OINF.days===1?'Tag':'Tage'}</button><p class="note">${esc(OINF.hint)}. Kommt danach in den Kühlschrank und wird in Rezepten bevorzugt.</p>`):''}
   <label class="lbl" for="eDate">Haltbar bis</label><input id="eDate" type="date" value="${esc(o.exp||'')}">
   <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}">+${d}</button>`).join('')}</div>
   <p class="note" id="eHint"></p>
@@ -975,9 +988,13 @@ function editDlg(it,pre){
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
     delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;
     rec.amt0=isNew?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
+    // Weniger übrig als vorher: Packung wurde angebrochen
+    const autoOpen=!isNew&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
     if(isNew){items.push(rec);recordBuy([rec])}else items[items.findIndex(i=>i.id===o.id)]=rec;
     if(!isNew&&it.ing!==ing)learn(name,{ing,loc:rec.loc});
-    save();closeD();renderAll();toast(isNew?name+' eingetragen':'Gespeichert',undo)};
+    save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo)};
+  if($('#eOpen'))$('#eOpen').onclick=()=>{const real=items.find(i=>i.id===o.id);if(!real)return;const undo=snapshot();
+    const inf=markOpen(real);save();closeD();renderAll();if(inf)toast(openMsg(real,inf),undo)};
   if(!isNew)$('#eDel').onclick=()=>{const undo=snapshot();items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(o.name+' entfernt',undo)};
   if(isNew&&!o.name)setTimeout(()=>$('#eName').focus(),50);
   if(isNew&&o.ing&&!o.exp)setIng(o.ing,false);
