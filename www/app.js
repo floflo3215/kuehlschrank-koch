@@ -484,9 +484,13 @@ const weekStart=iso=>{const d=pd(iso),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w
 
 function renderHeute(){
   const u=curU(),el=$('#hBody');
-  // Personen: aktive Person antippen = Profil bearbeiten (Stift), andere antippen = wechseln. Ohne Person nur der große Knopf unten.
+  // Profil-Box: aktive Person mit Ziel, antippen = bearbeiten; weitere Personen und „+“ in derselben Box
   $('#hUsers').classList.toggle('hide',!users.length);
-  $('#hUsers').innerHTML=users.map(x=>{const on=u&&x.id===u.id;return`<button class="chip${on?' uon':''}" data-u="${x.id}" aria-pressed="${on}" aria-label="${esc(x.name)}${on?' – Profil bearbeiten':''}">${esc(x.name)}${on?icon('edit','sm'):''}</button>`}).join('')+`<button class="chip" data-u="+" aria-label="Person hinzufügen">+</button>`;
+  if(u){const G0=goals(u),PL=(PLANS.find(p=>p[0]===(u.plan||0))||PLANS[0])[1];
+    $('#hUsers').innerHTML=`<button class="pbox" data-u="${u.id}" aria-label="Profil von ${esc(u.name)} bearbeiten"><span class="pav">${esc((u.name||'?').trim().charAt(0).toUpperCase())}</span>
+      <span class="ptx"><span class="plb">Profil</span><b>${esc(u.name)}</b><small>${G0.kcal.toLocaleString('de-DE')} kcal am Tag · ${esc(PL)}</small></span>${icon('edit','sm')}</button>
+      <div class="pothers">${users.filter(x=>x.id!==u.id).map(x=>`<button class="chip" data-u="${x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-u="+" aria-label="Person hinzufügen">+ Person</button></div>`}
+  else $('#hUsers').innerHTML='';
   if(!u){el.innerHTML=`<div class="empty">Lege zuerst eine Person an. Aus Alter, Größe, Gewicht und Aktivität berechnet die App den Kalorienbedarf nach den Richtwerten der DGE. Danach kannst du eintragen, was gegessen und getrunken wurde.<br><br><button class="pri" id="hNew">Person anlegen</button></div>`;$('#hNew').onclick=()=>userDlg(null);$('#hDate').innerHTML='';return}
   const G=goals(u),{n,ml}=daySum(u.id,hDate),L=dayL(u.id,hDate).slice().sort((a,b)=>(a.t||'').localeCompare(b.t||''));
   const isT=hDate===today();
@@ -886,16 +890,19 @@ function renderVorrat(){
     $('#kList').innerHTML=H.length?`<p class="note">${H.length===1?'1 Treffer':H.length+' Treffer'} in allen Lagerorten</p>`+H.map(itemRow).join('')
       :`<div class="empty">Nichts gefunden für „${esc(vQ.trim())}“ – das hast du gerade nicht da.<div class="row"><button class="sec" id="vQshop">„${esc(vQ.trim())}“ auf die Einkaufsliste</button></div></div>`;
     return}
-  const all=items.filter(i=>curLoc==='alle'||i.loc===curLoc);
-  let L=all.filter(i=>!isNF(i.ing));const NFL=all.filter(i=>isNF(i.ing));
+  // Vier angepinnte, ausklappbare Gruppen nach Lagerort (Süßes und Getränke zusammen)
+  const NFL=items.filter(i=>isNF(i.ing));
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
+  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
   const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b><small>Drogerie, Haushalt, Tierfutter – zählt nicht als Vorrat</small></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
-  if(!L.length){$('#kList').innerHTML=`<div class="empty">${curLoc==='alle'?'Noch nichts eingetragen.':curLoc==='suess'?'Noch keine Süßigkeiten eingetragen. Schokolade, Kekse, Chips & Co. landen beim Bon-Einlesen automatisch hier.':'Hier ist noch nichts. Tippe auf „Eintragen“ oder scanne einen Barcode.'}</div>`+nfBox;return}
-  if(vSort==='kat'){const order=Object.keys(CATS);const g={};for(const i of L){const c=catOf(i.ing)||'_';(g[c]=g[c]||[]).push(i)}
-    $('#kList').innerHTML=[...order,'_'].filter(c=>g[c]).map(c=>`<h4 class="grp">${esc(c==='_'?'Ohne Zuordnung':CATS[c][0])} <span>${g[c].length}</span></h4>`+g[c].sort(byExp).map(itemRow).join('')).join('')+nfBox;return}
-  L.sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):byExp);
-  $('#kList').innerHTML=(swHint&&L.length?'<p class="note swhint">Tipp: Eintrag nach links wischen für −/+ und Löschen.</p>':'')+L.map(itemRow).join('')+nfBox;
+  $('#kList').innerHTML=(swHint&&food.length?'<p class="note swhint">Tipp: Eintrag nach links wischen für −/+ und Löschen.</p>':'')+VGRP.map(g=>{
+    const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=vOpen[g.id]!==false&&(vOpen[g.id]||g.id==='kuehl');
+    return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
+      ${L.length?L.map(itemRow).join(''):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
 }
+const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
+const vOpen=load('kk-vopen',{});
+$('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
 $('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(b){vSort=b.dataset.v;renderVorrat()}};
@@ -1328,7 +1335,7 @@ $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
 // Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
-function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal)$/i.test(t));
+function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal)$/i.test(t));
   const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ')}
 $$('details.fold').forEach(d=>{foldSum(d);new MutationObserver(()=>foldSum(d)).observe(d.querySelector('.fbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']})});
 $('#dial').classList.add('noanim');placeDial();renderSub();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#dial').classList.remove('noanim')));
