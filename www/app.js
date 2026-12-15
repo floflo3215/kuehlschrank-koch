@@ -895,7 +895,7 @@ function consume(ing,g){
 }
 
 // ================= Vorrat =================
-let curLoc='kuehl',vSort=(()=>{try{const v=localStorage.getItem('kk-vsort');return v==='name'?v:'ablauf'}catch(e){return'ablauf'}})(),vCat='',vQ='';
+let curLoc='kuehl',vSort=(()=>{try{const v=localStorage.getItem('kk-vsort');return v==='name'||v==='kat'?v:'ablauf'}catch(e){return'ablauf'}})(),vCat='',vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
 const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||''].join(' '));
 const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
@@ -922,19 +922,19 @@ function renderVorrat(){
   const ws=nq(vQ).split(' ').filter(Boolean);
   $('#segLoc').classList.toggle('dim',!!(ws.length||vCat));
   if(ws.length||vCat){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-    const H=items.filter(i=>vHit(i,ws)&&(!vCat||catOf(i.ing)===vCat)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):byExp);
+    const H=items.filter(i=>vHit(i,ws)&&(!vCat||catOf(i.ing)===vCat)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp);
     $('#kList').innerHTML=H.length?`<p class="note">${vCat?esc(VCATN[vCat])+': ':''}${H.length===1?'1 Treffer':H.length+' Treffer'} in allen Lagerorten</p>`+H.map(itemRow).join('')
       :vCat&&!ws.length?`<div class="empty">Gerade kein ${esc(VCATN[vCat])} im Vorrat.</div>`:`<div class="empty">Nichts gefunden für „${esc(vQ.trim())}“ – das hast du gerade nicht da.<div class="row"><button class="sec" id="vQshop">„${esc(vQ.trim())}“ auf die Einkaufsliste</button></div></div>`;
     return}
   // Vier angepinnte, ausklappbare Gruppen nach Lagerort (Süßes und Getränke zusammen)
   const NFL=items.filter(i=>isNF(i.ing));
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):byExp;
+  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
   const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b><small>Drogerie, Haushalt, Tierfutter – zählt nicht als Vorrat</small></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
   $('#kList').innerHTML=(swHint&&food.length?'<p class="note swhint">Tipp: Eintrag nach links wischen für −/+ und Löschen.</p>':'')+VGRP.map(g=>{
     const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=vOpen[g.id]!==false&&(vOpen[g.id]||g.id==='kuehl');
     return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
-      ${L.length?L.map(itemRow).join(''):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
+      ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
 }
 const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
 const vOpen=load('kk-vopen',{});
