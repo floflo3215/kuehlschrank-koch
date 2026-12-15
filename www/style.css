@@ -587,3 +587,8 @@ button,.btnl{font-size:15px}
 .crow{display:flex;flex-wrap:nowrap;align-items:center;gap:8px}
 .crow .cn{flex:1;min-width:0}
 .crow .mini{flex:none;padding:0 12px}
+.pwrap{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.pwrap .plbl{font-size:13px;color:var(--mute);margin-right:2px}
+.pwrap #pUnit{font-size:13px;color:var(--mute)}
+.pnote{margin:0;font-size:12px;text-align:right}
+.dtag.gf{background:#fdf1d8;color:#9a6200}@media (prefers-color-scheme:dark){.dtag.gf{background:#3a2a0a;color:#f3c26b}}

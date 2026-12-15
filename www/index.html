@@ -21,11 +21,11 @@
 <section id="v-rez" class="wrap">
   <div class="shead">
     <h2>Vorschläge</h2>
-    <div class="stepper" aria-label="Portionen">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
+    <div class="pwrap"><div class="stepper" aria-label="Portionen">
+      <span class="plbl">Kochen für</span>
       <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button>
-      <span>Port.</span>
-    </div>
+      <span id="pUnit">Portionen</span>
+    </div><p class="note pnote" id="pNote"></p></div>
   </div>
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="rQ" type="search" placeholder="Rezept suchen, z. B. Kichererbsen Curry" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
@@ -40,6 +40,8 @@
     <div class="chips wrapc" id="fBase"></div>
     <div class="lbl">Ernährung <span class="mute">– mehrere möglich</span></div>
     <div class="chips wrapc" id="fDiet"></div>
+    <div class="lbl">Unverträglichkeit</div>
+    <div class="chips wrapc" id="fGF"></div>
     <div class="lbl">Dauer</div>
     <div class="chips" id="fTime"></div>
   </div>

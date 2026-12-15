@@ -138,7 +138,7 @@ migSuess();migDrinks();
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={diet:'kk-diet',base:'kk-base',time:'kk-time',vopen:'kk-vopen',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan'};
+const SETK={diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',vopen:'kk-vopen',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan'};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -723,10 +723,10 @@ const RHAY={};
 function hay(r){if(RHAY[r.id])return RHAY[r.id];const ids=r.ings.map(x=>x.id).filter(i=>K[i]);
   return RHAY[r.id]={n:' '+nq(r.name)+' ',z:' '+nq(ids.map(i=>K[i].name).join(' '))+' ',a:' '+nq(ids.map(i=>K[i].al.slice(0,12).join(' ')).join(' '))+' ',s:' '+nq(r.steps.join(' '))+' '}}
 // Ernährungswörter in der Suche wirken wie ein Filter („vegan bolognese“)
-const QDIET={vegan:'vegan',vegane:'vegan',veganes:'vegan',vegetarisch:'veg',vegetarische:'veg',veggie:'veg',vegetarier:'veg',pescetarisch:'pesc',fleischlos:'veg',ohne:null,mit:null};
+const QDIET={vegan:'vegan',vegane:'vegan',veganes:'vegan',vegetarisch:'veg',vegetarische:'veg',veggie:'veg',vegetarier:'veg',pescetarisch:'pesc',glutenfrei:'gf',glutenfreie:'gf',zöliakie:'gf',fleischlos:'veg',ohne:null,mit:null};
 function matchR(r,q){const w=nq(q).split(' ').filter(Boolean);if(!w.length)return 1;const h=hay(r);let sc=0;
   for(const t of w){
-    if(t in QDIET){const m=QDIET[t];if(m){if(!viewR1(r,m)||(m!=='pesc'&&r.ings.some(x=>!x.opt&&!dietOk(dietIng(x.id),m)&&!(m==='vegan'&&VEGAN_SWAP[x.id]))))return 0;sc+=1}continue}
+    if(t in QDIET){const m=QDIET[t];if(m==='gf'){if(!isGF(r)&&r.ings.some(x=>!x.opt&&GLUTEN.has(x.id)&&!GF_SWAP[x.id]))return 0;sc+=1;continue}if(m){if(!viewR1(r,m)||(m!=='pesc'&&r.ings.some(x=>!x.opt&&!dietOk(dietIng(x.id),m)&&!(m==='vegan'&&VEGAN_SWAP[x.id]))))return 0;sc+=1}continue}
     const st=t.length>=8?t.slice(0,-2):t.length>=6?t.slice(0,-1):t;
     if(h.n.includes(st))sc+=4;else if(h.z.includes(st))sc+=3;else if(st.length>=4&&h.a.includes(st))sc+=1;else if(st.length>=5&&h.s.includes(st))sc+=1;else return 0}
   return sc}
@@ -741,7 +741,16 @@ const VEGAN_SWAP={milch:'pflanzendrink',butter:'margarine',sahne:'pflanzendrink'
 let fDiets=(()=>{try{const d=localStorage.getItem('kk-diet');if(!d)return[];if(d[0]==='[')return JSON.parse(d).filter(x=>DIETS.some(y=>y[0]===x&&x!=='alle'));return d!=='alle'&&DIETS.some(x=>x[0]===d)?[d]:[]}catch(e){return[]}})();
 const dietOk=(c,m)=>m==='veg'?c!=='m'&&c!=='f':m==='vegan'?c==='v':m==='pesc'?c!=='m':true;
 // Rezept so, wie es zum Filter passt: unpassende optionale Zutaten fallen weg, bei vegan Milch/Butter/Sahne getauscht; passt es nicht -> null
-function viewR(r){if(!fDiets.length)return r;for(const m of fDiets){const v=viewR1(r,m);if(v)return v}return null}
+// Gluten: diese Zutaten enthalten (meist) Gluten. Bei GF_SWAP gibt es eine übliche glutenfreie Variante.
+const GLUTEN=new Set(['nudeln','toast','brot','wraps','haferflocken','gnocchi','mehl','pommes','pizza','broetchen','baguette','croissant','knaecke','kuchen','couscous','muesli','sojasauce','bier','kekse','fertiggericht','tkfertig']);
+const GF_SWAP={nudeln:'glutenfreie Nudeln',mehl:'glutenfreies Mehl',brot:'glutenfreies Brot',toast:'glutenfreies Toastbrot',broetchen:'glutenfreie Brötchen',baguette:'glutenfreies Baguette',wraps:'Mais-Tortillas',sojasauce:'Tamari (glutenfrei)',haferflocken:'glutenfreie Haferflocken',couscous:'Quinoa oder Hirse',gnocchi:'glutenfreie Gnocchi'};
+let fGF=load('kk-gf',false);
+const isGF=r=>!r.ings.some(x=>!x.opt&&GLUTEN.has(x.id));
+function viewGF(r){if(!fGF||!r)return r;const ings=[],drop=[...(r.drop||[])];
+  for(const x of r.ings){if(!GLUTEN.has(x.id))ings.push(x);else if(GF_SWAP[x.id])ings.push({...x,gf:GF_SWAP[x.id]});else if(x.opt)drop.push(x);else return null}
+  return{...r,ings,drop}}
+const gfTxt=x=>x.gf?' <i>→ '+esc(x.gf)+'</i>':'';
+function viewR(r){if(!fDiets.length)return viewGF(r);for(const m of fDiets){const v=viewR1(r,m);if(v)return viewGF(v)}return null}
 function viewR1(r,fDiet){
   if(fDiet==='fisch')return r.ings.some(x=>!x.opt&&dietIng(x.id)==='f')?r:null;
   if(fDiet==='fleisch')return r.ings.some(x=>!x.opt&&dietIng(x.id)==='m')?r:null;
@@ -751,13 +760,15 @@ function viewR1(r,fDiet){
   return{...r,ings,drop,mode:fDiet};
 }
 // Kennzeichnung fürs Rezept (nach Filter): vegan / vegetarisch / Fisch / Fleisch
-function dietTag(r){const c=new Set(r.ings.filter(x=>!x.opt).map(x=>dietIng(x.id)));
+function dietTag(r){return dietTag0(r)+(r.ings.some(x=>x.gf)?'<span class="dtag gf">glutenfrei möglich</span>':isGF(r)?'<span class="dtag gf">glutenfrei</span>':'')}
+function dietTag0(r){const c=new Set(r.ings.filter(x=>!x.opt).map(x=>dietIng(x.id)));
   return c.has('m')?'':c.has('f')?'<span class="dtag fish">Fisch</span>':c.has('t')?'<span class="dtag veg">vegetarisch</span>':'<span class="dtag vegan">vegan</span>'}
 function setDiet(d){if(d==='alle')fDiets=[];else fDiets=fDiets.includes(d)?fDiets.filter(x=>x!==d):[...fDiets,d];
   try{localStorage.setItem('kk-diet',JSON.stringify(fDiets))}catch(e){}renderDietChips();renderRez()}
 const dietLabel=()=>fDiets.map(d=>DIET_NAME[d]).join(' oder ');
 function renderDietChips(){const el=$('#fDiet');if(el)el.innerHTML=DIETS.map(([v,t])=>`<button class="chip${v!=='alle'?' dc-'+v:''}" data-d="${v}" aria-pressed="${v==='alle'?!fDiets.length:fDiets.includes(v)}">${t}</button>`).join('');
-  const lg=$('#logo');if(lg)lg.classList.toggle('flt',fDiets.length>0);if($('#fMore'))renderBaseChips()}
+  const gq=$('#fGF');if(gq)gq.innerHTML=`<button class="chip dc-gf" data-gf="1" aria-pressed="${fGF}">Glutenfrei</button>`;
+  const lg=$('#logo');if(lg)lg.classList.toggle('flt',fDiets.length>0||fGF);if($('#fMore'))renderBaseChips()}
 function evalR(r,P){
   const f=P/r.srv,have=[],miss=[],low=[];let urg=0,kcal=0,p=0,ch=0,fat=0,can=Infinity;
   for(const x of r.ings){
@@ -776,12 +787,13 @@ function evalR(r,P){
 }
 function ingChip(x,P,r){
   const S=src(x.id),g=S.g,need=x.g*P/r.srv;
-  if(g<=0)return x.opt?'':`<span class="ing red">${esc(K[x.id].name)}${x.from?' <i>statt '+esc(K[x.from].name)+'</i>':''}</span>`;
+  if(g<=0)return x.opt?'':`<span class="ing red">${esc(K[x.id].name)}${x.from?' <i>statt '+esc(K[x.from].name)+'</i>':''}${gfTxt(x)}</span>`;
   const d=soonest(S.id),c=g<need*.9&&!x.opt?'orange':d<=1?'hot':d<=3?'warm':'green';
-  return`<span class="ing ${c}">${esc(K[S.id].name)}${S.sub?' <i>statt '+esc(K[x.id].name)+'</i>':x.from?' <i>statt '+esc(K[x.from].name)+'</i>':''}</span>`;
+  return`<span class="ing ${c}">${esc(K[S.id].name)}${S.sub?' <i>statt '+esc(K[x.id].name)+'</i>':x.from?' <i>statt '+esc(K[x.from].name)+'</i>':''}${gfTxt(x)}</span>`;
 }
 function renderRez(){
-  $('#pNum').textContent=portions;
+  $('#pNum').textContent=portions;$('#pUnit').textContent=portions===1?'Portion':'Portionen';
+  $('#pNote').textContent=`Mengen und „reicht für“ gelten für ${portions} ${portions===1?'Portion':'Portionen'}.`;
   const okBase=r=>!fBase.length||fBase.some(b=>BASES.find(x=>x[0]===b)[2](r)),okTime=r=>!fTime||r.min<=fTime;
   const pre=R.map(viewR).filter(Boolean).filter(r=>okBase(r)&&okTime(r)&&(!fBreak||BREAKFAST_R.has(r.name))&&(!fIng||r.ings.some(x=>src(x.id).id===fIng||x.id===fIng)));
   const fehlt=e=>e.miss.length+e.low.length;
@@ -807,8 +819,8 @@ function renderRez(){
       <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß <span class="mute">pro Portion</span>${dietTag(e.r)}</div>
       <div class="ings">${e.r.ings.map(x=>ingChip(x,portions,e.r)).join('')}</div>
       ${urgent.length?`<div class="why">Verbraucht: ${urgent.map(i=>esc(i.name)+' ('+leftTxt(left(i.exp))+')').join(', ')}</div>`:''}
-    </button>`}).join(''):`<div class="empty">${items.length?(fQ.trim()?`Kein Rezept passt zu „${esc(fQ.trim())}“ mit den gewählten Filtern.`:(fDiets.length||fBase.length||fTime)?`Mit diesen Filtern und deinem Vorrat passt gerade kein Rezept. <button class="sec mini" id="fDietX">Filter zurücksetzen</button>`:'Mit den aktuellen Filtern passt kein Rezept.'):'Noch nichts im Vorrat. Scanne einen Barcode, lies einen Kassenbon ein oder trage etwas unter „Vorrat“ ein.'}</div>`);
-  const fx=$('#fDietX');if(fx)fx.onclick=()=>{fBase=[];fTime=0;store('kk-base',fBase);store('kk-time',0);setDiet('alle')};
+    </button>`}).join(''):`<div class="empty">${items.length?(fQ.trim()?`Kein Rezept passt zu „${esc(fQ.trim())}“ mit den gewählten Filtern.`:(fDiets.length||fBase.length||fTime||fGF)?`Mit diesen Filtern und deinem Vorrat passt gerade kein Rezept. <button class="sec mini" id="fDietX">Filter zurücksetzen</button>`:'Mit den aktuellen Filtern passt kein Rezept.'):'Noch nichts im Vorrat. Scanne einen Barcode, lies einen Kassenbon ein oder trage etwas unter „Vorrat“ ein.'}</div>`);
+  const fx=$('#fDietX');if(fx)fx.onclick=()=>{fBase=[];fTime=0;store('kk-base',fBase);store('kk-time',0);fGF=false;store('kk-gf',false);setDiet('alle')};
 }
 function chips(el,opts,get,set){
   el.innerHTML=opts.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${get()==v}">${t}</button>`).join('');
@@ -818,10 +830,12 @@ chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'all
 chips($('#fSort'),[['ablauf','Läuft bald ab'],['protein','Viel Eiweiß'],['kcal','Wenig kcal'],['zeit','Schnell']],()=>fSort,v=>fSort=v);
 $('#fBreak').onclick=()=>{fBreak=!fBreak;$('#fBreak').setAttribute('aria-pressed',fBreak);renderRez()};
 $('#fDiet').onclick=e=>{const b=e.target.closest('[data-d]');if(b)setDiet(b.dataset.d)};
+function setGF(v){fGF=v;store('kk-gf',fGF);renderDietChips();renderRez()}
+$('#fGF').onclick=e=>{if(e.target.closest('[data-gf]'))setGF(!fGF)};
 function renderBaseChips(){
   $('#fBase').innerHTML=`<button class="chip" data-b="" aria-pressed="${!fBase.length}">Alle</button>`+BASES.map(([v,t])=>`<button class="chip" data-b="${v}" aria-pressed="${fBase.includes(v)}">${t}</button>`).join('');
   $('#fTime').innerHTML=[[0,'egal'],[15,'bis 15 Min.'],[30,'bis 30 Min.'],[45,'bis 45 Min.']].map(([v,t])=>`<button class="chip" data-t="${v}" aria-pressed="${fTime===v}">${t}</button>`).join('');
-  const n=fBase.length+(fTime?1:0)+fDiets.length;$('#fMore').textContent=n?`Filter (${n} aktiv)`:'Filter';$('#fMore').classList.toggle('on',n>0)}
+  const n=fBase.length+(fTime?1:0)+fDiets.length+(fGF?1:0);$('#fMore').textContent=n?`Filter (${n} aktiv)`:'Filter';$('#fMore').classList.toggle('on',n>0)}
 $('#fBase').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const v=b.dataset.b;fBase=!v?[]:fBase.includes(v)?fBase.filter(x=>x!==v):[...fBase,v];store('kk-base',fBase);renderBaseChips();renderRez()};
 $('#fTime').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;fTime=+b.dataset.t;store('kk-time',fTime);renderBaseChips();renderRez()};
 let qT=null;$('#rQ').oninput=e=>{fQ=e.target.value;$('#rQx').classList.toggle('hide',!fQ);clearTimeout(qT);qT=setTimeout(renderRez,120)};
@@ -836,7 +850,7 @@ function openR(id,P){
   const rows=r.ings.map(x=>{
     const S=src(x.id),need=x.g*f,g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
     const pcs=PIECE.has(x.id)?` <span class="mute">(≈${fmtAmt(Math.max(.25,Math.round(need/pw(x.id)*4)/4),'Stk')})</span>`:'';
-    return`<li><span class="dot ${c}"></span><span class="li-n">${Math.round(need)} g ${esc(K[x.id].name)}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
+    return`<li><span class="dot ${c}"></span><span class="li-n">${Math.round(need)} g ${esc(K[x.id].name)}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
       <span class="li-s">${g>0?(S.sub?esc(K[S.id].name)+': ':'da: ')+fmtAmt(g,'g'):x.opt?'':'fehlt'}</span></li>`}).join('');
   const missing=r.ings.filter(x=>!x.opt&&src(x.id).g<x.g*f*.9);
   openD(`<h2>${esc(r.name)}</h2>
