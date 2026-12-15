@@ -568,3 +568,4 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .search.hasf .fdot{display:block}
 #rCount:empty{display:none}
 #rCount{margin:6px 2px 0;text-align:right}
+#vSort{flex-wrap:wrap;overflow:visible}

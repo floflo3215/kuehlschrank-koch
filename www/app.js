@@ -918,6 +918,7 @@ function renderVorrat(){
   $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
     return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
   $$('#vSort .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vSort));
+  $('#vSortTxt').textContent=(VSORT.find(x=>x[0]===vSort)||VSORT[0])[2];
   const ws=nq(vQ).split(' ').filter(Boolean);
   $('#segLoc').classList.toggle('dim',!!ws.length);
   if(ws.length){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
@@ -940,7 +941,7 @@ const vOpen=load('kk-vopen',{});
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
-const VSORT=[['ablauf','Ablauf'],['kat','Kategorie'],['name','Name']];
+const VSORT=[['ablauf','Haltbarkeit','Was zuerst abläuft, steht oben.'],['kat','Art','Gleiche Lebensmittel-Arten stehen zusammen, mit Überschriften wie „Gemüse & Salat“ oder „Käse“ – innerhalb jeder Art nach Haltbarkeit.'],['name','Name A–Z','Alphabetisch nach Namen.']];
 $('#vSort').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;vSort=b.dataset.v;try{localStorage.setItem('kk-vsort',vSort)}catch(_){}renderVorrat()};
 $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
 let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
@@ -1401,7 +1402,7 @@ $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
 // Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
-function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|ablauf)$/i.test(t));
+function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|ablauf|haltbarkeit)$/i.test(t));
   const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ');
   const pr=SFOLD.find(x=>x[1]==='#'+d.id);if(pr){const bx=$(pr[0]).closest('.search');bx.classList.toggle('hasf',t.length>0);bx.title=t.length?'Aktive Filter: '+t.join(', '):''}}
 const SFOLD=[['#rQ','#rFold'],['#vQ','#vFold']];
