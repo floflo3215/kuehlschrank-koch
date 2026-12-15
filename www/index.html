@@ -14,7 +14,7 @@
 <h1 class="vh">Kühlschrank-Koch</h1>
 
 <main>
-<div class="wrap subwrap"><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="logo" aria-label="Einstellungen, Sicherung und App-Infos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div></div>
+<div class="wrap subwrap"><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="gsBtn" aria-label="Suche über alles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="gear" id="logo" aria-label="Einstellungen, Sicherung und App-Infos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div></div>
 <div id="upd" class="wrap hide"></div>
 
 <!-- ============ Rezepte ============ -->
@@ -68,6 +68,8 @@
 </section>
 
 <!-- ============ Check (Ampel) ============ -->
+<section id="v-woc" class="wrap hide"><div id="wBody"></div></section>
+<section id="v-zie" class="wrap hide"><div id="zBody"></div></section>
 <section id="v-heu" class="wrap hide">
     <div class="chips" id="hUsers"></div>
   <div class="hdate" id="hDate"></div>
@@ -98,6 +100,7 @@
   <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
   <div id="cSug"></div>
   <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes auf die Einkaufsliste</button></div>
+  <div id="wasteBox"></div>
 </section>
 
 <!-- ============ Einkauf ============ -->

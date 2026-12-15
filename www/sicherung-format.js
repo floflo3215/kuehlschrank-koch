@@ -3,12 +3,13 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=4;
+const BK_FORMAT_VERSION=5;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
  [3,'Dazu: Personen, Ernährungstagebuch, aktive Person. Feld „v“ = 3.'],
- [4,'Selbstbeschreibend: alle Daten unter „daten“, Erklärungen unter „liesmich“, „aufbau“ und „verzeichnisse“. Neu gesichert: Wochenplan und Einstellungen. Vorratseinträge können „opened“ (geöffnet am) haben.']
+ [4,'Selbstbeschreibend: alle Daten unter „daten“, Erklärungen unter „liesmich“, „aufbau“ und „verzeichnisse“. Neu gesichert: Wochenplan und Einstellungen. Vorratseinträge können „opened“ (geöffnet am) haben.'],
+ [5,'Dazu: „waste“ (Weggeworfen-Statistik) und „prices“ (Preise vom Kassenbon). Vorratseinträge können „price“, „store“ und „rest“ (Reste eines Rezepts) haben, Personen „wlog“ (Gewichtsverlauf) und „zielKg“. Neue Einheit „Portion“.']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
@@ -24,6 +25,7 @@ const BK_AUFBAU={
   id:'eindeutige Kennung des Eintrags',name:'Anzeigename (z. B. vom Kassenbon)',ing:'Zutat für Rezepte, siehe verzeichnisse.zutaten (null = ohne Zuordnung)',
   loc:'Lagerort, siehe verzeichnisse.lagerorte',amt:'aktuelle Restmenge in „unit“',amt0:'Menge beim Eintragen (für den Füllstand)',unit:'Einheit, siehe verzeichnisse.einheiten',
   exp:'haltbar bis (JJJJ-MM-TT, leer = ohne Datum)',added:'eingetragen am (JJJJ-MM-TT)',opened:'geöffnet am (JJJJ-MM-TT); fehlt = ungeöffnet',
+  price:'bezahlter Preis in Euro für diese Zeile des Kassenbons (alle Stück zusammen)',store:'Laden laut Kassenbon',rest:'nur bei Resten: {rid: Rezept-ID, name: Rezeptname, n: Nährwerte je Portion (Reihenfolge = naehrwertSpalten)}; Menge in Portionen',
   ean:'Barcode, falls gescannt',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
  products:['Zwischenspeicher für gescannte Barcodes (Open Food Facts), damit ein Produkt nicht erneut gesucht werden muss.','Vorrat › Scannen',{
   '<Barcode>':'{name, brand, ing, nut (wie bei items), …}'}],
@@ -36,12 +38,14 @@ const BK_AUFBAU={
  bons:['Fingerabdrücke eingelesener Kassenbons, um doppeltes Einlesen zu erkennen (höchstens 60).','intern',{d:'eingelesen am',k:'Liste der Artikel-Schlüssel'}],
  users:['Personen für die Tagesübersicht.','Tag › Heute › Profil',{
   id:'Kennung',name:'Name',sex:'m oder w',age:'Alter in Jahren',cm:'Größe in cm',kg:'Gewicht in kg',pal:'Aktivität (PAL, 1,4 bis 2,0)',sport:'zusätzlich Sport (true/false, +0,3 PAL)',
-  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)'}],
+  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)',wlog:'Gewichtsverlauf: Liste {d: Datum, kg: Gewicht}',zielKg:'Zielgewicht in kg (optional)'}],
  dlog:['Ernährungstagebuch: dlog[Personen-ID][JJJJ-MM-TT] = Liste der Einträge des Tages.','Tag › Heute',{
   id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept) oder drink (Getränk)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink',
   ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],
  activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
  plan:['Wochenplan aus Angeboten.','Rezepte › Angebote & Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
+ waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)'}],
+ prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Vorrat › Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
  settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',vopen:'aufgeklappte Lagerort-Gruppen im Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
 };
 const BK_NAEHRWERTE=[['kcal','Energie','kcal'],['water','Wasser','g'],['p','Eiweiß','g'],['f','Fett','g'],['ch','Kohlenhydrate','g'],['fib','Ballaststoffe','g'],['alc','Alkohol','g'],

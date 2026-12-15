@@ -31,6 +31,16 @@ Der Signaturschlüssel liegt als Secret `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY
 
 Drei Bereiche auf einem Drehrad unten: **Rezepte** (Vorschläge, Angebote & Plan), **Vorrat** (Bestand, Check, Einkauf) und **Tag** (Heute). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
 
+## Kochen, Reste, Statistik
+
+- **Top für heute** (Rezepte): richtet sich nach der Nährwert-Lücke der letzten 7 Tage (zuerst Eiweiß und Ballaststoffe) und nach dem, was bald abläuft.
+- **Kochmodus**: Schritt für Schritt, Bildschirm bleibt an, Timer aus dem Rezepttext; „Fertig“ trägt den Verbrauch aus, danach: wer hat gegessen, Reste übrig?
+- **Reste** landen als Portionen mit 3 Tagen Haltbarkeit im Kühlschrank und stehen oben in den Vorschlägen.
+- **Weggeworfen**: Beim Austragen fragt die App „Aufgebraucht“ oder „Weggeworfen“; Statistik unter Vorrat › Check, Wert aus Bon-Preisen.
+- **Preise**: Preise vom Kassenbon werden je Zutat gemerkt; die Einkaufsliste (nach Gängen sortiert) zeigt letzten Preis und passende Angebote.
+- **Tag › Woche / Ziele**: Wochenverlauf mit Durchschnitt, Gewichtsverlauf mit Zielgewicht.
+- **Suche über alles**: Lupe oben – Vorrat, Rezepte und Einkaufsliste auf einmal.
+
 ## Geöffnete Produkte
 
 Im Eintrag auf „Geöffnet“ tippen – oder einfach weniger übrig eintragen, kochen bzw. nach links wischen und „−“: Dann gilt das Produkt als angebrochen. Das Haltbarkeitsdatum sinkt auf den Wert aus `www/geoeffnet.js`, der Ort wechselt in den Kühlschrank, und Rezepte mit offenen Zutaten werden bevorzugt. Neue Werte: in `OPEN` (pro Zutat) oder `OPEN_NAME` (nach Produktname) ergänzen.

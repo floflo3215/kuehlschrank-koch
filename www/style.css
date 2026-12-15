@@ -499,3 +499,52 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 #dial.tucked .dh{opacity:0}
 #dial .grip{position:absolute;left:50%;top:30px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,255,255,.35);opacity:0;transition:opacity .2s}
 #dial.tucked .grip{opacity:1}
+/* ===== Erweiterungen ===== */
+.subrow .gear+.gear{margin-left:-6px}
+/* Top-Rezept & Reste */
+.rc.top{border:2px solid var(--acc);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 7%,var(--card)),var(--card))}
+.toplb{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--acc);margin-bottom:4px}
+.toplb .ic{width:15px;height:15px}
+.topwhy{font-size:13.5px;color:var(--ink);margin:4px 0 6px;line-height:1.4}
+.rest{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:16px;padding:12px 14px;margin:10px 0}
+.rest .toplb{color:var(--orange)}
+.restr{display:flex;align-items:center;gap:10px;padding:6px 0}.restr>span{flex:1;display:flex;flex-direction:column}.restr small{color:var(--mute);font-size:12.5px}
+/* Kochmodus */
+#ckm{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + var(--top)) 18px calc(16px + var(--bot));overflow:auto}
+#ckm.hide{display:none}
+.ckh{display:flex;align-items:center;gap:8px}.ckh>div{display:flex;flex-direction:column}.ckh b{font-size:17px}.ckh small{color:var(--mute)}
+.ckbar{height:6px;border-radius:3px;background:var(--line);margin:12px 0 18px;overflow:hidden}.ckbar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .3s}
+.ckn{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.cks{font-size:24px;line-height:1.45;font-weight:600;margin:10px 0 18px;flex:1}
+.cktm{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ckt{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:8px}
+.ckt span{flex:1;display:flex;align-items:center;gap:6px}.ckt b{font-size:22px;font-variant-numeric:tabular-nums}
+.ckt.done{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));animation:pulse 1s infinite alternate}
+@keyframes pulse{to{transform:scale(1.02)}}
+.ckz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px}.ckz summary{font-weight:700;cursor:pointer}
+.ckf{display:flex;gap:10px;position:sticky;bottom:0;padding-top:8px;background:var(--bg)}.ckf button{flex:1;min-height:56px;font-size:17px}
+/* Weggeworfen */
+.gone{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.gone button{flex-direction:column;gap:4px;min-height:96px;border-radius:16px}.gone button .ic{width:26px;height:26px}.gone small{color:var(--mute);font-size:12px;font-weight:500}
+.gone button.pref{border:2px solid var(--orange)}
+.wcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.wnum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wnum>div{display:flex;flex-direction:column}.wnum b{font-size:22px}.wnum span{font-size:12px;color:var(--mute)}
+.wl summary{font-weight:600;cursor:pointer;margin-top:8px}.wr{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}.wr span{display:flex;flex-direction:column}.wr small{color:var(--mute);font-size:12px}
+/* Einkaufsliste nach Gängen, Preise */
+.aisle{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:14px 2px 4px}
+.aisle.done{margin-top:18px}
+.sh>span{display:flex;flex-direction:column}.sh .ph{font-size:12px;color:var(--mute);font-weight:500}.sh .ph .ofr{color:var(--green);font-weight:700}
+/* Woche & Ziele */
+.gapnote{background:color-mix(in srgb,var(--acc) 8%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px;line-height:1.45}
+.gapnote .ic{width:15px;height:15px;color:var(--acc);vertical-align:-2px}
+.wchart{width:100%;height:auto;margin:6px 0}.wchart .ln{fill:none;stroke:var(--blue,#2878b5);stroke-width:2.5;stroke-linejoin:round}.wchart .pt{fill:var(--card);stroke:var(--blue,#2878b5);stroke-width:2}
+.wchart .gl{stroke:var(--green);stroke-width:1.5;stroke-dasharray:5 4}.wchart .gt{font-size:11px;fill:var(--mute)}
+.wgin{display:flex;gap:8px;align-items:center;margin-top:10px}.wgin input{flex:1;min-width:0}.wgin span{color:var(--mute)}
+/* Suche über alles */
+#gs{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(8px + var(--top)) 16px calc(16px + var(--bot))}
+#gs.hide{display:none}
+.gsh{display:flex;gap:8px;align-items:center}.gsh .search{flex:1;margin:0}
+.gsr{overflow:auto;flex:1;padding-bottom:20px}
+.gsi{width:100%;justify-content:space-between;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:6px;color:var(--ink)}
+.gsi>span:first-child{display:flex;flex-direction:column;min-width:0}.gsi small{color:var(--mute);font-size:12.5px;font-weight:500}
+.addsh{width:100%;margin-top:14px}
