@@ -493,3 +493,9 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 #hUsers:not(.hide){background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:var(--sh)}
 #hUsers .pbox{border:0;box-shadow:none;padding:2px 0;border-radius:12px;background:transparent}
 #hUsers .pothers{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+/* Rad zieht sich beim Runterscrollen ein, beim Hochscrollen kommt es zurück */
+#dial{transition:transform .28s cubic-bezier(.3,.8,.3,1)}
+#dial.tucked{transform:translateY(calc(100% - 30px - var(--bot)))}
+#dial.tucked .dh{opacity:0}
+#dial .grip{position:absolute;left:50%;top:30px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:rgba(255,255,255,.35);opacity:0;transition:opacity .2s}
+#dial.tucked .grip{opacity:1}

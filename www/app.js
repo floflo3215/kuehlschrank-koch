@@ -1350,7 +1350,7 @@ function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.c
 function show(v){if(v==='ang')renderAngebote();if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
   const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){rot-=((si-secI+3)%3===1?1:-1)*STEP;secI=si}}
-  closeBub();placeDial();renderSub();scrollTo(0,0)}
+  closeBub();placeDial();renderSub();scrollTo(0,0);document.dispatchEvent(new Event('kk-view'))}
 const step=d=>show(lastSub[(secI+d+3)%3]);
 // Blasen mit Unterpunkten
 function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return false;b.classList.add('hide');b.setAttribute('aria-hidden','true');b.innerHTML='';placeDial();return true}
@@ -1376,6 +1376,13 @@ $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.
 function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal)$/i.test(t));
   const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ')}
 $$('details.fold').forEach(d=>{foldSum(d);new MutationObserver(()=>foldSum(d)).observe(d.querySelector('.fbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']})});
+// Beim Runterscrollen einziehen, beim Hochscrollen (oder ganz oben) wieder zeigen; Tippen auf den Rest holt es zurück
+let lastY=scrollY,tuck=false;
+const setTuck=t=>{if(t===tuck)return;tuck=t;$('#dial').classList.toggle('tucked',t)};
+addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;if(Math.abs(dy)<6)return;lastY=y;
+  if(!$('#bub').classList.contains('hide'))return;setTuck(dy>0&&y>40)},{passive:true});
+document.addEventListener('kk-view',()=>{lastY=scrollY;setTuck(false)});
+$('#dial').addEventListener('click',e=>{if(tuck){e.stopImmediatePropagation();setTuck(false)}},true);
 $('#dial').classList.add('noanim');placeDial();renderSub();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#dial').classList.remove('noanim')));
 // Zurück (Samsung-Zurücktaste / Wischgeste): erst Fenster schließen, dann zu „Rezepte“, dann App in den Hintergrund
 function goBack(){
