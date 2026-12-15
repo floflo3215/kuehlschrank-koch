@@ -132,10 +132,34 @@ items=items.filter(i=>i&&i.name).map(migrate);
 migSuess();migDrinks();
 
 const BK_PATH='KuehlschrankKoch/sicherung.json';
-const backupJSON=()=>JSON.stringify({v:3,saved:new Date().toISOString(),items,products:prodCache,learned,staples,shop,portions,hist,bons,users:load('kk-users',[]),dlog:load('kk-log',{}),activeUser:load('kk-user',null)},null,1);
+// Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
+let appVer='Browser';
+const SETK={diet:'kk-diet',base:'kk-base',time:'kk-time',vopen:'kk-vopen',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan'};
+function backupObj(){
+  const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
+  return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
+    liesmich:BK_LIESMICH,
+    aufbau:Object.fromEntries(Object.entries(BK_AUFBAU).map(([k,[was,wo,felder]])=>[k,{was,wo_in_der_app:wo,felder}])),
+    verzeichnisse:{lagerorte:Object.fromEntries(LOCS.map(l=>[l.id,l.name])),einheiten:UNITS,
+      naehrwertSpalten:NCOLS.map(c=>{const x=BK_NAEHRWERTE.find(y=>y[0]===c);return[c,x?x[1]:c,x?x[2]:'']}),
+      zutaten:Object.fromEntries(Object.values(K).map(k=>[k.id,k.name]))},
+    formatGeschichte:BK_AENDERUNGEN.map(([v,t])=>({version:v,aenderung:t})),
+    daten:{items,products:prodCache,learned,staples,shop,portions,hist,bons,users:load('kk-users',[]),dlog:load('kk-log',{}),activeUser:load('kk-user',null),plan:load('kk-plan',null),settings}}}
+const backupJSON=()=>JSON.stringify(backupObj(),null,1);
+// Liest jede Formatversion und gibt die Daten einheitlich zurück (Format 1–3: alles oben; ab 4: unter „daten“)
+function readBackup(j){
+  if(!j||typeof j!=='object')throw new Error('keine Sicherung');
+  const fv=j.formatVersion||j.v||1,d=fv>=4&&j.daten?j.daten:j;
+  if(!Array.isArray(d.items)&&!Array.isArray(d.users))throw new Error('keine Sicherung');
+  return{fv,newer:fv>BK_FORMAT_VERSION,d}}
+function bkReadme(){return['KÜHLSCHRANK-KOCH – SICHERUNG','',...BK_LIESMICH,'','Formatversion '+BK_FORMAT_VERSION+', App '+appVer+'.','',
+  'TEILE UNTER „daten“:',...Object.entries(BK_AUFBAU).map(([k,[was,wo,f]])=>`\n${k} – ${was} (App: ${wo})`+Object.entries(f).map(([a,b])=>`\n   ${a}: ${b}`).join('')),
+  '','FORMAT-GESCHICHTE:',...BK_AENDERUNGEN.map(([v,t])=>`  ${v}: ${t}`)].join('\n')}
 let bkT;
 function autoBackup(){if(!FS)return;clearTimeout(bkT);bkT=setTimeout(()=>{
-  FS.writeFile({path:BK_PATH,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(()=>{try{localStorage.setItem('kk-bk-last',new Date().toISOString())}catch(e){}}).catch(()=>{})},1500)}
+  FS.writeFile({path:BK_PATH,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(()=>{try{localStorage.setItem('kk-bk-last',new Date().toISOString())}catch(e){}}).catch(()=>{});
+  if(!bkReadmeDone){bkReadmeDone=true;FS.writeFile({path:'KuehlschrankKoch/LIESMICH.txt',data:bkReadme(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).catch(()=>{bkReadmeDone=false})}},1500)}
+let bkReadmeDone=false;
 function migDrinks(){if(localStorage.getItem('kk-mig-getr'))return;let n=0;for(const i of items)if(i.loc==='kammer'&&catOf(i.ing)==='getraenke'){i.loc='getraenke';n++}
   try{localStorage.setItem('kk-mig-getr','1')}catch(e){}if(n)store(LSK.items,items)}
 function migSuess(){if(localStorage.getItem('kk-mig-suess'))return;let n=0;for(const i of items)if(i.loc==='kammer'&&catOf(i.ing)==='suess'&&i.ing!=='trockenobst'){i.loc='suess';n++}
@@ -145,11 +169,16 @@ function save(){store(LSK.items,items);store(LSK.staples,staples);store(LSK.shop
 function recordBuy(list){const d=today();for(const o of list)if(o.ing)hist.push({ing:o.ing,d});if(hist.length>1500)hist=hist.slice(-1500)}
 function buyCount(ing,days=60){const lim=addDays(-days);return hist.filter(h=>h.ing===ing&&h.d>=lim).length}
 const saveP=()=>store(LSK.prod,prodCache);
+if(typeof APP!=='undefined'&&APP&&APP.getInfo)APP.getInfo().then(i=>{appVer=i.version}).catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 function restore(j){
-  if(Array.isArray(j.items))items=j.items.filter(i=>i&&i.name).map(migrate);
-  Object.assign(prodCache,j.products||{});Object.assign(learned,j.learned||{});
-  if(Array.isArray(j.staples))staples=j.staples;if(Array.isArray(j.shop))shop=j.shop;if(j.portions)portions=j.portions;if(Array.isArray(j.hist))hist=j.hist;if(Array.isArray(j.bons))bons=j.bons;if(Array.isArray(j.users)&&j.users.length){store('kk-users',j.users);store('kk-log',j.dlog||{});store('kk-user',j.activeUser||j.users[0].id)}
+  const{d}=readBackup(j);
+  if(Array.isArray(d.items))items=d.items.filter(i=>i&&i.name).map(migrate);
+  Object.assign(prodCache,d.products||{});Object.assign(learned,d.learned||{});
+  if(Array.isArray(d.staples))staples=d.staples;if(Array.isArray(d.shop))shop=d.shop;if(d.portions)portions=d.portions;if(Array.isArray(d.hist))hist=d.hist;if(Array.isArray(d.bons))bons=d.bons;
+  if(Array.isArray(d.users)&&d.users.length){store('kk-users',d.users);store('kk-log',d.dlog||{});store('kk-user',d.activeUser||d.users[0].id)}
+  if(d.plan)store('kk-plan',d.plan);
+  if(d.settings&&typeof d.settings==='object')for(const k in SETK)if(d.settings[k]!==undefined)store(SETK[k],d.settings[k]);
   save();saveP();store(LSK.learned,learned);store(LSK.srv,portions);
 }
 
@@ -1264,10 +1293,19 @@ async function bkExport(){
   const b=new Blob([backupJSON()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kuehlschrank-sicherung-'+today()+'.json';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 async function bkImport(f){
-  try{const j=JSON.parse(await f.text());const ids=new Set(items.map(i=>i.id));const add=(j.items||[]).filter(i=>i&&i.id&&i.name&&!ids.has(i.id)).map(migrate);
-    items.push(...add);Object.assign(prodCache,j.products||{});Object.assign(learned,j.learned||{});store(LSK.learned,learned);
-    if(Array.isArray(j.staples))for(const s of j.staples)if(!staples.some(x=>x.ing===s.ing))staples.push(s);
-    save();saveP();renderAll();toast(add.length+(add.length===1?' Eintrag':' Einträge')+' geladen');return true}catch(err){toast('Diese Datei ist keine gültige Sicherung.');return false}}
+  let r;try{r=readBackup(JSON.parse(await f.text()))}catch(err){toast('Diese Datei ist keine gültige Sicherung.');return false}
+  const{d,newer,fv}=r;const ids=new Set(items.map(i=>i.id));const add=(d.items||[]).filter(i=>i&&i.id&&i.name&&!ids.has(i.id)).map(migrate);
+  items.push(...add);Object.assign(prodCache,d.products||{});Object.assign(learned,d.learned||{});store(LSK.learned,learned);
+  if(Array.isArray(d.staples))for(const s of d.staples)if(!staples.some(x=>x.ing===s.ing))staples.push(s);
+  if(Array.isArray(d.shop)){const sid=new Set(shop.map(x=>x.id));for(const x of d.shop)if(x&&x.id&&!sid.has(x.id))shop.push(x)}
+  // Personen und Tagebuch ergänzen (vorhandene Einträge bleiben)
+  let np=0;if(Array.isArray(d.users)){const U=load('kk-users',[]),L=load('kk-log',{});
+    for(const u of d.users)if(u&&u.id&&!U.some(x=>x.id===u.id)){U.push(u);np++}
+    for(const uid in d.dlog||{})for(const day in d.dlog[uid]){L[uid]=L[uid]||{};const have=new Set((L[uid][day]||[]).map(e=>e.id));
+      L[uid][day]=[...(L[uid][day]||[]),...d.dlog[uid][day].filter(e=>e&&!have.has(e.id))]}
+    store('kk-users',U);store('kk-log',L);if(!load('kk-user',null)&&U.length)store('kk-user',U[0].id);users=U;dlog=L}
+  save();saveP();renderAll();
+  toast(add.length+(add.length===1?' Eintrag':' Einträge')+(np?` und ${np} Person${np>1?'en':''}`:'')+' geladen'+(newer?` · Sicherung aus neuerer App (Format ${fv}), Unbekanntes übersprungen`:''));return true}
 function bkDlg(){
   let last=null;try{last=localStorage.getItem('kk-bk-last')}catch(e){}
   const when=last?new Date(last).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):null;
@@ -1364,8 +1402,9 @@ window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();sho
 
 // Nach Neuinstallation: Sicherung aus „Dokumente“ anbieten
 if(FS&&!items.length){FS.readFile({path:BK_PATH,directory:'DOCUMENTS',encoding:'utf8'}).then(r=>{
-  const j=JSON.parse(r.data);if(!j.items||!j.items.length||items.length)return;
-  openD(`<h2>Sicherung gefunden</h2><p>Vom ${esc(new Date(j.saved).toLocaleString('de-DE'))} mit ${j.items.length} Einträgen. Wiederherstellen?</p>
+  const j=JSON.parse(r.data),{d}=readBackup(j);if(!d.items||!d.items.length||items.length)return;
+  const when=j.gespeichert||j.saved;
+  openD(`<h2>Sicherung gefunden</h2><p>${when?'Vom '+esc(new Date(when).toLocaleString('de-DE'))+' mit ':'Mit '}${d.items.length} Einträgen${j.appVersion?' (App '+esc(j.appVersion)+')':''}. Wiederherstellen?</p>
   <div class="row"><button class="pri" id="rsY">Wiederherstellen</button><button class="sec" data-close>Nein</button></div>`);
   $('#rsY').onclick=()=>{restore(j);closeD();renderAll();toast(items.length+' Einträge wiederhergestellt')};
 }).catch(()=>{})}

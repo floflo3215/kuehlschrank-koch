@@ -16,6 +16,7 @@ Updates werden einfach über die alte Version installiert, die Daten bleiben. Di
 | `www/` | Die eigentliche App (HTML, CSS, JavaScript) |
 | `www/data.js` | Zutaten-Katalog und Rezeptdatenbank |
 | `www/geoeffnet.js` | Haltbarkeit nach dem Öffnen je Zutat (vorsichtige Werte, Quellen in der Tabelle „Haltbarkeit nach dem Öffnen“) |
+| `www/sicherung-format.js` | Beschreibung des Sicherungsformats, wird in jede Sicherung geschrieben |
 | `www/app.js` | Logik: Kühlschrank, Scan, Einkauf, Rezeptbewertung, Sicherung, Update-Hinweis |
 | `android/` | Android-Projekt (Capacitor): Kamera-Berechtigung, Teilen-Empfang in `MainActivity.java`, Icons |
 | `.github/workflows/android.yml` | Baut bei jedem Push automatisch die signierte APK und veröffentlicht sie als Release |
@@ -33,6 +34,14 @@ Drei Bereiche auf einem Drehrad unten: **Rezepte** (Vorschläge, Angebote & Plan
 ## Geöffnete Produkte
 
 Im Eintrag auf „Geöffnet“ tippen – oder einfach weniger übrig eintragen, kochen bzw. nach links wischen und „−“: Dann gilt das Produkt als angebrochen. Das Haltbarkeitsdatum sinkt auf den Wert aus `www/geoeffnet.js`, der Ort wechselt in den Kühlschrank, und Rezepte mit offenen Zutaten werden bevorzugt. Neue Werte: in `OPEN` (pro Zutat) oder `OPEN_NAME` (nach Produktname) ergänzen.
+
+## Sicherung
+
+Die App schreibt nach jeder Änderung `Dokumente/KuehlschrankKoch/sicherung.json` und einmal pro Start `LIESMICH.txt` daneben.
+Die Datei beschreibt sich selbst (Format 4): `daten` enthält alles, `aufbau` erklärt jeden Teil und jedes Feld samt Ort in der App,
+`verzeichnisse` übersetzt Lagerorte, Zutaten-IDs und die Reihenfolge der Nährwertlisten, `formatGeschichte` listet die Änderungen.
+Geladen werden alle Formatversionen; Unbekanntes aus neueren Versionen wird übersprungen, in Vorratseinträgen aber mitgeführt.
+Bei Änderungen an gespeicherten Daten: `www/sicherung-format.js` anpassen (Felder beschreiben, bei Umbau Version erhöhen).
 
 ## Rezepte erweitern
 

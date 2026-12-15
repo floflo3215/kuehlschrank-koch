@@ -1,0 +1,50 @@
+// Beschreibung des Sicherungsformats. Sie wird in jede Sicherungsdatei mitgeschrieben,
+// damit jede (auch eine spätere) App-Version und jeder Mensch die Datei ohne den Quellcode versteht.
+// Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
+// bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
+const BK_FORMAT='kuehlschrank-koch-sicherung';
+const BK_FORMAT_VERSION=4;
+const BK_AENDERUNGEN=[
+ [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
+ [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
+ [3,'Dazu: Personen, Ernährungstagebuch, aktive Person. Feld „v“ = 3.'],
+ [4,'Selbstbeschreibend: alle Daten unter „daten“, Erklärungen unter „liesmich“, „aufbau“ und „verzeichnisse“. Neu gesichert: Wochenplan und Einstellungen. Vorratseinträge können „opened“ (geöffnet am) haben.']
+];
+const BK_LIESMICH=[
+ 'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
+ 'Wo: Die App schreibt sie automatisch nach jeder Änderung nach Dokumente/KuehlschrankKoch/sicherung.json. „Sicherung jetzt speichern“ legt zusätzlich eine datierte Kopie sicherung-JJJJ-MM-TT.json an.',
+ 'Was: Alles, was du in der App eingibst, steht unter „daten“. „aufbau“ erklärt jeden Teil und jedes Feld, „verzeichnisse“ übersetzt Kürzel (Lagerorte, Zutaten-IDs, Nährwert-Spalten) in Klartext.',
+ 'Wie: Datumsangaben sind JJJJ-MM-TT (Ortszeit), Zeitpunkte ISO 8601 (UTC). Mengen stehen in der jeweils angegebenen Einheit; Nährwertlisten folgen der Spaltenreihenfolge in verzeichnisse.naehrwertSpalten.',
+ 'Laden: Die App liest Sicherungen aller Formatversionen (1 bis aktuell). Unbekannte Felder aus neueren Versionen werden beim Laden übersprungen, aber in Vorratseinträgen unverändert mitgeführt.',
+ 'Nicht enthalten: Angebots-Prospekte aus dem Internet (werden neu geladen) und reine Anzeige-Zustände.'
+];
+// Teile unter „daten“: Name -> [was, wo in der App, {Feld: Bedeutung}]
+const BK_AUFBAU={
+ items:['Vorrat: alles, was gerade im Haus ist (eine Zeile je Packung/Eintrag).','Vorrat › Bestand',{
+  id:'eindeutige Kennung des Eintrags',name:'Anzeigename (z. B. vom Kassenbon)',ing:'Zutat für Rezepte, siehe verzeichnisse.zutaten (null = ohne Zuordnung)',
+  loc:'Lagerort, siehe verzeichnisse.lagerorte',amt:'aktuelle Restmenge in „unit“',amt0:'Menge beim Eintragen (für den Füllstand)',unit:'Einheit, siehe verzeichnisse.einheiten',
+  exp:'haltbar bis (JJJJ-MM-TT, leer = ohne Datum)',added:'eingetragen am (JJJJ-MM-TT)',opened:'geöffnet am (JJJJ-MM-TT); fehlt = ungeöffnet',
+  ean:'Barcode, falls gescannt',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
+ products:['Zwischenspeicher für gescannte Barcodes (Open Food Facts), damit ein Produkt nicht erneut gesucht werden muss.','Vorrat › Scannen',{
+  '<Barcode>':'{name, brand, ing, nut (wie bei items), …}'}],
+ learned:['Gelernte Zuordnungen von Kassenbon-Namen zu Zutaten (aus deinen Korrekturen).','Vorrat › Einkauf › Bon einlesen',{
+  '<Name klein, ohne Umlaute>':'{ing: Zutat-ID oder null, loc: Lagerort}'}],
+ staples:['Stammartikel („Immer im Haus“) mit Mindestmenge.','Vorrat › Check',{ing:'Zutat-ID',min:'Mindestmenge',unit:'Einheit der Mindestmenge'}],
+ shop:['Einkaufsliste.','Vorrat › Einkauf',{id:'Kennung',name:'Text auf der Liste',ing:'Zutat-ID oder null',done:'abgehakt (true/false)'}],
+ portions:['Standard-Portionenzahl für Rezepte (Zahl).','Rezepte › Vorschläge',{}],
+ hist:['Kaufverlauf für Vorschläge zu Stammartikeln (höchstens 1500 Einträge).','intern',{ing:'Zutat-ID',d:'gekauft am (JJJJ-MM-TT)'}],
+ bons:['Fingerabdrücke eingelesener Kassenbons, um doppeltes Einlesen zu erkennen (höchstens 60).','intern',{d:'eingelesen am',k:'Liste der Artikel-Schlüssel'}],
+ users:['Personen für die Tagesübersicht.','Tag › Heute › Profil',{
+  id:'Kennung',name:'Name',sex:'m oder w',age:'Alter in Jahren',cm:'Größe in cm',kg:'Gewicht in kg',pal:'Aktivität (PAL, 1,4 bis 2,0)',sport:'zusätzlich Sport (true/false, +0,3 PAL)',
+  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)'}],
+ dlog:['Ernährungstagebuch: dlog[Personen-ID][JJJJ-MM-TT] = Liste der Einträge des Tages.','Tag › Heute',{
+  id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept) oder drink (Getränk)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink',
+  ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],
+ activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
+ plan:['Wochenplan aus Angeboten.','Rezepte › Angebote & Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
+ settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',vopen:'aufgeklappte Lagerort-Gruppen im Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
+};
+const BK_NAEHRWERTE=[['kcal','Energie','kcal'],['water','Wasser','g'],['p','Eiweiß','g'],['f','Fett','g'],['ch','Kohlenhydrate','g'],['fib','Ballaststoffe','g'],['alc','Alkohol','g'],
+ ['vita','Vitamin A','µg'],['vitd','Vitamin D','µg'],['vite','Vitamin E','mg'],['vitk','Vitamin K','µg'],['b1','Vitamin B1','mg'],['b2','Vitamin B2','mg'],['nia','Niacin','mg'],
+ ['b6','Vitamin B6','µg'],['fol','Folat','µg'],['b12','Vitamin B12','µg'],['vitc','Vitamin C','mg'],['salt','Salz','g'],['na','Natrium','mg'],['k','Kalium','mg'],['ca','Calcium','mg'],
+ ['mg','Magnesium','mg'],['phos','Phosphor','mg'],['fe','Eisen','mg'],['zn','Zink','mg'],['iod','Jod','µg'],['sugar','Zucker','g'],['sfa','gesättigte Fettsäuren','g']];
