@@ -44,7 +44,8 @@ const IC={
  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
- x:'<path d="M6 6l12 12M18 6 6 18"/>'
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'
 };
 const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 
@@ -483,7 +484,9 @@ const weekStart=iso=>{const d=pd(iso),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w
 
 function renderHeute(){
   const u=curU(),el=$('#hBody');
-  $('#hUsers').innerHTML=users.map(x=>`<button class="chip" data-u="${x.id}" aria-pressed="${u&&x.id===u.id}">${esc(x.name)}</button>`).join('')+`<button class="chip" data-u="+">+ Person</button>`;
+  // Personen: aktive Person antippen = Profil bearbeiten (Stift), andere antippen = wechseln. Ohne Person nur der große Knopf unten.
+  $('#hUsers').classList.toggle('hide',!users.length);
+  $('#hUsers').innerHTML=users.map(x=>{const on=u&&x.id===u.id;return`<button class="chip${on?' uon':''}" data-u="${x.id}" aria-pressed="${on}" aria-label="${esc(x.name)}${on?' – Profil bearbeiten':''}">${esc(x.name)}${on?icon('edit','sm'):''}</button>`}).join('')+`<button class="chip" data-u="+" aria-label="Person hinzufügen">+</button>`;
   if(!u){el.innerHTML=`<div class="empty">Lege zuerst eine Person an. Aus Alter, Größe, Gewicht und Aktivität berechnet die App den Kalorienbedarf nach den Richtwerten der DGE. Danach kannst du eintragen, was gegessen und getrunken wurde.<br><br><button class="pri" id="hNew">Person anlegen</button></div>`;$('#hNew').onclick=()=>userDlg(null);$('#hDate').innerHTML='';return}
   const G=goals(u),{n,ml}=daySum(u.id,hDate),L=dayL(u.id,hDate).slice().sort((a,b)=>(a.t||'').localeCompare(b.t||''));
   const isT=hDate===today();
@@ -540,7 +543,6 @@ function bindHeute(u,G){
   $$('#hBody [data-wd]').forEach(b=>b.onclick=()=>{if(b.dataset.wd<=today()){hDate=b.dataset.wd;renderHeute()}});
 }
 $('#hUsers').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;if(b.dataset.u==='+')return userDlg(null);if(b.dataset.u===hUid&&curU())return userDlg(curU());hUid=b.dataset.u;saveH();renderHeute()};
-$('#hEdit').onclick=()=>userDlg(curU());
 
 function userDlg(u){
   const n=!u;u=u||{name:'',sex:'w',age:30,cm:170,kg:70,pal:1.4,sport:false,plan:0};
@@ -1325,6 +1327,10 @@ $('#dial').addEventListener('pointercancel',()=>{dSw=null});
 $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.di');if(!b)return;
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
+// Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
+function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal)$/i.test(t));
+  const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ')}
+$$('details.fold').forEach(d=>{foldSum(d);new MutationObserver(()=>foldSum(d)).observe(d.querySelector('.fbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']})});
 $('#dial').classList.add('noanim');placeDial();renderSub();requestAnimationFrame(()=>requestAnimationFrame(()=>$('#dial').classList.remove('noanim')));
 // Zurück (Samsung-Zurücktaste / Wischgeste): erst Fenster schließen, dann zu „Rezepte“, dann App in den Hintergrund
 function goBack(){

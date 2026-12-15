@@ -443,3 +443,24 @@ body.noSub .shead{justify-content:flex-end}
 main>section.wrap{padding-top:6px}
 main>section.wrap>:first-child:not(h2){margin-top:0}
 body.hasSub main>section>h2:first-child+*{margin-top:0}
+#hUsers.hide{display:none}
+#v-heu>#hUsers:first-child{margin-top:0}
+#hUsers .chip.uon{gap:6px}
+#hUsers .chip.uon .ic{width:14px;height:14px;opacity:.8}
+
+/* Ausklappbare Filterzeilen */
+.fold{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fold>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .fl{display:block;flex:none;margin:0;font-weight:700;font-size:14.5px;color:var(--ink)}
+.fold>summary .fs{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute);font-size:13px}
+.fold>summary .fc{flex:none;margin:0;font-size:12.5px}
+.fold>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:translateY(-2px) rotate(45deg);transition:transform .2s;margin-right:4px}
+.fold[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.fold[open]>summary{border-bottom:1px solid var(--line)}
+.fold .fbody{padding:4px 12px 12px}
+.fold .fbody>.lbl:first-child{margin-top:6px}
+.fold .frow{display:none}
+.fold #fPanel{display:block!important;background:none;border:0;padding:0;margin:0}
+.fold #segLoc{margin:8px -12px 0;padding:0 12px}
+.fold .scanrow{margin-bottom:0}

@@ -30,8 +30,10 @@
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="rQ" type="search" placeholder="Rezept suchen, z. B. Kichererbsen Curry" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
   <div class="bar2" id="fIng"></div>
+  <details class="fold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span><span class="note fc" id="rCount"></span></summary><div class="fbody">
+  <div class="lbl">Was da sein muss</div>
   <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
-  <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button><span class="note" id="rCount"></span></div>
+  <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button></div>
   <div id="fPanel" class="fpanel hide">
     <div class="lbl">Grundlage <span class="mute">– mehrere möglich</span></div>
     <div class="chips wrapc" id="fBase"></div>
@@ -42,6 +44,7 @@
   </div>
   <div class="lbl">Sortieren nach</div>
   <div class="chips" id="fSort"></div>
+  </div></details>
   <div id="rList"></div>
 </section>
 
@@ -50,33 +53,37 @@
   <h2>Vorrat</h2>
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="vQ" type="search" placeholder="Im Vorrat suchen, z. B. Käse" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div>
-  <div class="segs scroll" id="segLoc"></div>
   <div class="row2">
     <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
+  <details class="fold" id="vFold"><summary><span class="fl">Ort & Sortierung</span><span class="fs"></span></summary><div class="fbody">
+  <div class="segs scroll" id="segLoc"></div>
+
   <div class="vsrow"><span class="note">Sortieren:</span><div class="chips" id="vSort"><button class="chip" data-v="ablauf">Ablauf</button><button class="chip" data-v="kat">Kategorie</button><button class="chip" data-v="name">Name</button></div></div>
   <p class="note">Tippe auf einen Eintrag, um Rest-Menge, Einheit, Ort oder Datum zu ändern. Nach links wischen: schnell −/+ oder löschen.</p>
+  </div></details>
   <div id="kList"></div>
   <datalist id="cat"></datalist>
 </section>
 
 <!-- ============ Check (Ampel) ============ -->
 <section id="v-heu" class="wrap hide">
-  <div class="shead"><h2>Heute</h2><button class="sec mini" id="hEdit">Profil</button></div>
-  <div class="chips" id="hUsers"></div>
+    <div class="chips" id="hUsers"></div>
   <div class="hdate" id="hDate"></div>
   <div id="hBody"></div>
 </section>
 <section id="v-ang" class="wrap hide">
   <div class="shead"><h2>Angebote</h2><button class="sec mini" id="aLoad">Aktualisieren</button></div>
   <p class="note" id="aStand"></p>
+  <details class="fold" id="aFold"><summary><span class="fl">Märkte & Prospekte</span><span class="fs"></span></summary><div class="fbody">
   <div class="chips" id="aMk"></div>
   <div class="row scanrow">
     <label class="sec mini btnl">Prospekt fotografieren<input type="file" id="aScan" accept="image/*" capture="environment" hidden></label>
     <label class="sec mini btnl">PDF / Bild<input type="file" id="aPdf" accept="application/pdf,image/*" hidden></label>
     <button class="sec mini" id="aTxt">Text einfügen</button>
   </div>
+  </div></details>
   <div id="aBody"></div>
 </section>
 <section id="v-chk" class="wrap hide">
