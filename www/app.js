@@ -1297,7 +1297,7 @@ function placeDial(){const open=!$('#bub').classList.contains('hide');
   $$('.di').forEach(el=>{const th=+el.dataset.k*STEP+rot,n=((th%360)+540)%360-180,on=Math.abs(n)<1,vis=Math.abs(n)<=STEP+1;
     el.style.transform=`rotate(${th}deg) translateY(calc(-1 * var(--dr))) rotate(${-th}deg)`;el.style.opacity=vis?1:0;el.tabIndex=vis?0:-1;
     el.classList.toggle('on',on);el.classList.toggle('open',on&&open);el.setAttribute('aria-current',on?'page':'false');el.setAttribute('aria-hidden',vis?'false':'true')})}
-function renderSub(){const S=SECS[secI],el=$('#subnav');el.classList.toggle('hide',S.subs.length<2);
+function renderSub(){const S=SECS[secI],el=$('#subnav');el.classList.toggle('hide',S.subs.length<2);document.body.classList.toggle('hasSub',S.subs.length>1);
   el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
 function show(v){if(v==='ang')renderAngebote();if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;

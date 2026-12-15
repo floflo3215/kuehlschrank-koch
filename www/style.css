@@ -396,3 +396,23 @@ main>section.wrap{padding-top:10px}
 .bub .bact .ic{stroke:#fff;width:18px;height:18px}
 @keyframes bubIn{from{opacity:0}}
 @keyframes bubPop{from{opacity:0;transform:translateY(24px) scale(.8)}}
+
+/* Kompakter Kopf: eine Zeile mit Logo und Status, Bereichstitel stehen in der Leiste */
+header{padding:calc(8px + var(--top)) 0 10px;border-radius:0 0 20px 20px}
+header .hrow{gap:8px}
+header .logo{width:36px;height:36px;padding:7px;border-radius:11px}
+header h1.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#stat{margin-top:0;flex:1;min-width:0}
+.hs{min-height:32px;font-size:12.5px}
+.subwrap{padding-top:calc(8px + var(--top));padding-bottom:2px}
+main>section.wrap{padding-top:8px}
+body.hasSub main>section>h2:first-child,body.hasSub .shead>h2{display:none}
+body.hasSub .shead{justify-content:flex-end;min-height:0}
+/* Lagerorte im Vorrat: eine schmale, wischbare Leiste statt zwei Reihen Kacheln */
+#segLoc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
+#segLoc::-webkit-scrollbar{display:none}
+#segLoc .seg{flex:none;flex-direction:row;gap:6px;min-height:38px;padding:0 12px;border-radius:99px;font-size:13px;white-space:nowrap}
+#segLoc .seg .ic{width:16px;height:16px}
+#segLoc .seg span{hyphens:none;overflow-wrap:normal}
+#segLoc .seg b{font-size:13px;background:color-mix(in srgb,currentColor 14%,transparent);border-radius:99px;padding:0 7px;min-width:20px}
+#segLoc .seg[aria-pressed=true] b{background:rgba(255,255,255,.22)}
