@@ -659,3 +659,7 @@ body.hasSub .shead:has(.ownb){justify-content:space-between;flex-wrap:nowrap;mar
 .ost{display:flex;gap:10px;align-items:center;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.35}
 .ost.green{background:var(--greenbg);color:var(--green)}.ost.orange{background:var(--orangebg);color:var(--orange)}
 #ownAdd.only{width:42px;padding:0}#ownAdd.only span{display:none}
+.ostp{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.ostp>b{flex:none;width:28px;height:28px;margin-top:9px;border-radius:50%;background:var(--deep);color:#fff;font-size:14px;display:grid;place-items:center}
+.ostp textarea{min-height:46px;margin:0;resize:none;overflow:hidden;line-height:1.4}
+#oTA{width:100%;border-style:dashed}

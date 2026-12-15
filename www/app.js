@@ -1013,7 +1013,7 @@ function ownDlg(id){
   <div class="addrow"><input id="oI" placeholder="z. B. 200 g Mehl" aria-label="Zutat hinzufügen" autocomplete="off" enterkeyhint="done"><button class="sec" id="oIA" aria-label="Zutat hinzufügen">${icon('plus')}</button></div>
   <div id="oL"></div><div id="oB" role="status"></div>
   <label class="oq ospc">${fi('salt')}<input id="oG" value="${esc(d.staples)}" placeholder="Gewürze, Öl, Brühe" aria-label="Gewürze, Öl, Brühe"></label>
-  <h3>Zubereitung</h3><textarea id="oT" rows="5" placeholder="Ein Schritt pro Zeile" aria-label="Zubereitung, ein Schritt pro Zeile">${esc(d.steps.join('\n'))}</textarea>
+  <h3>Zubereitung</h3><div id="oT"></div><button class="sec" id="oTA">${icon('plus','sm')} Schritt</button>
   <div class="row"><button class="pri" id="oOk">Speichern</button>${ed?`<button class="sec danger" id="oDel">${icon('trash','sm')} Löschen</button>`:''}</div>`);
   const spice=t=>{const g=$('#oG');g.value=(g.value.trim()?g.value.trim()+', ':'')+t;d.staples=g.value};
   const add=p=>{if(!p)return;if(p.spice){spice(p.spice);return}const ex=p.id&&d.ings.find(x=>x.id===p.id);
@@ -1049,7 +1049,21 @@ function ownDlg(id){
       if(g){const one=rG(1,x.unit,x.id);x.amt=x.unit==='g'||x.unit==='ml'?Math.round(g/one):Math.max(.25,Math.round(g/one*4)/4)}draw()}
     if(t.oz!=null&&e.target.value){const x=d.ings[t.oz];if(d.ings.some(y=>y.id===e.target.value)){toast(K[e.target.value].name+' ist schon dabei');e.target.value=''}else{x.id=e.target.value;draw()}}};
   $('#oN').oninput=()=>{d.name=$('#oN').value;status()};$('#oM').oninput=()=>{d.min=pNum($('#oM').value)||30};$('#oS').oninput=()=>{d.srv=pNum($('#oS').value)||2;status()};
-  $('#oG').oninput=()=>{d.staples=$('#oG').value};$('#oT').oninput=()=>{d.steps=$('#oT').value.split('\n')};
+  $('#oG').oninput=()=>{d.staples=$('#oG').value};
+  // Zubereitung: ein Feld je Schritt (im Kochmodus eine Seite). Enter = nächster Schritt, eingefügte Zeilen werden aufgeteilt
+  const clean=t=>t.replace(/^\s*(\d+[.)]|[•*–-])\s*/,'').trim(),grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+3+'px'};
+  const drawS=f=>{if(!d.steps.length)d.steps=[''];
+    $('#oT').innerHTML=d.steps.map((t,k)=>`<div class="ostp"><b>${k+1}</b><textarea rows="1" data-st="${k}" placeholder="${k?'Und dann?':'z. B. Zwiebeln anbraten'}" aria-label="Schritt ${k+1}" enterkeyhint="next">${esc(t)}</textarea>${d.steps.length>1?`<button class="x" data-sx="${k}" aria-label="Schritt ${k+1} entfernen">${icon('x')}</button>`:''}</div>`).join('');
+    $$('#oT textarea').forEach(grow);if(f!=null){const t=$(`#oT [data-st="${f}"]`);if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}};
+  const addS=k=>{if(!d.steps[k].trim()){drawS(k);return}if(d.steps[k+1]!==undefined&&!d.steps[k+1].trim()){drawS(k+1);return}d.steps.splice(k+1,0,'');drawS(k+1)};
+  $('#oT').oninput=e=>{const k=+e.target.dataset.st,v=e.target.value;
+    if(/\n/.test(v)){const L=v.split('\n').map(clean).filter(Boolean);
+      if(L.length>1){d.steps.splice(k,1,...L);drawS(k+L.length-1)}else{d.steps[k]=L[0]||'';if(L.length)addS(k);else drawS(k)}return}
+    d.steps[k]=v;grow(e.target)};
+  $('#oT').onkeydown=e=>{const k=+e.target.dataset.st;if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(e.target.value.trim())addS(k)}
+    else if(e.key==='Backspace'&&!e.target.value&&k>0){e.preventDefault();d.steps.splice(k,1);drawS(k-1)}};
+  $('#oT').onclick=e=>{const b=e.target.closest('[data-sx]');if(b){d.steps.splice(+b.dataset.sx,1);drawS()}};
+  $('#oTA').onclick=()=>addS(d.steps.length-1);drawS();
   if(ed)$('#oDel').onclick=()=>{const old=own;own=own.filter(o=>o.id!==id);if(!own.length)fOwn=false;saveOwn();closeD();toast('Rezept gelöscht',()=>{own=old;saveOwn()})};
   $('#oOk').onclick=()=>{typed();const name=$('#oN').value.trim();
     if(!name){toast('Wie heißt das Rezept?');$('#oN').focus();return}
@@ -1057,7 +1071,7 @@ function ownDlg(id){
     if(d.ings.some(x=>!x.id)){toast('Bitte bei „?“ die Zutat wählen');$('#oL .unk').scrollIntoView({block:'center'});return}
     if(!d.ings.length){toast('Mindestens eine Zutat angeben');return}
     const o={id:d.id,name,min:Math.max(1,Math.round(pNum($('#oM').value)||30)),srv:Math.max(1,Math.min(12,Math.round(pNum($('#oS').value)||2))),ings:d.ings,staples:$('#oG').value.trim(),
-      steps:$('#oT').value.split('\n').map(t=>t.replace(/^\s*(\d+[.)]|[•*–-])\s*/,'').trim()).filter(Boolean)};
+      steps:d.steps.map(clean).filter(Boolean)};
     own=ed?own.map(x=>x.id===d.id?o:x):[...own,o];if(!ed)ownDraft=null;saveOwn();openR(o.id);toast('„'+name+'“ gespeichert')};
   draw();if(!ed&&!d.name)setTimeout(()=>{const n=$('#oN');if(n)n.focus()},80)}
 $('#ownAdd').onclick=()=>ownDlg(null);
