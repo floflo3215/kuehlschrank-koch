@@ -554,3 +554,6 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .sortbtn .ic{width:18px;height:18px}
 .lgrp .aisle{margin:10px 4px 4px}
 #v-heu>#hUsers.hide+.hdate{margin-top:0}
+.sortbtn{min-width:48px;justify-content:center}
+#vSortL:empty{display:none}
+.sortbtn.on{border-color:var(--acc);color:var(--acc)}
