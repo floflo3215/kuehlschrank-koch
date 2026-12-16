@@ -75,4 +75,4 @@ Nährwerte (`www/naehrwerte.js`): Max Rubner-Institut (2025): Bundeslebensmittel
 Energiebedarf und Referenzwerte für Vitamine und Mineralstoffe: Deutsche Gesellschaft für Ernährung (DGE), DGE/ÖGE-Referenzwerte für die Nährstoffzufuhr (3. Auflage 2025).
 
 
-Zusätzliche Suchbegriffe in `www/data_ext.js` stammen aus der Open-Food-Facts-Taxonomie (Open Database License, ODbL, © Open Food Facts contributors, openfoodfacts.org). Barcode- und Produktsuche nutzen die Open-Food-Facts-API.
+Zusätzliche Suchbegriffe in `www/data_ext.js` und einige in `www/data.js` stammen aus der Open-Food-Facts-Taxonomie (Open Database License, ODbL, © Open Food Facts contributors, openfoodfacts.org). Barcode- und Produktsuche nutzen die Open-Food-Facts-API.

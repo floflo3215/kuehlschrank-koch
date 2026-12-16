@@ -675,3 +675,17 @@ button.light:disabled{opacity:.5}
 .cok{flex:none;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--green)}
 .cbuy{width:100%;margin-top:14px}
 .cstd{margin-top:18px}
+
+/* Statuspunkt statt Lebensmittel-Symbol (Symbole gibt es nur in der Einkaufsliste) */
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.dot.fl-green{background:var(--green)}.dot.fl-orange{background:var(--orange)}.dot.fl-red{background:var(--red)}
+/* Einkaufsliste: Symbol, Name, Menge */
+.stg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.stile{min-height:126px;padding:12px 6px;gap:5px;justify-content:center}
+.stile .fi{width:52px;height:52px}
+.stile .sn{display:block;font-size:15px;font-weight:700;max-width:100%;overflow:visible}
+.stile.noi .sn{font-size:17px}
+.stile .sq{font-size:14px;font-weight:700;background:var(--soft);border-radius:99px;padding:3px 10px}
+.stile.done .sq{background:none;color:inherit;font-weight:500;padding:0}
+.stile.done .sn{font-size:14px;font-weight:500;text-decoration:line-through}
+.ostk button{width:auto;min-height:44px;padding:8px 14px;font-size:14px;border-radius:99px}

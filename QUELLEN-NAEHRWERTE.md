@@ -12,12 +12,25 @@ Lizenz: CC BY 4.0 (Creative Commons Namensnennung 4.0 International). Bezug: htt
 - Nudeln, Reis, Linsen, Couscous: Trockengewicht (roh), weil die Rezepte die Trockenmenge angeben. Fleisch, Fisch, Gemüse, Obst: roh.
 - Sammelprodukte (z. B. „Beeren“, „Steinobst“, „Kohl“) = Mittelwert der unten genannten BLS-Einträge.
 - Übernommen: Energie, Wasser, Eiweiß, Fett, Kohlenhydrate, Ballaststoffe, Alkohol, Zucker, gesättigte Fettsäuren, Salz, Vitamine A, D, E, K, B1, B2, Niacin, B6, Folat, B12, C sowie Natrium, Kalium, Calcium, Magnesium, Phosphor, Eisen, Zink, Jod.
+- Die Einträge vor „eier“ in der Tabelle enthalten nur Energie, Hauptnährstoffe, Ballaststoffe, Zucker, gesättigte Fettsäuren und Salz; Vitamine und Mineralstoffe sind dort leer. „proteinpulver“ ist näherungsweise Sojaproteinisolat, „babynahrung“ ein Mittelwert von Beikost-Breien.
 - Fehlt im BLS ein Wert, bleibt er leer und wird nicht mitgezählt.
 
 ## Zuordnung App-Produkt → BLS-Eintrag
 
 | App-Produkt | BLS-Code und Bezeichnung |
 |---|---|
+| paniermehl | B821000 Paniermehl/Semmelbrösel/Semmelmehl |
+| teig | D072000 Blätterteig eifrei, roh | D079000 Pizzateig (mit Hefe) roh | X9A6040 Hefeteig, gesalzen, mit Milch 3,5 % Fett, roh |
+| marzipan | S420000 Marzipan | S450000 Nugat/Nougat/Noisette |
+| fleischersatz | C558000 Fleischersatz glutenhaltig (Seitan) | H910300 Vegetarische Bratwurst (aus Tofu und Weizenprotein) | H910400 Veganes Schnitzel | H930000 Veganer Aufschnitt (Wurstalternative) | H_000001 Tempeh |
+| fertigsauce | U990400 Sauce Hollandaise, Konserve | X320243 Bechamelsauce |
+| pfannkuchen | X925012 Pfannkuchen/Eierkuchen, ungesüßt, mit Milch 1,5 % Fett, gebraten |
+| suessstoff | S171000 Tafelsüße Flüssigsüße (Süßstoffe: Cyclamat, Saccharin) |
+| sushi | X8A1090 Sushi vegan, gefüllt mit Gemüse |
+| algen | G995000 Nori-Blatt geröstet |
+| proteinpulver | H011000 Sojaproteinisolat |
+| babynahrung | X5B1110 Gemüse-Kartoffel-Brei, mit Karotte, Kürbis (ohne Salz, geeignet für Beikost) | X5B1010 Gemüse-Kartoffel-Fleisch-Brei, mit Karotte und Hühnerfleisch (ohne Salz, geeignet für Beikost) | X9A2030 Getreide-Obst-Brei, mit Apfelmus ungesüßt und Haferflocken (geeignet für Beikost) |
+| spargel | G450100 Spargel roh |
 | eier | E111100 Hühnerei roh |
 | butter | Q630000 Süßrahmbutter |
 | gouda | M402600 Gouda 48 % Fett i. Tr. |
