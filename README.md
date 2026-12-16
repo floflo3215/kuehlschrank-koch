@@ -16,6 +16,7 @@ Updates werden einfach über die alte Version installiert, die Daten bleiben. Di
 | `www/` | Die eigentliche App (HTML, CSS, JavaScript) |
 | `www/data.js` | Zutaten-Katalog und Rezeptdatenbank |
 | `www/geoeffnet.js` | Haltbarkeit nach dem Öffnen je Zutat (vorsichtige Werte, Quellen in der Tabelle „Haltbarkeit nach dem Öffnen“) |
+| `www/kochhilfe.js` | Erklärungen je Schritt für den Kochmodus |
 | `www/sicherung-format.js` | Beschreibung des Sicherungsformats, wird in jede Sicherung geschrieben |
 | `www/app.js` | Logik: Kühlschrank, Scan, Einkauf, Rezeptbewertung, Sicherung, Update-Hinweis |
 | `android/` | Android-Projekt (Capacitor): Kamera-Berechtigung, Teilen-Empfang in `MainActivity.java`, Icons |
@@ -29,7 +30,7 @@ Der Signaturschlüssel liegt als Secret `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY
 
 ## Navigation
 
-Drei Bereiche auf einem Drehrad unten: **Rezepte** (Vorschläge, Angebote & Plan), **Vorrat** (Bestand, Check, Einkauf) und **Tag** (Heute). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
+Vier Bereiche auf einem Drehrad unten: **Rezepte**, **Vorrat** (Bestand, Check), **Einkauf** (Liste, Angebote & Plan) und **Tag** (Heute, Woche, Ziele). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
 
 ## Kochen, Reste, Statistik
 

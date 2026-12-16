@@ -27,11 +27,12 @@
   </div>
   <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="rQ" type="search" placeholder="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
+  <div class="subnav mealb" id="fMealB" role="tablist" aria-label="Mahlzeit"></div>
   <div class="bar2" id="fIng"></div>
   <p class="note fc" id="rCount"></p>
   <details class="fold sfold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody">
   <div class="lbl">Was da sein muss</div>
-  <div class="bar2"><button class="chip" id="fBreak" aria-pressed="false">Frühstück</button><div class="chips" id="fMiss"></div></div>
+  <div class="bar2"><div class="chips" id="fMiss"></div></div>
   <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button></div>
   <div id="fPanel" class="fpanel hide">
     <div class="lbl">Grundlage</div>
@@ -45,6 +46,9 @@
     <div class="lbl">Dauer</div>
     <div class="chips" id="fTime"></div>
   </div>
+  <div class="lbl">Deine Sterne</div>
+  <div class="chips wrapc hide" id="fWho"></div>
+  <div class="chips wrapc" id="fStar"></div>
   <div class="lbl">Sortieren nach</div>
   <div class="chips" id="fSort"></div>
   </div></details>
@@ -105,6 +109,7 @@
   <h2>Einkaufsliste</h2>
   <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button><button class="sec ibtn hide" id="sCopy" aria-label="Liste kopieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
   <span class="vh" id="sCount"></span>
+  <button class="swt" id="sStock" role="switch" aria-checked="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg><span>Abgehaktes direkt in den Vorrat</span><i></i></button>
   <div id="sList"></div>
 
   <h3 class="mt">Kassenbon einlesen</h3>
@@ -149,6 +154,7 @@
 <script src="geoeffnet.js" defer></script>
 <script src="sicherung-format.js" defer></script>
 <script src="symbole.js" defer></script>
+<script src="kochhilfe.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
