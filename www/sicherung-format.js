@@ -31,10 +31,10 @@ const BK_AUFBAU={
   ean:'Barcode, falls gescannt',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
  products:['Zwischenspeicher für gescannte Barcodes (Open Food Facts), damit ein Produkt nicht erneut gesucht werden muss.','Vorrat › Scannen',{
   '<Barcode>':'{name, brand, ing, nut (wie bei items), …}'}],
- learned:['Gelernte Zuordnungen von Kassenbon-Namen zu Zutaten (aus deinen Korrekturen).','Vorrat › Einkauf › Bon einlesen',{
+ learned:['Gelernte Zuordnungen von Kassenbon-Namen zu Zutaten (aus deinen Korrekturen).','Einkauf › Bon einlesen',{
   '<Name klein, ohne Umlaute>':'{ing: Zutat-ID oder null, loc: Lagerort}'}],
  staples:['Stammartikel („Immer im Haus“) mit Mindestmenge.','Vorrat › Check',{ing:'Zutat-ID',min:'Mindestmenge',unit:'Einheit der Mindestmenge'}],
- shop:['Einkaufsliste.','Vorrat › Einkauf',{id:'Kennung',name:'Text auf der Liste',ing:'Zutat-ID oder null',done:'abgehakt (true/false)'}],
+ shop:['Einkaufsliste.','Einkauf',{id:'Kennung',name:'Text auf der Liste',ing:'Zutat-ID oder null',done:'abgehakt (true/false)'}],
  recipes:['Eigene Rezepte. Die Zutaten sind mit verzeichnisse.zutaten verknüpft und werden so mit dem Vorrat abgeglichen.','Rezepte › Vorschläge › Eigenes Rezept',{id:'Kennung (beginnt mit „e“), wird als Rezept-ID in Tagebuch und Plan verwendet',name:'Name',min:'Dauer in Minuten',srv:'Portionen, für die die Mengen gelten',ings:'Zutaten: Liste {id: Zutat-ID, n: eingegebener Name, amt: Menge, unit: g, ml, Stk, EL (15 g), TL (5 g), Zehe (5 g), Scheibe, Dose, Pck, Becher, Glas oder Bund, opt: optional}',staples:'Gewürze, Öl usw. als Text (ohne Abgleich)',steps:'Zubereitung, ein Text je Schritt'}],
  portions:['Standard-Portionenzahl für Rezepte (Zahl).','Rezepte › Vorschläge',{}],
  hist:['Kaufverlauf für Vorschläge zu Stammartikeln (höchstens 1500 Einträge).','intern',{ing:'Zutat-ID',d:'gekauft am (JJJJ-MM-TT)'}],
@@ -48,8 +48,8 @@ const BK_AUFBAU={
  activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
  plan:['Wochenplan aus Angeboten.','Rezepte › Angebote & Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
  waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)'}],
- prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Vorrat › Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
- settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',vopen:'aufgeklappte Lagerort-Gruppen im Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
+ prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
+ settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
 };
 const BK_NAEHRWERTE=[['kcal','Energie','kcal'],['water','Wasser','g'],['p','Eiweiß','g'],['f','Fett','g'],['ch','Kohlenhydrate','g'],['fib','Ballaststoffe','g'],['alc','Alkohol','g'],
  ['vita','Vitamin A','µg'],['vitd','Vitamin D','µg'],['vite','Vitamin E','mg'],['vitk','Vitamin K','µg'],['b1','Vitamin B1','mg'],['b2','Vitamin B2','mg'],['nia','Niacin','mg'],

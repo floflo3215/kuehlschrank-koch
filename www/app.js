@@ -143,7 +143,7 @@ migSuess();migDrinks();
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',vopen:'kk-vopen',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan'};
+const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan'};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -1179,14 +1179,17 @@ function renderVorrat(){
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
   const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
   const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
-  $('#kList').innerHTML=(swHint&&food.length?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'')+VGRP.map(g=>{
-    const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=vOpen[g.id]!==false&&(vOpen[g.id]||g.id==='kuehl');
+  $('#kList').innerHTML=(swHint&&food.length&&VGRP.some(g=>vOpen[g.id])?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'')+VGRP.map(g=>{
+    const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=!!vOpen[g.id];
     return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
       ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
 }
 const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
-const vOpen=load('kk-vopen',{});
-$('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open;store('kk-vopen',vOpen)}},true);
+// Auf-/zugeklappt gilt nur, solange die App offen ist: bleibt beim Wechsel der Reiter, nach dem Schließen ist alles eingeklappt
+const vOpen={};localStorage.removeItem('kk-vopen');
+function foldAll(){for(const k in vOpen)delete vOpen[k];nfOpenV=false;openSw=null;renderVorrat()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)foldAll()});
+$('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
 $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
@@ -1599,19 +1602,22 @@ function bkDlg(){
 $('#logo').onclick=bkDlg;
 
 // ================= Navigation & Kopf =================
-// Drei Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
+// Vier Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Einkauf → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
 const SECS=[
  {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Vorschläge'],['ang','Angebote']]},
- {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check'],['ein','Einkauf']]},
+ {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check']]},
+ {id:'ein',name:'Einkauf',ic:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',subs:[['ein','Einkaufsliste']]},
  {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute'],['woc','Woche'],['zie','Ziele']]}];
 const SUBIC={rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
  kue:'<path d="M4 7h16M4 12h16M4 17h10"/>',chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',ein:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',
  heu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',woc:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',zie:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 const secOf=v=>SECS.findIndex(s=>s.subs.some(x=>x[0]===v));
-const NSLOT=12,STEP=30;let rot=0,dOff=0,secI=0,curV='rez';const lastSub=SECS.map(s=>s.subs[0][0]);
-$('#dItems').innerHTML=Array.from({length:NSLOT},(_,k)=>{const S=SECS[k%3];return`<button class="di" data-k="${k}" aria-label="${S.name}"><span class="dc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${S.ic}</svg></span><span class="dl">${S.name}</span></button>`}).join('');
+const NSEC=SECS.length,NSLOT=16,STEP=22.5; // NSLOT*STEP = 360, NSLOT durch NSEC teilbar
+const BASE=-STEP/2; // halber Schritt nach links: so stehen alle vier Knöpfe gleichmäßig um die Mitte
+let rot=0,dOff=0,secI=0,curV='rez';const lastSub=SECS.map(s=>s.subs[0][0]);
+$('#dItems').innerHTML=Array.from({length:NSLOT},(_,k)=>{const S=SECS[k%NSEC];return`<button class="di" data-k="${k}" aria-label="${S.name}"><span class="dc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${S.ic}</svg></span><span class="dl">${S.name}</span></button>`}).join('');
 function placeDial(){const open=!$('#bub').classList.contains('hide');
-  $$('.di').forEach(el=>{const th=+el.dataset.k*STEP+rot+dOff,n=((th%360)+540)%360-180,on=Math.abs(n)<1,vis=Math.abs(n)<=STEP+1;
+  $$('.di').forEach(el=>{const a=+el.dataset.k*STEP+rot+dOff,n=((a%360)+540)%360-180,th=a+BASE,on=Math.abs(n)<1,vis=n>-STEP-1&&n<2*STEP+1; // aktiver Bereich, einer links, zwei rechts = alle vier
     el.style.transform=`rotate(${th}deg) translateY(calc(-1 * var(--dr))) rotate(${-th}deg)`;el.style.opacity=vis?1:0;el.tabIndex=vis?0:-1;
     el.classList.toggle('on',on);el.classList.toggle('open',on&&open);el.setAttribute('aria-current',on?'page':'false');el.setAttribute('aria-hidden',vis?'false':'true')})}
 function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.classList.toggle('hide',one);document.body.classList.toggle('hasSub',!one);document.body.classList.toggle('noSub',one);
@@ -1619,10 +1625,10 @@ function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.c
   el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
 function show(v){if(v==='ang')renderAngebote();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
-  const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){rot-=((si-secI+3)%3===1?1:-1)*STEP;secI=si}}
+  const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){const d=(si-secI+NSEC)%NSEC;rot-=(d===NSEC-1?-1:d)*STEP;secI=si}}
   closeBub();placeDial();renderSub();scrollTo(0,0);document.dispatchEvent(new Event('kk-view'))}
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
-const step=d=>{buzz();show(lastSub[(secI+d+3)%3])};
+const step=d=>{buzz();show(lastSub[(secI+d+NSEC)%NSEC])};
 // Blasen mit Unterpunkten
 function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return false;b.classList.add('hide');b.setAttribute('aria-hidden','true');b.innerHTML='';placeDial();return true}
 function subInfo(v){const c=counts();const food=items.filter(i=>!isNF(i.ing)).length,soon=c.expRed+c.expOrange,open=shop.filter(s=>!s.done).length;
@@ -1647,7 +1653,7 @@ $('#dial').addEventListener('pointerup',e=>{if(!dSw||e.pointerId!==dSw.id)return
 $('#dial').addEventListener('pointercancel',()=>{dSw=null;dOff=0;$('#dial').classList.remove('noanim');placeDial()});
 $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.di');if(!b)return;
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
-  if(Math.abs(n)<1){if(!closeBub())openBub()}else step(n>0?1:-1)};
+  if(Math.abs(n)<1){if(SECS[secI].subs.length<2)scrollTo({top:0,behavior:'smooth'});else if(!closeBub())openBub()}else step(Math.round(n/STEP))};
 // Ausklappbare Filterzeilen: zugeklappt zeigt die Zeile die gewählten Filter als Kurztext
 function foldSum(d){const t=[...d.querySelectorAll('.fbody [aria-pressed=true]')].filter(b=>{const h=b.closest('.hide');return!h||!d.contains(h)}).map(b=>{const sp=b.querySelector('span');return(sp||b).textContent.replace(/\u00ad/g,'').replace(/\s+/g,' ').trim()}).filter(t=>t&&!/^(alle|egal|max\. 1 fehlt|läuft bald ab|läuft zuerst ab|ablauf|haltbarkeit)$/i.test(t));
   const el=d.querySelector('summary .fs');if(el)el.textContent=t.join(' · ');
@@ -1678,7 +1684,7 @@ function goBack(){
 if(APP)APP.addListener('backButton',()=>{if(!goBack())Promise.resolve().then(()=>APP.minimizeApp()).catch(()=>APP.exitApp())});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function renderStat(){const c=counts(),n=c.stRed+c.stOrange,soon=c.expRed+c.expOrange;
-  $$('.di').forEach(el=>{if(+el.dataset.k%3!==1)return;let bd=el.querySelector('.badge');if(!soon){if(bd)bd.remove();return}
+  $$('.di').forEach(el=>{if(SECS[+el.dataset.k%NSEC].id!=='vor')return;let bd=el.querySelector('.badge');if(!soon){if(bd)bd.remove();return}
     if(!bd){bd=document.createElement('span');bd.className='badge';el.appendChild(bd)}bd.textContent=soon;el.setAttribute('aria-label','Vorrat – '+soon+' laufen bald ab')});
   $('#stat').innerHTML=`<button class="hs red" data-go="chk"><i></i>${c.expRed} läuft ab</button><button class="hs orange" data-go="chk"><i></i>${c.expOrange} bald</button>`
     +(n?`<button class="hs cart" data-go="chk">${icon('cart','sm')}${n} kaufen</button>`:'')+`<button class="hs green" data-go="chk"><i></i>${c.green} ok</button>`}

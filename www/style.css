@@ -359,7 +359,7 @@ button.logo.flt::after{content:'';position:absolute;top:5px;right:5px;width:9px;
 .openbtn{width:100%;margin-top:12px}
 .opennote{color:var(--orange);font-weight:600}
 
-/* ===== Navigation: Drehrad mit drei Bereichen ===== */
+/* ===== Navigation: Drehrad mit vier Bereichen ===== */
 #dial{--dr:250px;position:fixed;left:0;right:0;bottom:0;height:calc(150px + var(--bot));overflow:hidden;z-index:10;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 30%)}
 #dial .wheel{position:absolute;left:50%;top:22px;width:calc(2*var(--dr) + 60px);height:calc(2*var(--dr) + 60px);margin-left:calc(-1*var(--dr) - 30px);border-radius:50%;
@@ -375,7 +375,6 @@ button.logo.flt::after{content:'';position:absolute;top:5px;right:5px;width:9px;
 .di.on .dc .ic{width:28px;height:28px;stroke:#fff}
 .di.on.open .dc{background:var(--accd)}
 #dial.noanim .di{transition:none}
-.dh{position:absolute;bottom:calc(14px + var(--bot));font-size:24px;font-weight:700;color:#5d8ca1;pointer-events:none}.dh.l{left:18px}.dh.r{right:18px}
 /* Unterpunkte oben als Leiste */
 .subwrap{position:sticky;top:0;z-index:8;padding-top:calc(10px + var(--top));padding-bottom:4px;background:linear-gradient(var(--bg) 80%,transparent)}
 .subnav{display:flex;gap:6px;background:color-mix(in srgb,var(--line) 70%,var(--bg));border-radius:14px;padding:4px}
@@ -388,7 +387,7 @@ main>section.wrap{padding-top:10px}
 .bub.hide{display:none}
 .bub .brow{display:flex;gap:12px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
 .bub .bb{flex-direction:column;gap:2px;background:var(--card);color:var(--ink);border-radius:18px;padding:10px 14px;min-width:96px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:bubPop .28s cubic-bezier(.3,1.4,.5,1) both}
-.bub .bb .ic{width:22px;height:22px;stroke:var(--deep)}
+.bub .bb .ic{width:22px;height:22px;stroke:var(--ink)}
 .bub .bb b{font-size:14px}.bub .bb small{font-size:12px;color:var(--mute)}
 .bub .bb[aria-current=true]{outline:2.5px solid var(--acc)}
 .bub .brow.n3 .bb:nth-child(2){margin-bottom:30px}
