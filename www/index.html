@@ -90,14 +90,13 @@
 <section id="v-chk" class="wrap hide">
   <h2>Check</h2>
   <div class="lights" id="lights"></div>
-  <h3>Läuft bald ab</h3>
-  <div class="card" id="cExp"></div>
-  <h3>Immer im Haus</h3>
-  <div class="card" id="cSt"></div>
-  <div class="row"><select id="cAddSel" aria-label="Stammartikel wählen"></select><button class="sec" id="cAdd">Hinzufügen</button></div>
-  <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
-  <div id="cSug"></div>
-  <div class="row"><button class="pri" id="cShop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/></svg> Knappes einkaufen</button></div>
+  <div id="cList"></div>
+  <details class="lgrp cstd" id="cStD"><summary><b>Immer im Haus</b><span class="gc" id="cStN"></span></summary>
+    <div class="card" id="cSt"></div>
+    <div class="row"><select id="cAddSel" aria-label="Zutat wählen"></select><button class="sec" id="cAdd">Hinzufügen</button></div>
+    <div class="row"><button class="sec" id="cSetB">+ Frühstück-Set</button><button class="sec" id="cSetG">+ Grundvorrat-Set</button></div>
+    <div id="cSug"></div>
+  </details>
   <div id="wasteBox"></div>
 </section>
 

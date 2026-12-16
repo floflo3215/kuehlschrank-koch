@@ -1187,7 +1187,7 @@ function renderVorrat(){
 const VGRP=[{id:'kuehl',name:'Kühlschrank',locs:['kuehl']},{id:'kammer',name:'Speisekammer',locs:['kammer']},{id:'tk',name:'Tiefkühler',locs:['tk']},{id:'suess',name:'Süßes & Getränke',locs:['suess','getraenke']}];
 // Auf-/zugeklappt gilt nur, solange die App offen ist: bleibt beim Wechsel der Reiter, nach dem Schließen ist alles eingeklappt
 const vOpen={};localStorage.removeItem('kk-vopen');
-function foldAll(){for(const k in vOpen)delete vOpen[k];nfOpenV=false;openSw=null;renderVorrat()}
+function foldAll(){for(const k in vOpen)delete vOpen[k];nfOpenV=false;openSw=null;ckF='';$('#cStD').open=false;renderVorrat();renderCheck()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)foldAll()});
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open}},true);
 let nfOpenV=false,nfOpenB=false;
@@ -1363,18 +1363,35 @@ $('#sCopy').onclick=async()=>{const t=shop.filter(s=>!s.done).map(s=>s.name).joi
   toast(await copyText(t)?'Liste kopiert – in der Netto-App einfügen':'Kopieren ging nicht')};
 
 // ================= Check (Ampel) =================
+const CKT=[['leer','Leer','red'],['knapp','Knapp','orange'],['exp','Läuft ab','orange'],['gut','Gut','green']];
+let ckF='',ckBuy=[];
+// Leeres zuerst, dann nach Knappheit aufsteigend (Anteil an der Mindestmenge), dann was am frühesten abläuft
+function checkList(){const L={leer:[],knapp:[],exp:[],gut:[]},low=new Set(),de=(a,b)=>a.name.localeCompare(b.name,'de');
+  for(const s of staples){const st=stapleState(s);if(st.cls==='green'||!K[s.ing])continue;low.add(s.ing);
+    const k=st.cls==='red'?'leer':'knapp',it=items.filter(i=>i.ing===s.ing).sort((a,b)=>left(a.exp)-left(b.exp))[0];
+    L[k].push({k,ing:s.ing,name:K[s.ing].name,cls:st.cls,buy:true,it:k==='knapp'?it:null,q:s.min>0?st.have/s.min:0,
+      txt:k==='leer'?'nichts mehr da':`<b class="t-orange">noch ${fmtAmt(st.have,s.unit)}</b> von mind. ${fmtAmt(s.min,s.unit)}`})}
+  for(const i of items){if(catOf(i.ing)==='nonfood')continue;const d=left(i.exp),cl=expCls(d),soon=cl==='red'||cl==='orange';if(!soon&&low.has(i.ing))continue;
+    L[soon?'exp':'gut'].push({k:soon?'exp':'gut',ing:i.ing,name:i.name,cls:soon?cl:'green',it:i,q:d,txt:fmtAmt(i.amt,i.unit)+' · '+(soon?`<b class="t-${cl}">${leftTxt(d)}</b>`:leftTxt(d))})}
+  for(const k in L)L[k].sort((a,b)=>a.q-b.q||de(a,b));
+  return L}
 function renderCheck(){
   if(typeof renderWaste==='function')renderWaste();
-  const c=counts();
-  const sub=(a,at,b,bt)=>[a?a+' '+at:'',b?b+' '+bt:''].filter(Boolean).join('<br>')||'—';
-  $('#lights').innerHTML=`<div class="light red"><b>${c.expRed+c.stRed}</b><span>${sub(c.expRed,'läuft ab',c.stRed,'leer')}</span></div>
-    <div class="light orange"><b>${c.expOrange+c.stOrange}</b><span>${sub(c.expOrange,'bald fällig',c.stOrange,'knapp')}</span></div>
-    <div class="light green"><b>${c.green+c.stGreen}</b><span>alles gut</span></div>`;
-  const exp=items.filter(i=>['red','orange'].includes(expCls(left(i.exp)))).sort((a,b)=>left(a.exp)-left(b.exp));
-  $('#cExp').innerHTML=exp.length?exp.map(i=>{const d=left(i.exp),cl=expCls(d);return`<div class="crow"><span class="lic fl-${cl}">${fico(i.ing,i.name)}</span>
-    <span class="cn"><b>${esc(i.name)}</b><span class="note">${fmtAmt(i.amt,i.unit)} · <b class="t-${cl}">${leftTxt(d)}</b></span></span>
-    ${i.ing?`<button class="sec ibtn" data-ri="${i.ing}" aria-label="Rezepte mit ${esc(i.name)}">${icon('pot')}</button>`:''}<button class="sec ibtn" data-ei="${i.id}" aria-label="${esc(i.name)} ändern">${icon('edit')}</button></div>`}).join('')
-    :'<p class="note">Nichts – alles gut.</p>';
+  const L=checkList(),F=ckF&&!L[ckF].length?(ckF=''):ckF;
+  // Kacheln sind Filter: antippen zeigt sofort genau diese Sachen, nochmal antippen alles, was Aufmerksamkeit braucht
+  $('#lights').innerHTML=CKT.map(([k,n,cl])=>`<button class="light ${cl}" data-ck="${k}" aria-pressed="${F===k}" ${L[k].length?'':'disabled'}><b>${L[k].length}</b><span>${n}</span></button>`).join('');
+  const onList=ing=>shop.some(x=>!x.done&&x.ing===ing);
+  const row=r=>`<div class="crow">${r.it?`<button class="crb" data-ei="${r.it.id}" aria-label="${esc(r.name)} ändern">`:'<span class="crb">'}<span class="lic fl-${r.cls}">${fico(r.ing,r.name)}</span>
+    <span class="cn"><b>${esc(r.name)}</b><span class="note">${r.txt}</span></span>${r.it?'</button>':'</span>'}
+    ${r.buy?(onList(r.ing)?`<span class="cok">${icon('check','sm')} Auf der Liste</span>`:`<button class="sec mini" data-buy="${r.ing}">${icon('cart','sm')} Kaufen</button>`)
+      :r.ing&&r.k==='exp'?`<button class="sec mini" data-ri="${r.ing}">${icon('pot','sm')} Rezepte</button>`:''}</div>`;
+  const grp=(F?[F]:['leer','knapp','exp']).filter(k=>L[k].length);
+  const buy=[...L.leer,...L.knapp].filter(r=>(!F||r.k===F)&&!onList(r.ing));
+  $('#cList').innerHTML=(buy.length>1?`<button class="pri cbuy" id="cShop">${icon('cart')} Alle ${buy.length} auf die Einkaufsliste</button>`:'')
+    +(grp.length?grp.map(k=>{const t=CKT.find(x=>x[0]===k);return`<h3 class="t-${t[2]}">${t[1]}</h3><div class="card">${L[k].map(row).join('')}</div>`}).join('')
+      :L.gut.length?`<div class="sdone">${icon('check')} Alles da, nichts läuft ab</div>`:`<div class="sempty"><span>Vorrat ist noch leer</span></div>`);
+  ckBuy=buy;
+  $('#cStN').textContent=staples.length;
   $('#cSt').innerHTML=staples.length?staples.map((s,k)=>{const st=stapleState(s);return`<div class="crow"><span class="lic fl-${st.cls}">${fico(s.ing)}</span>
     <span class="cn"><b>${esc(K[s.ing]?K[s.ing].name:s.ing)}</b><span class="note t-${st.cls}">${esc(st.txt)}</span></span>
     <span class="minf" title="Ab dieser Menge gilt es als knapp"><span class="note">min.</span><input data-mi="${k}" inputmode="decimal" value="${String(s.min).replace('.',',')}" aria-label="Mindestmenge ${esc(K[s.ing]?K[s.ing].name:'')}"><span class="note">${s.unit}</span></span>
@@ -1387,7 +1404,10 @@ function renderCheck(){
   const sug=Object.entries(cnt).filter(([i,n])=>n>=3&&K[i]&&catOf(i)!=='nonfood'&&!staples.some(s=>s.ing===i)).sort((a,b)=>b[1]-a[1]).slice(0,8);
   $('#cSug').innerHTML=sug.length?`<h3>Kaufst du oft</h3><div class="chips wrapc">${sug.map(([i,n])=>`<button class="chip" data-sg="${i}">${fico(i)} + ${esc(K[i].name)} <span class="mute">${n}×</span></button>`).join('')}</div>`:'';
 }
-$('#cExp').onclick=e=>{const r=e.target.closest('[data-ri]'),ed=e.target.closest('[data-ei]');
+$('#lights').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b)return;ckF=ckF===b.dataset.ck?'':b.dataset.ck;renderCheck()};
+$('#cList').onclick=e=>{const r=e.target.closest('[data-ri]'),ed=e.target.closest('[data-ei]'),by=e.target.closest('[data-buy]');
+  if(by){const g=by.dataset.buy;addShop([{name:K[g].name,ing:g}]);renderAll();return}
+  if(e.target.closest('#cShop')){const n=addShop(ckBuy.map(x=>({name:x.name,ing:x.ing})));renderAll();toast(n+' auf die Einkaufsliste gesetzt');return}
   if(r){fIng=r.dataset.ri;fMiss=9;chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'alle']],()=>fMiss,v=>fMiss=v);show('rez');renderRez()}
   if(ed)editDlg(items.find(i=>i.id===ed.dataset.ei))};
 $('#cSt').onchange=e=>{const k=e.target.dataset.mi;if(k!=null){const v=pNum(e.target.value);if(v!=null&&v>=0){staples[k].min=v;save();renderAll()}}};
@@ -1397,8 +1417,6 @@ $('#cAdd').onclick=()=>{const ing=$('#cAddSel').value;if(!ing||staples.some(s=>s
   staples.push(stapleDef(ing));save();renderAll()};
 const addSet=set=>{let n=0;for(const[ing,min,unit]of set)if(!staples.some(s=>s.ing===ing)){staples.push({ing,min,unit});n++}save();renderAll();toast(n?n+' Stammartikel hinzugefügt':'Schon alle drin')};
 $('#cSetB').onclick=()=>addSet(BREAKFAST);$('#cSetG').onclick=()=>addSet(BASICS);
-$('#cShop').onclick=()=>{const low=staples.filter(s=>stapleState(s).cls!=='green').map(s=>({name:K[s.ing].name,ing:s.ing}));
-  if(!low.length){toast('Alles ausreichend da');return}const n=addShop(low);toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon alles auf der Liste')};
 
 // ================= Kassenbon / Einkauf einlesen =================
 // Bon-Zeilen ohne Ware (Pfand, Rabatte, Zahlung …) – Wortgrenzen, damit „Hähnchenbrust“, „Pfannengemüse“, „Kasseler“ nicht rausfallen
