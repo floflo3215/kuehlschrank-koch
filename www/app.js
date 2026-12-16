@@ -1864,7 +1864,13 @@ for(const [q,f] of SFOLD){const inp=$(q),fold=$(f),box=inp.closest('.search');
 $$('details.fold').forEach(d=>{foldSum(d);new MutationObserver(()=>foldSum(d)).observe(d.querySelector('.fbody'),{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed']})});
 // Beim Runterscrollen einziehen, beim Hochscrollen (oder ganz oben) wieder zeigen; Tippen auf den Rest holt es zurück
 let lastY=scrollY,tuck=false;
-const setTuck=t=>{if(t===tuck)return;tuck=t;$('#dial').classList.toggle('tucked',t)};
+const setTuck=t=>{if(t)idleT();if(t===tuck)return;tuck=t;$('#dial').classList.toggle('tucked',t)};
+// 2,5 Sekunden nichts gemacht (kein Scrollen, Tippen, Finger auf dem Bildschirm) -> das Rad kommt von selbst zurück
+let idT=null,finger=false;
+function idleT(){clearTimeout(idT);idT=setTimeout(()=>{if(!tuck)return;if(finger||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){idleT();return}setTuck(false)},2500)}
+addEventListener('touchstart',()=>{finger=true;if(tuck)idleT()},{passive:true});
+for(const ev of['touchend','touchcancel'])addEventListener(ev,e=>{finger=e.touches.length>0;if(tuck)idleT()},{passive:true});
+addEventListener('scroll',()=>{if(tuck)idleT()},{passive:true});
 addEventListener('scroll',()=>{const y=scrollY,dy=y-lastY;if(Math.abs(dy)<6)return;lastY=y;
   if(!$('#bub').classList.contains('hide'))return;setTuck(dy>0&&y>40)},{passive:true});
 document.addEventListener('kk-view',()=>{lastY=scrollY;setTuck(false)});
@@ -1883,7 +1889,8 @@ if(APP)APP.addListener('backButton',()=>{if(!goBack())Promise.resolve().then(()=
 document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 function renderStat(){const c=counts(),n=c.stRed+c.stOrange,soon=c.expRed+c.expOrange;
   $$('.di').forEach(el=>{if(SECS[+el.dataset.k%NSEC].id!=='vor')return;let bd=el.querySelector('.badge');if(!soon){if(bd)bd.remove();return}
-    if(!bd){bd=document.createElement('span');bd.className='badge';el.appendChild(bd)}bd.textContent=soon;el.setAttribute('aria-label','Vorrat – '+soon+' laufen bald ab')});
+    if(!bd){bd=document.createElement('span');bd.className='badge';el.appendChild(bd)}// gleiche Farben wie im Vorrat: rot = bis morgen oder abgelaufen, orange = in 2–3 Tagen
+    bd.classList.toggle('ora',!c.expRed);bd.textContent=soon;el.setAttribute('aria-label','Vorrat – '+soon+(soon===1?' läuft':' laufen')+' bald ab'+(c.expRed?', davon '+c.expRed+' dringend':''))});
   $('#stat').innerHTML=`<button class="hs red" data-go="chk"><i></i>${c.expRed} läuft ab</button><button class="hs orange" data-go="chk"><i></i>${c.expOrange} bald</button>`
     +(n?`<button class="hs cart" data-go="chk">${icon('cart','sm')}${n} kaufen</button>`:'')+`<button class="hs green" data-go="chk"><i></i>${c.green} ok</button>`}
 $('#stat').onclick=e=>{if(e.target.closest('[data-go]'))show('chk')};

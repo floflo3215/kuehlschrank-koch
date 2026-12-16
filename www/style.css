@@ -755,3 +755,6 @@ body.noSub #v-rez .shead{justify-content:space-between}
 .kit li.kih{display:block;padding:10px 0 4px;border-bottom:0;font-size:13px;font-weight:700;color:var(--mute)}.kit li.kih.now{color:var(--acc)}
 .kit li.kst{display:block}
 .ckbar,.ckh,.ckn{flex:none}.ckb{flex:1 0 auto}
+/* Zahl am Rad: Farbe nach Dringlichkeit; auf dem roten aktiven Knopf weiß mit farbiger Zahl */
+.di .badge.ora{background:#ffb02e;color:#3a2500}
+.di.on .badge{background:#fff;color:#c92f1c}.di.on .badge.ora{background:#ffb02e;color:#3a2500}
