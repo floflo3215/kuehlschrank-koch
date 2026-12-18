@@ -1,10 +1,10 @@
 {
- "stand": "2026-12-14",
+ "stand": "2026-12-18",
  "von": "2026-12-14",
- "bis": "2026-12-19",
+ "bis": "2026-12-24",
  "plz": "52064",
  "region": "Aachen",
- "hinweis": "Lebensmittel-Angebote aus den Wochenprospekten (Übersichten von kaufDA). EDEKA: überregionale Highlights – im EDEKA Rhein-Ruhr-Markt in Aachen können einzelne Angebote abweichen. Preise ohne Gewähr. Rabatt in Rot = laut Prospekt/UVP; „ca. −x %“ = geschätzt gegenüber dem üblichen Normalpreis.",
+ "hinweis": "Angebote aus den Wochenprospekten, zusammengestellt aus öffentlichen Prospekt-Übersichten (u. a. kaufDA). Netto ab 21.12. schon drin, die anderen Märkte erscheinen meist am Wochenende. Preise ohne Gewähr, regional können Angebote abweichen.",
  "angebote": [
   {
    "markt": "Lidl",
@@ -12,21 +12,27 @@
    "preis": 0.98,
    "menge": "3 Stk",
    "ing": "croissant",
-   "info": "mit Lidl Plus"
+   "info": "mit Lidl Plus",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
    "name": "Weltmeisterbrötchen, 3 für 2",
    "preis": 0.78,
    "menge": "3 Stk",
-   "ing": "broetchen"
+   "ing": "broetchen",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
    "name": "Birnen-Feigen-Haselnuss-Baguette",
    "preis": 1.99,
    "menge": "400 g",
-   "ing": "baguette"
+   "ing": "baguette",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -34,7 +40,9 @@
    "preis": 9.49,
    "menge": "1 kg",
    "kg": 9.49,
-   "ing": "hack"
+   "ing": "hack",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -42,7 +50,9 @@
    "preis": 13.29,
    "menge": "1 kg",
    "kg": 13.29,
-   "ing": "fisch"
+   "ing": "fisch",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -51,7 +61,9 @@
    "menge": "320 g",
    "kg": 15.59,
    "ing": "rind",
-   "info": "mit Lidl Plus"
+   "info": "mit Lidl Plus",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -59,7 +71,9 @@
    "preis": 16.49,
    "menge": "2 kg",
    "kg": 8.25,
-   "ing": "haehnchen"
+   "ing": "haehnchen",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -67,7 +81,9 @@
    "preis": 4.49,
    "menge": "Packung",
    "ing": "haehnchenteile",
-   "info": "mit Lidl Plus"
+   "info": "mit Lidl Plus",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -75,7 +91,9 @@
    "preis": 6.99,
    "menge": "2 kg",
    "kg": 3.5,
-   "ing": "haehnchenteile"
+   "ing": "haehnchenteile",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -83,7 +101,9 @@
    "preis": 3.99,
    "menge": "1 kg",
    "kg": 3.99,
-   "ing": "schwein"
+   "ing": "schwein",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Lidl",
@@ -91,21 +111,27 @@
    "preis": 4.99,
    "menge": "1,2 kg",
    "kg": 4.16,
-   "ing": "wuerstchen"
+   "ing": "wuerstchen",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Netto",
    "name": "Doppelschrippen, 4 Stück",
    "preis": 1.0,
    "menge": "4 Stk",
-   "ing": "broetchen"
+   "ing": "broetchen",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Netto",
    "name": "Weltmeister-, Sonnenblumen- oder Kürbiskernbrötchen",
    "preis": 1.11,
    "menge": "4 Stk",
-   "ing": "broetchen"
+   "ing": "broetchen",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Netto",
@@ -113,7 +139,9 @@
    "preis": 1.79,
    "menge": "500 g",
    "kg": 3.58,
-   "ing": "brot"
+   "ing": "brot",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Netto",
@@ -122,7 +150,9 @@
    "menge": "0,75 l",
    "ing": "wein",
    "alt": 4.99,
-   "rabatt": 30
+   "rabatt": 30,
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -130,7 +160,9 @@
    "preis": 1.11,
    "menge": "100 g",
    "kg": 11.1,
-   "ing": "hack"
+   "ing": "hack",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -138,7 +170,9 @@
    "preis": 2.19,
    "menge": "100 g",
    "kg": 21.9,
-   "ing": "rind"
+   "ing": "rind",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -146,7 +180,9 @@
    "preis": 1.39,
    "menge": "100 g",
    "kg": 13.9,
-   "ing": "rind"
+   "ing": "rind",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -154,7 +190,9 @@
    "preis": 0.79,
    "menge": "100 g",
    "kg": 7.9,
-   "ing": "schwein"
+   "ing": "schwein",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -162,7 +200,9 @@
    "preis": 1.59,
    "menge": "100 g",
    "kg": 15.9,
-   "ing": "pute"
+   "ing": "pute",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -170,7 +210,9 @@
    "preis": 1.79,
    "menge": "100 g",
    "kg": 17.9,
-   "ing": "fleisch_sonst"
+   "ing": "fleisch_sonst",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -178,7 +220,9 @@
    "preis": 1.89,
    "menge": "550 g",
    "kg": 3.44,
-   "ing": "apfel"
+   "ing": "apfel",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -186,7 +230,9 @@
    "preis": 3.99,
    "menge": "2,5 kg",
    "kg": 1.6,
-   "ing": "orange"
+   "ing": "orange",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -194,7 +240,9 @@
    "preis": 1.99,
    "menge": "1 kg",
    "kg": 1.99,
-   "ing": "exoten"
+   "ing": "exoten",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
@@ -202,21 +250,27 @@
    "preis": 1.69,
    "menge": "1 kg",
    "kg": 1.69,
-   "ing": "birne"
+   "ing": "birne",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
    "name": "Grüne Kiwi",
    "preis": 0.33,
    "menge": "1 Stk",
-   "ing": "kiwi"
+   "ing": "kiwi",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "REWE",
    "name": "Passionsfrucht",
    "preis": 0.59,
    "menge": "1 Stk",
-   "ing": "exoten"
+   "ing": "exoten",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -224,7 +278,9 @@
    "preis": 1.29,
    "menge": "1 kg",
    "kg": 1.29,
-   "ing": "banane"
+   "ing": "banane",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -233,7 +289,9 @@
    "menge": "2 kg",
    "kg": 1.67,
    "ing": "orange",
-   "info": "mit EDEKA-App 2,99 €"
+   "info": "mit EDEKA-App 2,99 €",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -241,7 +299,9 @@
    "preis": 2.99,
    "menge": "Schale",
    "ing": "beeren",
-   "info": "mit EDEKA-App 1,99 €"
+   "info": "mit EDEKA-App 1,99 €",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -249,28 +309,36 @@
    "preis": 1.99,
    "menge": "500 g",
    "kg": 3.98,
-   "ing": "trauben"
+   "ing": "trauben",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
    "name": "Jingold Kiwi",
    "preis": 0.49,
    "menge": "1 Stk",
-   "ing": "kiwi"
+   "ing": "kiwi",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
    "name": "Avocado Hass",
    "preis": 1.99,
    "menge": "1 Stk",
-   "ing": "avocado"
+   "ing": "avocado",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
    "name": "Mango",
    "preis": 1.99,
    "menge": "1 Stk",
-   "ing": "exoten"
+   "ing": "exoten",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -278,7 +346,9 @@
    "preis": 1.99,
    "menge": "750 g",
    "kg": 2.65,
-   "ing": "brot"
+   "ing": "brot",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -287,7 +357,9 @@
    "menge": "500 g",
    "kg": 11.9,
    "ing": "erdnussbutter",
-   "info": "mit EDEKA-App 4,45 €"
+   "info": "mit EDEKA-App 4,45 €",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
   },
   {
    "markt": "Edeka",
@@ -295,7 +367,210 @@
    "preis": 2.49,
    "menge": "0,75 l",
    "ing": "wein",
-   "info": "mit EDEKA-App 2,19 €"
+   "info": "mit EDEKA-App 2,19 €",
+   "von": "2026-12-14",
+   "bis": "2026-12-19"
+  },
+  {
+   "markt": "Netto",
+   "name": "Bio Möhren, Deutschland",
+   "preis": 1.49,
+   "menge": "1 kg",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 1.49
+  },
+  {
+   "markt": "Netto",
+   "name": "Rote Paprika, Spanien",
+   "preis": 2.22,
+   "menge": "500 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 4.44
+  },
+  {
+   "markt": "Netto",
+   "name": "Minigurken",
+   "preis": 2.22,
+   "menge": "750 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 2.96
+  },
+  {
+   "markt": "Netto",
+   "name": "Mini-Romana-Salat",
+   "preis": 0.99,
+   "menge": "2 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Blumenkohl",
+   "preis": 2.29,
+   "menge": "1 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Brokkoli",
+   "preis": 1.29,
+   "menge": "500 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 2.58
+  },
+  {
+   "markt": "Netto",
+   "name": "Laugenstange",
+   "preis": 0.35,
+   "menge": "1 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Weizenmischbrot",
+   "preis": 1.49,
+   "menge": "1 kg",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 1.49
+  },
+  {
+   "markt": "Netto",
+   "name": "Buttercroissant",
+   "preis": 0.39,
+   "menge": "1 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Kaiser-, Mohn- oder Sesambrötchen",
+   "preis": 1.0,
+   "menge": "7 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Zimtknoten",
+   "preis": 0.99,
+   "menge": "1 Stk",
+   "von": "2026-12-21",
+   "bis": "2026-12-24"
+  },
+  {
+   "markt": "Netto",
+   "name": "Jacobs Gold löslicher Kaffee",
+   "preis": 6.99,
+   "menge": "200 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 34.95
+  },
+  {
+   "markt": "Netto",
+   "name": "Lavazza Qualità Rossa Bohnen",
+   "preis": 14.99,
+   "menge": "1 kg",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 14.99
+  },
+  {
+   "markt": "Netto",
+   "name": "Lavazza Qualità Rossa gemahlen",
+   "preis": 4.99,
+   "menge": "250 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 19.96
+  },
+  {
+   "markt": "Netto",
+   "name": "Lätta Joghurt",
+   "preis": 0.99,
+   "menge": "450 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 2.2
+  },
+  {
+   "markt": "Netto",
+   "name": "Müller Joghurt mit der Ecke",
+   "preis": 0.39,
+   "menge": "150 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 2.6
+  },
+  {
+   "markt": "Netto",
+   "name": "Gustavo Gusto Pizza Margherita",
+   "preis": 2.99,
+   "menge": "410 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 7.29
+  },
+  {
+   "markt": "Netto",
+   "name": "Mon Chéri",
+   "preis": 1.99,
+   "menge": "189 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 10.53
+  },
+  {
+   "markt": "Netto",
+   "name": "Lindt Pralinen Winter",
+   "preis": 4.99,
+   "menge": "120 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 41.58
+  },
+  {
+   "markt": "Netto",
+   "name": "Schweinefilet, ca. 550 g",
+   "preis": 6.99,
+   "menge": "1 kg",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 6.99
+  },
+  {
+   "markt": "Netto",
+   "name": "Sachsenmilch Butter",
+   "preis": 0.88,
+   "menge": "250 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 3.52
+  },
+  {
+   "markt": "Netto",
+   "name": "Mövenpick Eis",
+   "preis": 1.49,
+   "menge": "850 ml",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 1.75
+  },
+  {
+   "markt": "Netto",
+   "name": "Lindt Maître Chocolatier Tafel",
+   "preis": 1.0,
+   "menge": "100 g",
+   "von": "2026-12-21",
+   "bis": "2026-12-24",
+   "kg": 10.0
   }
  ]
 }

@@ -3,7 +3,7 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=9;
+const BK_FORMAT_VERSION=10;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
@@ -13,7 +13,8 @@ const BK_AENDERUNGEN=[
  [6,'Personen können „no“ haben (isst nicht). Neue Einstellung „noOff“. Tagebuch-Einträge der Art „free“ (frei eingetragen) sind jetzt beschrieben.'],
  [7,'Dazu: „recipes“ (eigene Rezepte).'],
  [8,'Einkaufsliste: „q“ (Mengen). Eigene Rezepte dürfen Zutaten mit id = null enthalten (der App unbekannt, nur Name und Menge).'],
- [9,'Dazu: „ratings“ (Sterne, zuletzt gekocht). Einkaufsliste: „fix“, „m“ und „pid“. Vorrat: „ls“. Neue Einstellung „toStock“.']
+ [9,'Dazu: „ratings“ (Sterne, zuletzt gekocht). Einkaufsliste: „fix“, „m“ und „pid“. Vorrat: „ls“. Neue Einstellung „toStock“.'],
+ [10,'Dazu: „spend“ (Ausgaben je Kassenbon). Weggeworfen: „part“ (angebrochener Anteil).']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
@@ -50,7 +51,8 @@ const BK_AUFBAU={
   ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],
  activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
  plan:['Wochenplan aus Angeboten.','Einkauf › Angebote & Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
- waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)'}],
+ waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)',part:'Anteil der Packung, der noch da war (0–1)'}],
+ spend:['Ausgaben: ein Eintrag je eingelesenem Kassenbon.','Einkauf › Ausgaben',{id:'Kennung',d:'Einkaufsdatum laut Bon',store:'Laden',total:'Summe in Euro',cats:'Euro je Bereich (obst, fleisch, milch, brot, vorrat, suess, getraenke, nonfood, rest)',n:'Anzahl Artikelzeilen',est:'true = aus älteren Preisen nachgebildet'}],
  prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
  settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',toStock:'true = Abgehaktes auf der Einkaufsliste kommt direkt in den Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
 };
