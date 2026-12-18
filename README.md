@@ -77,3 +77,4 @@ Energiebedarf und Referenzwerte für Vitamine und Mineralstoffe: Deutsche Gesell
 
 
 Zusätzliche Suchbegriffe in `www/data_ext.js` und einige in `www/data.js` stammen aus der Open-Food-Facts-Taxonomie (Open Database License, ODbL, © Open Food Facts contributors, openfoodfacts.org). Barcode- und Produktsuche nutzen die Open-Food-Facts-API.
+Die mitgelieferte Barcode-Produktliste in `www/eans/` (rund 320.000 in Deutschland verkaufte Produkte mit Name, Marke, Packungsgröße und Nährwerten) ist ein Auszug aus der Open-Food-Facts-Datenbank (Open Database License, ODbL, © Open Food Facts contributors, openfoodfacts.org), gefiltert aus dem öffentlichen CSV-Export.

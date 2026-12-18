@@ -758,3 +758,16 @@ body.noSub #v-rez .shead{justify-content:space-between}
 /* Zahl am Rad: Farbe nach Dringlichkeit; auf dem roten aktiven Knopf weiß mit farbiger Zahl */
 .di .badge.ora{background:#ffb02e;color:#3a2500}
 .di.on .badge{background:#fff;color:#c92f1c}.di.on .badge.ora{background:#ffb02e;color:#3a2500}
+
+#eOD .sec.rec{border-color:var(--green);font-weight:700}
+#eOD .sec[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration:underline;font:inherit;cursor:pointer}
+
+.stm{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.scanres{border-radius:14px;padding:14px 16px;margin:4px 0 12px;background:var(--soft);border:2px solid var(--line)}
+.scanres b{display:block;font-size:1.05rem}.scanres small{color:var(--mute)}.scanres p{margin:8px 0 0;font-weight:600}
+.scanres.ok{border-color:var(--green);background:var(--greenbg)}.scanres.ok p{color:var(--green)}
+.scanres.warn{border-color:var(--orange);background:var(--orangebg)}.scanres.warn p{color:var(--orange)}
+.scanres.bad{border-color:var(--red);background:var(--redbg)}.scanres.bad p{color:var(--red)}
+.row.col{flex-direction:column;align-items:stretch}.row.col button{width:100%}
+.shint{text-align:center;margin-top:10px}

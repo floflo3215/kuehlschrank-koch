@@ -256,13 +256,50 @@ const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
 // Wörter, die nur etwas verneinen („ohne Zucker“, „ohne Kohlensäure“), dürfen nicht als Zutat zählen
 const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
 // Das Grundwort entscheidet, nicht die Geschmacksrichtung: „Schoko Müsli“ ist Müsli, „Paprika Chips“ sind Chips, „Vegane Salami“ ist keine Wurst
-const HEAD=[[/muesli(?!riegel|keks|schnitte)|cerealie?n?\b|cereals?\b|cornflakes/,'muesli'],[/marmelade|konfituere|fruchtaufstrich/,'marmelade'],[/(?<!schoko)(?<!schoko )chips\b|\bpringles/,'chips',/kartoffel(?!chips)/],
-  [/marzipan/,'marzipan',/stollen|kuchen|schokolade|ritter|croissant|keks/],[/zaziki|tzatziki/,'dips'],[/zottarella/,'mozzarella'],[/eis am stiel|stieleis/,'eis']];
+const HEAD=[
+  [/chili ?(flocken|flakes)|chiliflocken/,'gewuerz'],
+  [/pizza(?!kaese|teig|sauce|sosse|gewuerz|mehl|schneider)/,'pizza'],
+  [/(nudel|pasta|kartoffel|fleisch|eier|thunfisch|kraut|gefluegel|wurst|herings?|rindfleisch|waldorf|schicht|reis|bulgur|couscous)salat|insalata|pasta salat/,'feinkostsalat'],
+  [/instant|noodle ?cup|cup ?noodle|nudelsnack|\bramen\b|yum ?yum|magic asia|minuten ?terrine|noodles?\b|bowl(?!e)/,'fertiggericht'],
+  [/\b(eis|speiseeis|eiscreme|milcheis|softeis|ice cream|gelato|helado|glace)\b|(vanille|schoko|erdbeer|stracciatella|joghurt|frucht|nuss|zitronen|mango|kokos|karamell|cookie)eis\b|eis am stiel|stieleis|eissandwich|eishoernchen|waffelhoernchen|eiskonfekt/,'eis',/eistee|eiskaffee|eiswuerfel|eisbein|eisberg/],
+  [/knaecke|crispbread|zwieback|reiswaffel|maiswaffel|dinkelwaffel/,'knaecke'],
+  [/keks|cookie|spekulatius|lebkuchen|printen|spritzgebaeck|kipferl|biscuit|biskuit|kraecker|cracker|waffel|leibniz|oreo|prinzenrolle|wafer|petit beurre|hafergebaeck|gebaeck|katzenzungen|florentiner|makronen|amarettini|shortbread/,'kekse',/\beis\b|(?<!leb)kuchen\b|pudding|joghurt|muesli/],
+  [/muesli(?!riegel|keks|schnitte)|cerealie?n?\b|cereals?\b|cornflakes|granola|\bpops\b|zimtos|zimties|\bloops\b|smacks|frosties|cini ?minis|choco ?(shells|pillows|kissen)|knusperkissen/,'muesli',/riegel|erdnuss/],[/crunchy|krunchy|\bknusper\b|flakes\b/,'muesli',/riegel|erdnuss|schokolade\b|keks|waffel|chili|kokos|kaese|parmesan|fisch|zwiebel/],
+  [/haferflocken|hafer ?flocken|porridge|dinkelflocken|(vollkorn|korn|hafer)fleks|korn ?flocken|haferkissen/,'haferflocken'],
+  [/marmelade|konfituere|konfiture|fruchtaufstrich|gelee(?!zucker)/,'marmelade'],
+  [/nuss ?nougat ?creme|nougatcreme|schoko ?(nuss ?)?creme|haselnusscreme|nutella|nusspli|nudossi|zartbitter ?creme|milch ?schoko ?creme/,'nussnougat',/kuchen|keks|joghurt|pudding|\beis\b/],
+  [/(apfel|frucht|bananen|birnen|aprikosen|mango|obst|pfirsich)\w* ?(mark|mus)\b|quetschi|fruchtpueree/,'obstkonserve'],
+  [/(hafer|soja|mandel|reis|dinkel|kokos|cashew|erbsen|haselnuss)\w*(drink|getraenk)|oatly|alpro|\boat ?(drink|milk)|milchersatz/,'pflanzendrink',/kokosmilch|riegel|schoko/],
+  [/pudding(?!pulver)|mousse|griessbrei|milchreis|\bdessert\b/,'pudding',/pulver|mehl/],
+  [/schokolade|chocolate|chocolat\b|kuvertuere|zartbitter|edelbitter|pralinen?\b|\bnougat\b|\bnugat\b|schoko ?(riegel|bons|eier|weihnachtsmann|osterhase|tafel)|chocolade|milch ?riegel/,'schokolade',/pudding|mousse|drink|getraenk|schoko ?milch|kakaogetraenk|kuchen|torte|croissant|\beis\b|keks|muesli|joghurt|kakao ?pulver|backkakao|aufstrich|creme\b/],
+  [/(?<!schoko)(?<!schoko )chips\b|\bpringles/,'chips',/kartoffel(?!chips)/],
+  [/marzipan/,'marzipan',/stollen|kuchen|schokolade|ritter|croissant|keks/],[/zaziki|tzatziki/,'dips'],[/zottarella/,'mozzarella'],
+  [/\btee\b|teebeutel|kraeutertee|fruechtetee|fruchttee|\w+tee\b|\btea\b|infusion|rooibos|\bchai\b/,'tee',/eistee|ice ?tea|icetea|tee ?wurst|kombucha/],
+  [/(?<!ru)cola\b|colamix|cola mix|\bspezi\b|\bfanta|\bsprite|mezzo ?mix|\bzero\b|limonade|\blimo\b|energy ?drink|brause|eistee|ice ?tea/,'limo',/rucola|weizen|joghurt|quark|skyr|kaugummi|schoko|\beis\b|pudding|riegel|keks|sauce|ketchup|mayo|zucker|hafer/],
+  [/\bjuice\b|\bsaft\b|direktsaft|\w+saft\b|nektar\b|smoothie/,'saft',/in \w*saft|eigenem saft|zitronensaft|limettensaft|sauerkraut|gummi|bonbon|\beis\b|braten|kraeuter|sosse|sauce|tomatensaft|bratensaft/],
+  [/flips\b|jumpys|snacketti|nachos|tortilla ?chips|popcorn|sour cream|salzstangen|salzbrezel|kartoffelsticks|erdnussflips|knabber/,'chips'],
+  [/lachs(?!schinken)|salmon|zalm|thunfisch|\btuna\b|makrele|maquereau|hering|harengs?|sardine|forelle|seelachs|kabeljau|zander|scholle|fischstaebchen|garnele|shrimp|yellowfin|pangasius|rotbarsch|fischfilet|matjes|rollmops|sprotten|anchovis|sardellen/,'fisch',/pizza|vegan|veggie|pflanzlich|sushi|salat|futter|katze/],
+  [/(?<!flu)essig\b|vinaigre|balsamico|aceto|balsamic/,'essig',/gurke|hering|chips|dressing|zwiebel/],
+  [/risotto|\briso\b|carnaroli|arborio|basmati|jasmin ?reis|langkornreis|vollkornreis|wildreis|\breis\b/,'reis',/waffel|milchreis|reisdrink|nudel|reismehl|crispies|pudding|salat/],
+  [/spaghetti|spaghettini|penne|rigatoni|fusilli|farfalle|tagliatelle|linguine|makkaroni|maccheroni|spirelli|spiralen|nudeln|\bpasta\b|kritharaki|\borzo\b|tortelloni|tortellini|ravioli|spaetzle|bandnudeln|lasagneplatten|eiernudeln|conchiglie|orecchiette|pappardelle|cannelloni|dralli/,'nudeln',/sauce|sosse|salat|fertig|auflauf|kaese ?spaetzle|pesto|gewuerz/],
+  [/toast(?!er|ie)|american sandwich|sandwich ?(scheiben|weizen|vollkorn|toast)/,'toast',/\beis\b|kaese/],
+  [/broetchen|semmel|\bbuns?\b|schrippe|weckle|aufback|laugenstange|bagel/,'broetchen'],
+  [/brot\b|\bbrot/,'brot',/knaecke|toast|fladen|frucht ?brot|brotaufstrich|brotchips|brotgewuerz|paniermehl|brotzeit/],
+  [/salami/,'salami',/pizza|baguette|brot|vegan|veggie|pflanzlich|vegetar|nudel|tortellini|ravioli|snack|stick/],
+  [/\b(whole|fresh|semi skimmed|skimmed|organic) milk\b/,'milch',/chocolate|choco/]];
+// Drogerie & Haushalt geht vor: „Jolea Augenpads Vitamin C“ ist kein Saft
+const NFW=/jolea|tuchmaske|augenpad|gesichtsmaske|handcreme|bodylotion|duschgel|shampoo|haarspuelung|zahnpasta|zahncreme|zahnbuerste|\bdeo|rasier|wattepad|tampon|slipeinlage|windel|toilettenpapier|klopapier|kuechenrolle|taschentuech|spuelmittel|waschmittel|weichspueler|tragetasche|tragetuete|muellbeutel|alufolie|frischhaltefolie|backpapier|teelicht|kerze|batterie|feuchttuech/;
+// Geflügel als Aufschnitt (Herta, Gutfried, kleine Packung in Scheiben) statt rohes Fleisch
+const POUL=/haehnchen|huhn|haehn|pute|puten|truthahn|gefluegel/,RAWCUT=/brust(?!aufschnitt)|schenkel|keule|fluegel|filet|schnitzel|geschnetzel|nugget|wings|ganz|minuten|innen|steak|spiess|gyros|doener|salat|suppe|pfanne|hack|bowl|curry/;
+function coldCut(nk,name){if(!POUL.test(nk)||/wiener|wuerstchen|frankfurter|bockwurst|bratwurst|nugget|knacker/.test(nk))return false;if(/aufschnitt|scheiben|hauchfein|herta|gutfried/.test(nk))return true;
+  const z=sizeOf(name);return !!z&&z.unit==='g'&&z.amt<=200&&!RAWCUT.test(nk)}
 const VEG=/\b(vegan\w*|vegetarisch\w*|veggie|plant based|pflanzlich\w*)\b/,VEGW=/burger|patt(y|ies)|schnitzel|gyros|cevapcici|frikadelle|filet|nugget|wurst|salami|hack|schinken|leverkaese|streifen|geschnetzel/;
 function matchInfo(name){
   const L=learnedOf(name);if(L)return{id:L.ing||null,score:L.ing?1:0,learned:true,loc:L.loc};
   const cut=String(name).replace(NEG,' ').trim();if(cut)name=cut;
-  const nk=nameKey(name),hd=HEAD.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(hd)return{id:hd[1],score:1};
+  const nk=nameKey(name);if(NFW.test(nk))return{id:'nonfood',score:1};
+  const hd=HEAD.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(hd)return{id:hd[1],score:1};
+  if(coldCut(nk,name))return{id:'aufschnitt',score:1};
   const m=matchRaw(name);if(VEG.test(nk)&&!/tafel|schoko|spaghetti|pizza|lasagne|suppe|eintopf|salat/.test(nk)&&(VEGW.test(nk)||m.id&&['fleisch','fisch'].includes(catOf(m.id))))return{id:'fleischersatz',score:1};
   return m}
 function matchRaw(name){
@@ -1324,16 +1361,19 @@ $('#addBtn').onclick=()=>editDlg(null);
 // Bearbeiten / Eintragen: Ort, Rest-Menge, Datum, „Immer im Haus“
 function editDlg(it,pre){
   const isNew=!it;const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:curLoc==='alle'?'kuehl':curLoc,locTouched:!pre&&curLoc!=='alle',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
-  let prevUnit=o.unit;
+  let prevUnit=o.unit;const pack={amt:o.amt,unit:o.unit};let preOpen=false;
   const isStaple=()=>o.ing&&staples.some(s=>s.ing===o.ing);
   const OINF=typeof openInfo==='function'?openInfo(o):null;
-  openD(`<h2>${isNew?'Eintragen':esc(o.name)}</h2>
+  const SH=o.shopS||null,VD=o.verdict||null;delete o.shopS;delete o.verdict;let more=false;
+  openD(`<h2>${SH?'Gescannt für „'+esc(SH.name)+'“':isNew?'Eintragen':esc(o.name)}</h2>
+  ${VD?`<div class="scanres ${VD.cls}"><p>${VD.cls==='ok'?icon('check','sm')+' ':''}${esc(VD.txt)}</p>${VD.n?`<small>Für „${esc(SH.name)}“ schon ${VD.n}× gescannt</small>`:''}</div>`:''}
   ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
   <label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">
   <label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select>
   <div class="lbl">Ort</div><div class="segs" id="eLoc">${LOCS.map(l=>`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${o.loc===l.id}">${icon(l.id)}<span>${l.lab}</span></button>`).join('')}</div>
   <div class="lbl">${isNew?'Menge':'Noch übrig'}</div>
   <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}" aria-label="Menge"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
+  ${isNew&&o.ean?'<div id="eOpenBox" class="hide"></div>':''}
   ${isNew?'':`<div class="quick" id="eQ"><button class="sec" data-q="0">Alles verbraucht</button><button class="sec" data-q=".5">Hälfte davon</button><button class="sec" data-q="step" id="eStep"></button><button class="sec" data-q="plus" id="ePlus"></button><button class="sec" data-q="full">Wieder voll</button></div>
   <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>`}
   ${!isNew&&OINF?(o.opened?`<p class="note opennote">Offen seit ${pd(o.opened).toLocaleDateString('de-DE')} · ${esc(OINF.hint)}</p>`
@@ -1342,10 +1382,12 @@ function editDlg(it,pre){
   <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}">+${d}</button>`).join('')}</div>
   <p class="note" id="eHint"></p>
   <label class="tog"><input type="checkbox" id="eStaple" ${isStaple()?'checked':''} ${o.ing?'':'disabled'}> <span>Immer im Haus haben</span></label>
-  <div class="row"><button class="pri" id="eSave">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Weggeworfen / leer</button>'}<button class="sec" data-close>Abbrechen</button></div>`);
+  <div class="row${SH?' hide':''}"><button class="pri" id="${SH?'eSaveX':'eSave'}">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Weggeworfen / leer</button>'}<button class="sec" data-close>Abbrechen</button></div>
+  ${SH?`<div class="row col"><button class="pri" id="eSave">${VD&&VD.cls!=='ok'&&VD.cls!=='mute'?'Trotzdem abhaken':'Abhaken'} & in den Vorrat</button><button class="sec" id="eMore">Abhaken & noch eins scannen</button><button class="sec" id="eTick">Nur abhaken, nicht in den Vorrat</button>${VD&&VD.cls!=='ok'?'<button class="sec" id="eAgain">Anderes Produkt scannen</button>':''}<button class="sec" data-close>Abbrechen</button></div>`:''}`);
   const setIng=(id,fromName)=>{o.ing=id||null;$('#eIng').value=o.ing||'';$('#eStaple').disabled=!o.ing;$('#eStaple').checked=!!isStaple();
     if(isNew&&o.ing){if(!o.locTouched)setLoc(isTK($('#eName').value)?'tk':defLoc(o.ing),true);if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc);
       if(!o.amtTouched){const sz=fromName?sizeOf($('#eName').value):null;if(sz){$('#eAmt').value=String(sz.amt).replace('.',',');$('#eUnit').value=sz.unit}
+        else if(o.ean){const z=scanSize({},o.ing);$('#eAmt').value=String(z.amt).replace('.',',');$('#eUnit').value=z.unit}
         else{$('#eUnit').value=defUnit(o.ing)}prevUnit=$('#eUnit').value;stepLbl()}}};
   const stepLbl=()=>{const b=$('#eStep');if(!b)return;const u=$('#eUnit').value,t=isCount(u)?'1':(u==='g'||u==='ml')?'100 '+u:'0,1 '+u;b.textContent='−'+t;$('#ePlus').textContent='+'+t};
   // Einheit wechseln: Menge umrechnen (z. B. 1500 g -> 1,5 kg; 1 Pck Toast -> 20 Scheiben)
@@ -1358,7 +1400,24 @@ function editDlg(it,pre){
   suggest($('#eName'),sugFood(Object.values(K)));
   $('#eIng').onchange=()=>setIng($('#eIng').value,false);
   $('#eLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){o.locTouched=true;setLoc(b.dataset.l)}};
-  $('#eAmt').oninput=()=>{o.amtTouched=true};
+  $('#eAmt').oninput=()=>{o.amtTouched=true;chkOpen()};
+  // Gescannt, aber weniger als die volle Packung: „Ist schon geöffnet“ mit Auswahl, wie lange es noch hält
+  const drawOpen=()=>{const b=$('#eOpenBox');if(!b)return;
+    const inf=typeof openInfo==='function'?openInfo({...o,ing:$('#eIng').value||o.ing}):null,rec=inf?inf.days:null;
+    const L=[1,2,3,5,7,14];if(rec&&!L.includes(rec)){L.push(rec);L.sort((x,y)=>x-y)}
+    b.innerHTML=preOpen?`<div class="lbl">Geöffnet – wie lange hält es noch?</div><div class="quick" id="eOD">${L.map(d=>`<button class="sec${d===rec?' rec':''}" data-od="${d}" aria-pressed="${o.odays===d}">${d} ${d===1?'Tag':'Tage'}</button>`).join('')}</div>
+      ${inf?`<p class="note">Empfehlung: ca. ${rec} ${rec===1?'Tag':'Tage'} · ${esc(inf.hint)}</p>`:''}<p class="note"><button class="link" data-od="x">Doch nicht geöffnet</button></p>`
+      :`<button class="sec openbtn" data-od="open">Ist schon geöffnet</button><p class="note">Weniger als die volle Packung (${fmtAmt(pack.amt,pack.unit)})</p>`};
+  const setOD=d=>{o.odays=d;$('#eDate').value=addDays(d);o.expTouched=true};
+  const chkOpen=()=>{const b=$('#eOpenBox');if(!b)return;const a=pNum($('#eAmt').value);
+    const less=a!=null&&a>0&&$('#eUnit').value===pack.unit&&a<pack.amt-1e-9;
+    if(!less&&preOpen){preOpen=false;delete o.opened;delete o.odays;$('#eDate').value=o.exp0||'';drawOpen()}
+    if(less&&!b.innerHTML)drawOpen();b.classList.toggle('hide',!less)};
+  if($('#eOpenBox')){o.exp0=$('#eDate').value;$('#eOpenBox').onclick=e=>{const t=e.target.closest('[data-od]');if(!t)return;const v=t.dataset.od;
+    if(v==='open'){preOpen=true;o.opened=today();if(o.loc!=='tk')setLoc('kuehl');const inf=typeof openInfo==='function'?openInfo({...o,ing:$('#eIng').value||o.ing}):null;setOD(inf?inf.days:3)}
+    else if(v==='x'){preOpen=false;delete o.opened;delete o.odays;$('#eDate').value=o.exp0||''}
+    else setOD(+v);drawOpen()};
+    $('#eUnit').addEventListener('change',chkOpen)}
   $('#eDate').oninput=()=>{o.expTouched=true};
   $('#eD').onclick=e=>{const d=e.target.dataset.d;if(d){$('#eDate').value=addDays(+d);o.expTouched=true}};
   if(!isNew)$('#eQ').onclick=e=>{const q=e.target.dataset.q;if(q==null)return;const cur=pNum($('#eAmt').value)||0;
@@ -1375,12 +1434,19 @@ function editDlg(it,pre){
     if(!isNew&&(amt==null||amt<=0)){items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(name+' ausgetragen',undo);return}
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
     delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;
-    rec.amt0=isNew?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
+    delete rec.odays;delete rec.exp0;
+    rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
     // Weniger übrig als vorher: Packung wurde angebrochen
     const autoOpen=!isNew&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
+    if(isNew&&o.ean){prodCache[o.ean]={...(prodCache[o.ean]||{}),name:rec.name,brand:o.brand||'',ing:rec.ing,mine:{amt:rec.amt0,unit:rec.unit}};saveP()}
+    if(isNew&&SH){rec.ls=today();if(SH.pid&&items.some(i=>i.id===SH.pid))(SH.pids=SH.pids||[]).push(rec.id);else SH.pid=rec.id;SH.done=true}
     if(isNew){items.push(rec);recordBuy([rec])}else items[items.findIndex(i=>i.id===o.id)]=rec;
     if(!isNew&&it.ing!==ing)learn(name,{ing,loc:rec.loc});
+    if(SH){save();closeD();renderAll();toast(`${name}: ${fmtAmt(rec.amt,rec.unit)} → ${LOCN[rec.loc]||'Vorrat'} · „${SH.name}“ abgehakt`,undo);if(more)scanFor(SH);return}
     save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo)};
+  if(SH){$('#eMore').onclick=()=>{more=true;$('#eSave').click()};
+    $('#eTick').onclick=()=>{const undo=snapshot();SH.done=true;save();closeD();renderAll();toast(`„${SH.name}“ abgehakt`,undo)};
+    if($('#eAgain'))$('#eAgain').onclick=()=>{closeD();scanFor(SH)}}
   if($('#eOpen'))$('#eOpen').onclick=()=>{const real=items.find(i=>i.id===o.id);if(!real)return;const undo=snapshot();
     const inf=markOpen(real);save();closeD();renderAll();if(inf)toast(openMsg(real,inf),undo)};
   if(!isNew)$('#eDel').onclick=()=>{if(typeof goneDlg==='function'){const real=items.find(i=>i.id===o.id);if(real){goneDlg(real);return}}const undo=snapshot();items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(o.name+' entfernt',undo)};
@@ -1392,36 +1458,64 @@ function editDlg(it,pre){
 let qr=null;
 async function stopScan(){$('#scan').classList.add('hide');if(qr){try{await qr.stop()}catch(e){}try{qr.clear()}catch(e){}qr=null}}
 $('#scanX').onclick=stopScan;
-$('#scanBtn').onclick=async()=>{
+async function startScan(onCode,msg){
   if(!window.Html5Qrcode){toast('Scanner konnte nicht geladen werden.');return}
-  $('#scan').classList.remove('hide');$('#scanMsg').textContent='Barcode in den Rahmen halten';
+  $('#scan').classList.remove('hide');$('#scanMsg').innerHTML=msg||'Barcode in den Rahmen halten';
   const F=Html5QrcodeSupportedFormats;
   qr=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
   let done=false;
   try{await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.min(300,w*.85)|0,height:Math.min(160,h*.4)|0})},
-      async code=>{if(done)return;done=true;if(navigator.vibrate)navigator.vibrate(60);await stopScan();lookup(code)},()=>{});
+      async code=>{if(done)return;done=true;if(navigator.vibrate)navigator.vibrate(60);await stopScan();onCode(code)},()=>{});
   }catch(err){$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
-};
-async function lookup(ean){
+}
+$('#scanBtn').onclick=()=>startScan(lookup);
+// Barcode: erst die mitgelieferte Produktliste (www/eans/NN.json, offline), dann Open Food Facts online
+// Produktliste in 100 Teilen nach den letzten zwei Ziffern – geladen wird nur der Teil, der gebraucht wird
+const eanDB={};
+async function eanLocal(ean){
+  const k=ean.slice(-2);if(!eanDB[k]){try{eanDB[k]=await (await fetch('eans/'+k+'.json')).json()}catch(e){eanDB[k]={}}}
+  const D=eanDB[k],r=D[ean]||D['0'+ean]||D[ean.replace(/^0+/,'')];if(!r)return null;
+  const [name,brand,pq,pu,ing,kcal,pr,ch,f]=r;
+  return{name,brand,qty:'',pq,pu,ing:ing&&K[ing]?ing:null,cats:'',nut:kcal!=null?{kcal,p:pr,ch,f}:null,src:'lokal'}}
+async function eanOnline(ean){
+  try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
+    const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json?fields=product_name,product_name_de,generic_name_de,brands,quantity,product_quantity,product_quantity_unit,nutriments,categories_tags',{signal:ctl.signal});
+    const j=await r.json();if(!(j&&j.status===1&&j.product))return null;const q=j.product,n=q.nutriments||{};
+    const p={name:(q.product_name_de||q.product_name||q.generic_name_de||'').trim(),brand:(q.brands||'').split(',')[0].trim(),qty:q.quantity||'',pq:num(q.product_quantity),pu:q.product_quantity_unit||'',
+       cats:(q.categories_tags||[]).join(' '),nut:{kcal:num(n['energy-kcal_100g']),p:num(n.proteins_100g),ch:num(n.carbohydrates_100g),f:num(n.fat_100g)}};
+    if(Object.values(p.nut).every(v=>v===null))p.nut=null;return p.name?p:null}catch(e){return null}}
+// Menge aus dem Produkt immer in g bzw. ml (kg/l/cl umgerechnet); ohne Angabe die übliche Packungsgröße
+const LIQ=new Set(['milch','pflanzendrink','sahne','oel','essig','sojasauce','saft','wasser','limo','bier','wein','spirituosen']);
+function scanSize(p,ing){
+  if(p.mine)return p.mine;
+  const gm=(a,u)=>{u=String(u||'').toLowerCase();if(!(a>0))return null;
+    if(u==='kg')return{amt:a*1000,unit:'g'};if(u==='l')return{amt:a*1000,unit:'ml'};if(u==='cl')return{amt:a*10,unit:'ml'};
+    if(u==='g'||u==='ml')return{amt:a,unit:u};return null};
+  const t=String(p.qty||'').toLowerCase().replace(/(\d),(\d)/g,'$1.$2');let m=t.match(/(\d+(?:\.\d+)?)\s*cl(?![a-z])/);
+  let sz=gm(num(p.pq),p.pu)||(m&&gm(+m[1],'cl'));
+  if(!sz){const z=sizeOf(p.qty||'')||sizeOf(p.name||'');if(z)sz=z.unit==='g'||z.unit==='ml'||z.unit==='kg'||z.unit==='l'?gm(z.amt,z.unit):z}
+  if(sz)return{amt:Math.round(sz.amt*10)/10,unit:sz.unit};
+  const liq=LIQ.has(ing)||catOf(ing)==='getraenke'||/beverages|getranke|drinks|milks/.test(p.cats||'');
+  const pw=ing&&K[ing]&&K[ing].pw;return{amt:pw||(liq?1000:100),unit:liq?'ml':'g'}}
+function scanIng(p){
+  if(p.ing&&K[p.ing])return p.ing;if(!p.name)return null;
+  const c=typeof CATMAP!=='undefined'&&(p.cats||'').split(' ').reverse().map(x=>CATMAP[x]).find(x=>x&&K[x]);if(c)return c;
+  const a=matchInfo(p.name);if(a.score>=.75)return a.id;
+  return matchInfo(p.name+' '+(p.cats||'').replace(/[a-z]{2}:/g,' ').replace(/-/g,' ')).id||null}
+async function getProd(ean){
   let p=prodCache[ean];
-  if(!p){
+  if(!p||!p.name){
     openD(`<h2>Suche Produkt …</h2><p class="note">Barcode ${esc(ean)}</p>`);
-    try{
-      const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
-      const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json?fields=product_name,product_name_de,generic_name_de,brands,quantity,nutriments,categories_tags',{signal:ctl.signal});
-      const j=await r.json();
-      if(j&&j.status===1&&j.product){const q=j.product,n=q.nutriments||{};
-        p={name:(q.product_name_de||q.product_name||q.generic_name_de||'').trim(),brand:(q.brands||'').split(',')[0].trim(),qty:q.quantity||'',
-           cats:(q.categories_tags||[]).join(' '),nut:{kcal:num(n['energy-kcal_100g']),p:num(n.proteins_100g),ch:num(n.carbohydrates_100g),f:num(n.fat_100g)}};
-        if(Object.values(p.nut).every(v=>v===null))p.nut=null;prodCache[ean]=p;saveP();}
-    }catch(e){}
+    p=await eanLocal(ean)||await eanOnline(ean);
+    if(p){prodCache[ean]=p;saveP()}
   }
-  p=p||{name:''};
-  const ing=p.name?(matchInfo(p.name).score>=.75?matchInfo(p.name).id:matchInfo(p.name+' '+(p.cats||'').replace(/[a-z]{2}:/g,' ').replace(/-/g,' ')).id):null;
-  const sz=sizeOf(p.qty||'')||sizeOf(p.name);
+  return p||{name:''}}
+async function lookup(ean){
+  const p=await getProd(ean);
+  const ing=scanIng(p),sz=scanSize(p,ing);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz?sz.amt:1,unit:sz?sz.unit:defUnit(ing)});
-  if(!p.name)toast('Produkt nicht gefunden – bitte Namen eintragen');
+  editDlg(null,{name:p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name});
+  if(!p.name){toast('Barcode noch unbekannt – Namen eintragen, beim nächsten Scan kennt die App das Produkt');setTimeout(()=>{const n=$('#eName');if(n)n.focus()},50)}
 }
 
 // ================= Einkaufsliste =================
@@ -1495,8 +1589,8 @@ function shopAmt(s,ing){const V=s.fix?[s.fix]:Object.values(s.q||{});if(!V.lengt
   const same=V.every(v=>v.unit===V[0].unit),sum=V.reduce((a,v)=>a+v.amt,0);if(same&&UNITS.includes(V[0].unit))return{amt:sum,unit:V[0].unit};
   return{amt:Math.round(V.reduce((a,v)=>a+rG(v.amt,v.unit,ing),0)),unit:'g'}}
 function tick(s){
-  if(s.done){const i=s.pid&&items.find(x=>x.id===s.pid),undo=snapshot();s.done=false;delete s.pid;
-    if(i){items=items.filter(x=>x!==i);save();renderAll();toast(`„${i.name}“ wieder aus dem Vorrat genommen`,undo)}else{save();renderShop()}return}
+  if(s.done){const ids=new Set([s.pid,...(s.pids||[])].filter(Boolean)),L=items.filter(x=>ids.has(x.id)),undo=snapshot();s.done=false;delete s.pid;delete s.pids;
+    if(L.length){items=items.filter(x=>!ids.has(x.id));save();renderAll();toast(L.length>1?`${L.length} Einträge wieder aus dem Vorrat genommen`:`„${L[0].name}“ wieder aus dem Vorrat genommen`,undo)}else{save();renderShop()}return}
   const ing=s.ing||match(s.name);
   if(!toStock||isNF(ing)){s.done=true;save();renderShop();return}
   const undo=snapshot(),q=shopAmt(s,ing),loc=isTK(s.name)?'tk':defLoc(ing),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc),added:today(),ls:today()};
@@ -1520,12 +1614,35 @@ function renderShop(){
   $('#sList').innerHTML=shop.length?(open.length?`<div class="stg">${open.map(tile).join('')}</div>`:`<div class="sdone">${icon('check')} Alles erledigt</div>`)
     +(done.length?`<div class="sdh"><span>Erledigt</span><button class="x" id="sClear" aria-label="Erledigte löschen">${icon('trash')}</button></div><div class="stg">${done.map(tile).join('')}</div>`:'')
     :`<div class="sempty">${fi('shopping-cart')}<span>Noch leer</span></div>`;
+  if(open.length)$('#sList').insertAdjacentHTML('beforeend','<p class="note shint">Antippen = abhaken · gedrückt halten = Barcode scannen</p>');
   $('#sCopy').classList.toggle('hide',!open.length);
 }
 $('#sAdd').onclick=()=>{const n=$('#sName').value.trim();if(!n)return;addShop([shopIn(n)]);$('#sName').value=''};
 suggest($('#sName'),sugFood(Object.values(K)));
 $('#sName').onkeydown=e=>{if(e.key==='Enter')$('#sAdd').click()};
+// Kachel gedrückt halten → Barcode scannen und prüfen, ob das Produkt zur Liste passt
+let lpT=null,lpDone=false,lpXY=null;
+$('#sList').addEventListener('pointerdown',e=>{const b=e.target.closest('.stm');if(!b||e.target.closest('[data-sq],[data-sr]'))return;const s=shop.find(x=>x.id===b.dataset.s);if(!s||s.done)return;
+  lpXY=[e.clientX,e.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpT=null;lpDone=true;if(navigator.vibrate)navigator.vibrate(40);scanFor(s)},550)});
+const lpStop=()=>{clearTimeout(lpT);lpT=null};
+$('#sList').addEventListener('pointerup',lpStop);$('#sList').addEventListener('pointercancel',lpStop);$('#sList').addEventListener('pointerleave',lpStop);
+$('#sList').addEventListener('pointermove',e=>{if(lpT&&lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>12)lpStop()});
+$('#sList').addEventListener('contextmenu',e=>{if(e.target.closest('.stm'))e.preventDefault()});
+function scanFor(s){startScan(code=>scanShop(s,code),`Scanne für <b>${esc(s.name)}</b>`)}
+function scanVerdict(s,p,ing){const want=s.ing||match(s.name);
+  if(!p.name)return{cls:'mute',txt:'Produkt unbekannt – es wird trotzdem für die Liste gezählt.'};
+  if(want&&ing===want)return{cls:'ok',txt:`Passt zu „${s.name}“`};
+  if(!want||!ing){const a=new Set(nameKey(s.name).split(' ').filter(w=>w.length>=4)),hit=nameKey(p.name).split(' ').some(w=>[...a].some(x=>w.includes(x)||x.includes(w)&&w.length>=4));
+    return hit?{cls:'ok',txt:`Passt zu „${s.name}“`}:{cls:'warn',txt:`Nicht sicher, ob das zu „${s.name}“ passt.`}}
+  if(catOf(ing)===catOf(want))return{cls:'warn',txt:`Ähnlich, aber nicht dasselbe: das ist ${K[ing].name}, auf der Liste steht „${s.name}“.`};
+  return{cls:'bad',txt:`Das ist eher ${K[ing].name} – nicht „${s.name}“.`}}
+async function scanShop(s,ean){
+  const p=await getProd(ean),want=s.ing||match(s.name),ing=scanIng(p)||(!p.name?want:null),sz=scanSize(p,ing),v=scanVerdict(s,p,ing);
+  v.n=(s.pids||[]).length+(s.pid&&s.done?1:0);
+  const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
+  editDlg(null,{name:p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v})}
 $('#sList').onclick=e=>{
+  if(lpDone){lpDone=false;return}
   if(e.target.closest('#sClear')){const undo=snapshot();shop=shop.filter(s=>!s.done);save();renderShop();toast('Erledigte gelöscht',undo);return}
   const g=e.target.closest('[data-sq]'),w=e.target.closest('[data-sr]');
   if(g){shopDlg(shop.find(x=>x.id===g.dataset.sq));return}
@@ -2187,7 +2304,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(gsOpen()||ckOpen()
 $('#gsBtn').onclick=gSearch;
 
 // Schnellfilter nach Lebensmittel-Art – häufig genutzte stehen vorne
-const VCATN={obst:'Obst',gemuese:'Gemüse',milch:'Milch & Eier',kaese:'Käse',fleisch:'Fleisch & Wurst',fisch:'Fisch',backwaren:'Brot',feinkost:'Fertiges',trocken:'Nudeln & Reis',konserven:'Konserven',saucen:'Saucen & Öl',tk:'Tiefkühl'};
+const VCATN={obst:'Obst',gemuese:'Gemüse',milch:'Milch & Eier',kaese:'Käse',fleisch:'Fleisch & Wurst',fisch:'Fisch',backwaren:'Brot',feinkost:'Fertiges',trocken:'Nudeln & Reis',aufstrich:'Marmelade & Aufstrich',konserven:'Konserven',saucen:'Saucen & Öl',tk:'Tiefkühl'};
 const vCnt=load('kk-vfcnt',{});let vCatAll=false;
 function renderVCat(){const keys=Object.keys(VCATN),base=keys.slice();
   keys.sort((a,b)=>(vCnt[b]||0)-(vCnt[a]||0)||base.indexOf(a)-base.indexOf(b));
@@ -2248,5 +2365,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }
