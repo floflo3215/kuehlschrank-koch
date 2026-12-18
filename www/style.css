@@ -795,3 +795,6 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 
 .mlink{width:100%;display:flex;align-items:center;gap:8px;justify-content:flex-start;margin-top:8px}.mlink small{margin-left:auto;color:var(--mute)}
 .aback{margin-bottom:6px}
+
+.hstock .chip{border-color:var(--deep)}.hstock .chip.opn{background:var(--greenbg);border-color:var(--green)}
+.he:not(:has(.ht)){grid-template-columns:minmax(0,1fr) auto auto}

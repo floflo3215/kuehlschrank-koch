@@ -591,6 +591,21 @@ const NI=Object.fromEntries(NCOLS.map((c,i)=>[c,i]));
 const NZERO=()=>NCOLS.map(()=>0);
 const nAdd=(a,b,f=1)=>{for(let i=0;i<a.length;i++)a[i]+=(b[i]||0)*f;return a};
 const nOfIng=(ing,g)=>NUTR[ing]?nAdd(NZERO(),NUTR[ing],g/100):NZERO();
+// Getränke aus dem Vorrat: welche Getränke-Art ein Vorratseintrag ist (für Nährwerte und Glasgröße)
+function drinkOf(it){const n=nameKey(it.name);switch(it.ing){
+  case 'wasser':return'wasser';case 'milch':return /kakao|schoko/.test(n)?null:'milch';case 'pflanzendrink':return /soja/.test(n)?'sojadrink':'haferdrink';
+  case 'saft':return /schorle/.test(n)?'apfelschorle':/orange|o saft|blutorange/.test(n)?'orangensaft':'apfelsaft';
+  case 'limo':return /eistee|ice ?tea/.test(n)?'eistee':/zero|light/.test(n)?'cola_zero':/cola/.test(n)?'cola':'limo';
+  case 'bier':return /radler|alster/.test(n)?'radler':/alkoholfrei|\baf\b|0 0/.test(n)?'bier_af':/weizen|weiss/.test(n)?'weizen':'pils';
+  case 'wein':return /rot/.test(n)?'rotwein':'weisswein';default:return null}}
+const drinkStock=()=>items.filter(i=>i.amt>0&&drinkOf(i)&&(UMASS[i.unit]||isCount(i.unit))).sort((a,b)=>(!!b.opened-!!a.opened)||(left(a.exp)-left(b.exp)));
+// Ein Glas trinken: Tagebuch + Vorrat abziehen; angebrochen (außer Wasser) → geöffnet und in den Kühlschrank
+function drinkFrom(u,it,ml){const d=drinkOf(it),undo=snapshot(),old=clone(dlog);
+  const left_=Math.max(0,toG(it)-ml),gone=left_<1;
+  if(gone)items=items.filter(i=>i!==it);else{it.amt=roundU(fromG(left_,it.unit,it.ing),it.unit);
+    if(d!=='wasser'&&!it.opened){const inf=markOpen(it);if(!inf){it.opened=today();if(it.loc!=='tk')it.loc='kuehl'}}}
+  save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});
+  const wasOpen=it.opened===today()&&!gone&&d!=='wasser';toast(gone?`${cleanName(it.name)} ausgetrunken`:wasOpen?`${cleanName(it.name)} offen → Kühlschrank`:`${cleanName(it.name)} −${ml} ml`,()=>{undo();dlog=old;saveH();renderHeute()})}
 const nOfDrink=(d,ml)=>NUTR_DRINK[d]?nAdd(NZERO(),NUTR_DRINK[d],ml/100):NZERO();
 const rnd1=v=>Math.round(v*10)/10;
 const DRK=Object.fromEntries(DRINKS.map(d=>[d[0],d]));
@@ -651,6 +666,7 @@ function renderHeute(){
   <div class="hcard">
     <div class="hk"><div><b>${(ml/1000).toLocaleString('de-DE',{maximumFractionDigits:2})}</b><span> / 1,5 l</span></div><button class="sec mini" id="hDrinkMore">Mehr …</button></div>
     ${bar(ml,G.drink,ml>=G.drink?'green':'blue')}
+    ${(()=>{const S=drinkStock().slice(0,8);return S.length?`<div class="lbl">Aus dem Vorrat</div><div class="chips wrapc hdr hstock">${S.map(it=>{const d=drinkOf(it),ml=DRK[d][2];return`<button class="chip${it.opened?' opn':''}" data-ds="${it.id}">${esc(cleanName(it.name))}<span class="mute">${ml} ml · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</span></button>`}).join('')}</div><div class="lbl">Sonstiges</div>`:''})()}
     <div class="chips wrapc hdr">${drinkBtns}</div>
   </div>
   ${L.length?'<h3>Eingetragen</h3>':''}<div class="hlist">${L.length?L.map(e=>`<div class="he"><span class="hn">${esc(e.name)}<small>${esc([e.t,e.desc].filter(Boolean).join(' · '))}</small></span><span class="hkc">${Math.round(e.n[NI.kcal])} kcal</span><button class="sec mini" data-hx="${e.id}" aria-label="Eintrag löschen">×</button></div>`).join(''):''}</div>
@@ -681,6 +697,7 @@ function bindHeute(u,G){
   $('#hDateIn').onchange=e=>{if(e.target.value&&e.target.value<=today()){hDate=e.target.value;renderHeute()}};
   $$('#hBody [data-dr]').forEach(b=>b.onclick=()=>{const d=DRK[b.dataset.dr];addEntry(u.id,{kind:'drink',name:d[1],desc:d[2]+' ml',amt:d[2],drink:d[0],n:nOfDrink(d[0],d[2])});toast(d[1]+' eingetragen')});
   $('#hDrinkMore').onclick=()=>drinkDlg(u);
+  $$('#hBody [data-ds]').forEach(b=>b.onclick=()=>{const it=items.find(i=>i.id===b.dataset.ds);if(it)drinkFrom(u,it,DRK[drinkOf(it)][2])});
   $('#hAdd').onclick=()=>foodDlg(u);$('#hFree').onclick=()=>freeDlg(u);
   $$('#hBody [data-hx]').forEach(b=>b.onclick=()=>{const L=dayL(u.id,hDate),i=L.findIndex(e=>e.id===b.dataset.hx);if(i<0)return;const old=L.splice(i,1)[0];saveH();renderHeute();
     toast(old.name+' gelöscht',()=>{(dlog[u.id][hDate]=dlog[u.id][hDate]||[]).push(old);saveH();renderHeute()})});
@@ -808,14 +825,16 @@ function freeDlg(u){
 }
 function drinkDlg(u){
   openD(`<h2>Getränk eintragen</h2>
-  <label class="fl">Getränk<select id="dS">${DRINKS.map(d=>`<option value="${d[0]}">${esc(d[1])}</option>`).join('')}</select></label>
+  <label class="fl">Getränk<select id="dS">${drinkStock().length?`<optgroup label="Aus dem Vorrat">${drinkStock().map(it=>`<option value="v:${it.id}">${esc(cleanName(it.name))} (noch ${esc(fmtAmt(it.amt,it.unit))})</option>`).join('')}</optgroup><optgroup label="Sonstiges">`:''}${DRINKS.map(d=>`<option value="${d[0]}">${esc(d[1])}</option>`).join('')}${drinkStock().length?'</optgroup>':''}</select></label>
   <label class="fl">Menge (ml)<input id="dM" type="number" inputmode="numeric" value="250"></label>
   <div class="chips wrapc" id="dQ">${[150,200,250,330,500,750,1000].map(v=>`<button class="chip" data-ml="${v}">${v} ml</button>`).join('')}</div>
   <p class="note" id="dI"></p>
   <div class="row"><button class="pri" id="dOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
-  const info=()=>{const d=$('#dS').value,ml=pNum($('#dM').value)||0;$('#dI').textContent=`${Math.round(nOfDrink(d,ml)[NI.kcal])} kcal${NUTR_DRINK[d][NI.alc]?' · enthält Alkohol':''}`};
-  $('#dS').onchange=()=>{$('#dM').value=DRK[$('#dS').value][2];info()};$('#dM').oninput=info;$('#dQ').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){$('#dM').value=b.dataset.ml;info()}};info();
-  $('#dOk').onclick=()=>{const d=DRK[$('#dS').value],ml=pNum($('#dM').value);if(!ml){toast('Menge angeben');return}
+  const dv=()=>{const v=$('#dS').value;if(v.startsWith('v:')){const it=items.find(i=>i.id===v.slice(2));return it?drinkOf(it):'wasser'}return v};
+  const info=()=>{const d=dv(),ml=pNum($('#dM').value)||0;$('#dI').textContent=`${Math.round(nOfDrink(d,ml)[NI.kcal])} kcal${NUTR_DRINK[d][NI.alc]?' · enthält Alkohol':''}`};
+  $('#dS').onchange=()=>{$('#dM').value=DRK[dv()][2];info()};if($('#dS').value.startsWith('v:'))$('#dM').value=DRK[dv()][2];$('#dM').oninput=info;$('#dQ').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){$('#dM').value=b.dataset.ml;info()}};info();
+  $('#dOk').onclick=()=>{const v=$('#dS').value,d=DRK[dv()],ml=pNum($('#dM').value);if(!ml){toast('Menge angeben');return}
+    if(v.startsWith('v:')){const it=items.find(i=>i.id===v.slice(2));if(it){closeD();drinkFrom(u,it,ml);return}}
     addEntry(u.id,{kind:'drink',name:d[1],desc:ml+' ml',amt:ml,drink:d[0],n:nOfDrink(d[0],ml)});closeD();toast(d[1]+' eingetragen')};
 }
 // Aus dem Rezept heraus: „Gegessen eintragen“
