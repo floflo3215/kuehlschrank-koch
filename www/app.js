@@ -91,7 +91,15 @@ const unitG=(u,ing)=>UMASS[u]||(u==='Scheibe'?(SLICE[ing]||20):pw(ing));
 const toG=it=>it.amt*unitG(it.unit,it.ing);
 const fromG=(g,unit,ing)=>g/unitG(unit,ing);
 const roundU=(v,u)=>u==='g'||u==='ml'?Math.round(v):(u==='kg'||u==='l')?Math.round(v*100)/100:Math.max(.25,Math.round(v*4)/4);
-const defUnit=ing=>ing&&K[ing]&&K[ing].unit?K[ing].unit:'Stk';
+// Sinnvolle Standard-Einheit je Zutat: Zählbares in Stück, Käse/Wurst/Fleisch/Trockenes in g, Flüssiges in ml
+const UPREF=(()=>{const m={},set=(u,L)=>L.split(' ').forEach(k=>m[k]=u);
+  set('Stk','zwiebel paprika zucchini gurke brokkoli blumenkohl kohlrabi aubergine kohl salat lauch apfel banane zitrone avocado orange birne kiwi eier broetchen croissant baguette wraps pizza suesskartoffel sellerie kuerbis mais_frisch melone exoten');
+  set('g','knoblauch gouda mozzarella feta frischkaese parmesan harzer camembert salami aufschnitt leberwurst kochschinken speck hack haehnchen pute schwein rind haehnchenteile fleisch_sonst fisch tofu gnocchi nudeln reis linsen mehl zucker couscous paniermehl haferflocken muesli butter joghurt quark schmand margarine pudding kartoffel moehre tomate spinat pilze bohnen beeren trauben steinobst kekse chips gummi trockenobst schokolade marzipan kaffee marmelade honig nussnougat erdnussbutter brot feinkostsalat dips fertiggericht fleischersatz mais kidney kichererbsen passiert pesto mayo senf tkgemuese tkfertig pommes knaecke kuchen ingwer chili oliven obstkonserve dosengemuese fertigsauce trockenobst proteinpulver');
+  set('ml','milch pflanzendrink sahne saft limo wasser bier wein spirituosen oel essig sojasauce ketchup kokosmilch eis bruehe');
+  return m})();
+const defUnit=ing=>ing&&UPREF[ing]?UPREF[ing]:ing&&K[ing]&&K[ing].unit?(K[ing].unit==='l'?'ml':K[ing].unit):'Stk';
+// Gewicht → Stück, wo Stück sinnvoller ist (1 kg Zwiebeln → 12 Stk)
+const toPref=(ing,amt,unit)=>UPREF[ing]==='Stk'&&(unit==='g'||unit==='kg')&&(PW[ing]||(K[ing]&&K[ing].pw))?{amt:Math.max(1,Math.round((unit==='kg'?amt*1000:amt)/(PW[ing]||K[ing].pw))),unit:'Stk'}:{amt,unit};
 const FR={0.25:'¼',0.5:'½',0.75:'¾'};
 const PL={Dose:'Dosen',Flasche:'Flaschen',Scheibe:'Scheiben',Glas:'Gläser',Portion:'Portionen'};
 function fmtAmt(a,u){
@@ -128,7 +136,13 @@ function sizeOf(s){
 const LSK={items:'kk-items',prod:'kk-products',learned:'kk-learned',staples:'kk-staples',shop:'kk-shop',srv:'kk-srv',hist:'kk-hist',bons:'kk-bons'};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let items=load(LSK.items,[]),prodCache=load(LSK.prod,{}),learned=load(LSK.learned,{}),shop=load(LSK.shop,[]),portions=load(LSK.srv,2),hist=load(LSK.hist,[]),bons=load(LSK.bons,[]);
+let items=load(LSK.items,[]);
+// Reparatur alter Einträge: „1 kg von 500 kg“ (volle Packung in g gespeichert) und „120 Stk Knoblauch“ (eigentlich Gramm)
+(()=>{let ch=0;for(const i of items){
+  if((i.unit==='kg'||i.unit==='l')&&i.amt0>=50&&i.amt<=i.amt0/50){i.amt0=Math.max(i.amt,i.amt0/1000);ch++}
+  if(i.amt0!=null&&i.amt0<i.amt){i.amt0=i.amt;ch++}}
+ if(ch)localStorage.setItem(LSK.items,JSON.stringify(items))})();
+let prodCache=load(LSK.prod,{}),learned=load(LSK.learned,{}),shop=load(LSK.shop,[]),portions=load(LSK.srv,2),hist=load(LSK.hist,[]),bons=load(LSK.bons,[]);
 let staples=load(LSK.staples,null);
 const BREAKFAST=[['eier',4,'Stk'],['toast',150,'g'],['butter',60,'g'],['haferflocken',150,'g'],['joghurt',150,'g'],['banane',2,'Stk'],['frischkaese',50,'g'],['gouda',80,'g']];
 const BASICS=[['nudeln',250,'g'],['reis',250,'g'],['passiert',500,'g'],['zwiebel',2,'Stk'],['knoblauch',10,'g'],['kartoffel',500,'g']];
@@ -601,6 +615,12 @@ function drinkOf(it){const n=nameKey(it.name);switch(it.ing){
 const drinkStock=()=>items.filter(i=>i.amt>0&&drinkOf(i)&&(UMASS[i.unit]||isCount(i.unit))).sort((a,b)=>(!!b.opened-!!a.opened)||(left(a.exp)-left(b.exp)));
 // Ein Glas trinken: Tagebuch + Vorrat abziehen; angebrochen (außer Wasser) → geöffnet und in den Kühlschrank
 function drinkFrom(u,it,ml){const d=drinkOf(it),undo=snapshot(),old=clone(dlog);
+  // Gibt es schon eine offene Flasche davon, wird zuerst aus der getrunken
+  if(!it.opened){const sib=items.find(x=>x!==it&&x.opened&&x.ing===it.ing&&nameKey(x.name)===nameKey(it.name)&&x.amt>0);if(sib)it=sib}
+  // Mehrere geschlossene Flaschen: eine wird geöffnet und kommt einzeln in den Kühlschrank, der Rest bleibt zu
+  if(!it.opened&&d!=='wasser'&&isCount(it.unit)&&it.amt>1){const pk=unitG(it.unit,it.ing),closed=Math.ceil(it.amt)-1,openG=toG(it)-closed*pk;
+    if(pk>0&&closed>=1&&openG>0){it.amt=closed;it.amt0=Math.max(closed,it.amt0||0);
+      const o={...it,id:uid(),amt:Math.round(openG),amt0:Math.round(pk),unit:'ml'};delete o.opened;items.push(o);it=o}}
   const left_=Math.max(0,toG(it)-ml),gone=left_<1;
   if(gone)items=items.filter(i=>i!==it);else{it.amt=roundU(fromG(left_,it.unit,it.ing),it.unit);
     if(d!=='wasser'&&!it.opened){const inf=markOpen(it);if(!inf){it.opened=today();if(it.loc!=='tk')it.loc='kuehl'}}}
@@ -695,9 +715,10 @@ function bindHeute(u,G){
   const tb=$('#hToday');if(tb)tb.onclick=()=>{hDate=today();renderHeute()};
   $('#hPick').onclick=()=>{const i=$('#hDateIn');i.showPicker?i.showPicker():i.click()};
   $('#hDateIn').onchange=e=>{if(e.target.value&&e.target.value<=today()){hDate=e.target.value;renderHeute()}};
-  $$('#hBody [data-dr]').forEach(b=>b.onclick=()=>{const d=DRK[b.dataset.dr];addEntry(u.id,{kind:'drink',name:d[1],desc:d[2]+' ml',amt:d[2],drink:d[0],n:nOfDrink(d[0],d[2])});toast(d[1]+' eingetragen')});
+  // Allgemeines Getränk antippen: liegt so etwas im Vorrat (z. B. O-Saft), wird es von dort genommen
+  $$('#hBody [data-dr]').forEach(b=>b.onclick=()=>{const d=DRK[b.dataset.dr],st=drinkStock().find(it=>drinkOf(it)===d[0]);sipDlg(u,d[0],st);return;addEntry(u.id,{kind:'drink',name:d[1],desc:d[2]+' ml',amt:d[2],drink:d[0],n:nOfDrink(d[0],d[2])});toast(d[1]+' eingetragen')});
   $('#hDrinkMore').onclick=()=>drinkDlg(u);
-  $$('#hBody [data-ds]').forEach(b=>b.onclick=()=>{const it=items.find(i=>i.id===b.dataset.ds);if(it)drinkFrom(u,it,DRK[drinkOf(it)][2])});
+  $$('#hBody [data-ds]').forEach(b=>b.onclick=()=>{const it=items.find(i=>i.id===b.dataset.ds);if(it)sipDlg(u,drinkOf(it),it)});
   $('#hAdd').onclick=()=>foodDlg(u);$('#hFree').onclick=()=>freeDlg(u);
   $$('#hBody [data-hx]').forEach(b=>b.onclick=()=>{const L=dayL(u.id,hDate),i=L.findIndex(e=>e.id===b.dataset.hx);if(i<0)return;const old=L.splice(i,1)[0];saveH();renderHeute();
     toast(old.name+' gelöscht',()=>{(dlog[u.id][hDate]=dlog[u.id][hDate]||[]).push(old);saveH();renderHeute()})});
@@ -823,6 +844,15 @@ function freeDlg(u){
     const desc=!sel?'frei eingetragen':(sel.m?`${fmtNum(m)}× ${sel.m}`:`ca. ${Math.round(m)} g`)+(edited?' · angepasst':sel.m?'':' · Richtwert');
     addEntry(u.id,{kind:'free',name,desc,amt:1,n});closeD();toast(name+' eingetragen')};
 }
+// Menge wählen: ein Tipp auf eine Menge trägt sofort ein (mit Vorrat: abziehen, öffnen, Kühlschrank)
+function sipDlg(u,d,it){const D=DRK[d],def=D[2],rest=it?Math.round(toG(it)):null;
+  const Q=[...new Set([100,150,200,250,330,500,def])].sort((a,b)=>a-b);
+  openD(`<h2>${esc(it?cleanName(it.name):D[1])}</h2>${it?`<p class="note">Aus dem Vorrat · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</p>`:''}
+  <div class="sipq">${Q.map(v=>`<button class="${v===def?'pri':'sec'}" data-sip="${v}">${v} ml</button>`).join('')}${rest&&rest>0?`<button class="sec" data-sip="${rest}">Alles (${esc(fmtAmt(rest,'ml'))})</button>`:''}</div>
+  <label class="fl">Andere Menge (ml)<input id="sM" type="number" inputmode="numeric" placeholder="${def}"></label>
+  <div class="row"><button class="pri" id="sOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
+  const go=ml=>{if(!(ml>0))return;closeD();if(it&&items.includes(it))drinkFrom(u,it,ml);else{addEntry(u.id,{kind:'drink',name:D[1],desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});toast(D[1]+' eingetragen')}};
+  $$('[data-sip]').forEach(b=>b.onclick=()=>go(+b.dataset.sip));$('#sOk').onclick=()=>go(pNum($('#sM').value)||def)}
 function drinkDlg(u){
   openD(`<h2>Getränk eintragen</h2>
   <label class="fl">Getränk<select id="dS">${drinkStock().length?`<optgroup label="Aus dem Vorrat">${drinkStock().map(it=>`<option value="v:${it.id}">${esc(cleanName(it.name))} (noch ${esc(fmtAmt(it.amt,it.unit))})</option>`).join('')}</optgroup><optgroup label="Sonstiges">`:''}${DRINKS.map(d=>`<option value="${d[0]}">${esc(d[1])}</option>`).join('')}${drinkStock().length?'</optgroup>':''}</select></label>
@@ -834,7 +864,7 @@ function drinkDlg(u){
   const info=()=>{const d=dv(),ml=pNum($('#dM').value)||0;$('#dI').textContent=`${Math.round(nOfDrink(d,ml)[NI.kcal])} kcal${NUTR_DRINK[d][NI.alc]?' · enthält Alkohol':''}`};
   $('#dS').onchange=()=>{$('#dM').value=DRK[dv()][2];info()};if($('#dS').value.startsWith('v:'))$('#dM').value=DRK[dv()][2];$('#dM').oninput=info;$('#dQ').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){$('#dM').value=b.dataset.ml;info()}};info();
   $('#dOk').onclick=()=>{const v=$('#dS').value,d=DRK[dv()],ml=pNum($('#dM').value);if(!ml){toast('Menge angeben');return}
-    if(v.startsWith('v:')){const it=items.find(i=>i.id===v.slice(2));if(it){closeD();drinkFrom(u,it,ml);return}}
+    {const it=v.startsWith('v:')?items.find(i=>i.id===v.slice(2)):drinkStock().find(x=>drinkOf(x)===v);if(it){closeD();drinkFrom(u,it,ml);return}}
     addEntry(u.id,{kind:'drink',name:d[1],desc:ml+' ml',amt:ml,drink:d[0],n:nOfDrink(d[0],ml)});closeD();toast(d[1]+' eingetragen')};
 }
 // Aus dem Rezept heraus: „Gegessen eintragen“
@@ -1353,7 +1383,7 @@ function renderVorrat(){
   const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
   const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
   const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
-  $('#kList').innerHTML=(swHint&&food.length&&VGRP.some(g=>vOpen[g.id])?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'')+VGRP.map(g=>{
+  $('#kList').innerHTML=unitAsk()+(swHint&&food.length&&VGRP.some(g=>vOpen[g.id])?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'')+VGRP.map(g=>{
     const L=food.filter(i=>g.locs.includes(i.loc)).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=!!vOpen[g.id];
     return`<details class="lgrp" data-g="${g.id}" ${open?'open':''}><summary><span class="lic loc-${g.locs[0]}">${icon(g.locs[0])}</span><b>${g.name}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
       ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
@@ -1370,6 +1400,15 @@ $('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset
 let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
 $('#vQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('#vQx').onclick=()=>{vQ='';$('#vQ').value='';$('#vQx').classList.add('hide');renderVorrat()};
+// Ungewöhnlich große Stückzahlen (z. B. „700 Flaschen“) nicht still ändern, sondern einmal nachfragen
+const LIQW=/saft|drink|milch|wasser|schorle|limo|cola|bier|wein|sirup|essig|oel\b|sahne/i;
+function unitSus(i){return !i.unitOk&&((['Flasche','Glas','Dose','Becher'].includes(i.unit)&&i.amt>=50)||(i.unit==='Stk'&&i.amt>=50&&i.ing&&K[i.ing]&&['gemuese','obst'].includes(K[i.ing].cat)))}
+function unitAsk(){const L=items.filter(unitSus);if(!L.length)return'';
+  return`<div class="uask"><b>Stimmt das?</b>${L.slice(0,4).map(i=>{const to=catOf(i.ing)==='getraenke'||LIQW.test(i.name)||['milch','pflanzendrink','saft','wasser','limo','bier','wein'].includes(i.ing)?'ml':'g';
+    return`<div class="uq"><span>${esc(i.name)}: <b>${esc(fmtAmt(i.amt,i.unit))}</b></span><button class="pri mini" data-ufix="${i.id}" data-to="${to}">${esc(i.amt+' '+to)}</button><button class="sec mini" data-uok="${i.id}">Stimmt so</button></div>`}).join('')}</div>`}
+$('#kList').addEventListener('click',e=>{const f=e.target.closest('[data-ufix]'),k=e.target.closest('[data-uok]');if(!f&&!k)return;e.stopPropagation();
+  const i=items.find(x=>x.id===(f||k).dataset[f?'ufix':'uok']);if(!i)return;const undo=snapshot();
+  if(f){i.unit=f.dataset.to;i.amt0=Math.max(i.amt,i.amt0||0);toast(`${i.name}: ${fmtAmt(i.amt,i.unit)}`,undo)}else{i.unitOk=true}save();renderAll()},true);
 $('#kList').onclick=e=>{
   if(e.target.closest('#vQshop')){const n=vQ.trim();const n2=n.charAt(0).toUpperCase()+n.slice(1);if(n){const k=addShop([{name:n2,ing:match(n)}]);toast(k?`„${n2}“ steht auf der Einkaufsliste`:`„${n2}“ stand schon auf der Einkaufsliste`)}return}
   const a=e.target.closest('[data-sa]');if(a){swAct(a.closest('.sw').dataset.id,a.dataset.sa);return}
@@ -1432,11 +1471,13 @@ function editDlg(it,pre){
     if(isNew&&o.ing){if(!o.locTouched)setLoc(isTK($('#eName').value)?'tk':defLoc(o.ing),true);if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc);
       if(!o.amtTouched){const sz=fromName?sizeOf($('#eName').value):null;if(sz){$('#eAmt').value=String(sz.amt).replace('.',',');$('#eUnit').value=sz.unit}
         else if(o.ean){const z=scanSize({},o.ing);$('#eAmt').value=String(z.amt).replace('.',',');$('#eUnit').value=z.unit}
-        else{$('#eUnit').value=defUnit(o.ing)}prevUnit=$('#eUnit').value;stepLbl()}}};
+        else{const du=defUnit(o.ing);$('#eUnit').value=du;const a=pNum($('#eAmt').value);if((du==='g'||du==='ml')&&(!a||a<=1))$('#eAmt').value=String(pw(o.ing))}prevUnit=$('#eUnit').value;stepLbl()}}};
   const stepLbl=()=>{const b=$('#eStep');if(!b)return;const u=$('#eUnit').value,t=isCount(u)?'1':(u==='g'||u==='ml')?'100 '+u:'0,1 '+u;b.textContent='−'+t;$('#ePlus').textContent='+'+t};
   // Einheit wechseln: Menge umrechnen (z. B. 1500 g -> 1,5 kg; 1 Pck Toast -> 20 Scheiben)
   $('#eUnit').onchange=()=>{const nu=$('#eUnit').value,cur=pNum($('#eAmt').value);const ing=$('#eIng').value||o.ing;
-    if(cur!=null&&cur>0){$('#eAmt').value=String(roundU(fromG(cur*unitG(prevUnit,ing),nu,ing),nu)).replace('.',',')}prevUnit=nu;stepLbl()};
+    // Stück → Gewicht nur bei kleinen Zahlen umrechnen (1 Pck → 250 g); „120 Stk“ war fast immer 120 g gemeint → Zahl bleibt
+    const keep=isCount(prevUnit)&&!isCount(nu)&&cur>20;
+    if(cur!=null&&cur>0&&!keep){$('#eAmt').value=String(roundU(fromG(cur*unitG(prevUnit,ing),nu,ing),nu)).replace('.',',')}prevUnit=nu;stepLbl()};
   function setLoc(l,silent){const was=o.loc;o.loc=l;$$('#eLoc .seg').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
     if(l==='tk'&&was!=='tk'&&!silent){const d=left($('#eDate').value);if(d<30){$('#eDate').value=addDays(90);$('#eHint').textContent='Im Tiefkühler hält es länger: Datum auf +90 Tage gesetzt.'}}}
   stepLbl();
@@ -1478,8 +1519,8 @@ function editDlg(it,pre){
     if(!isNew&&(amt==null||amt<=0)){items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(name+' ausgetragen',undo);return}
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
     delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;
-    delete rec.odays;delete rec.exp0;
-    rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
+    delete rec.odays;delete rec.exp0;if(!isNew&&(rec.amt!==it.amt||rec.unit!==it.unit))rec.unitOk=true;
+    rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):isCount(it.unit)!==isCount(unit)?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
     // Weniger übrig als vorher: Packung wurde angebrochen
     const autoOpen=!isNew&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
     if(isNew&&o.ean){prodCache[o.ean]={...(prodCache[o.ean]||{}),name:rec.name,brand:o.brand||'',ing:rec.ing,mine:{amt:rec.amt0,unit:rec.unit}};saveP()}
@@ -1538,9 +1579,9 @@ function scanSize(p,ing){
   const t=String(p.qty||'').toLowerCase().replace(/(\d),(\d)/g,'$1.$2');let m=t.match(/(\d+(?:\.\d+)?)\s*cl(?![a-z])/);
   let sz=gm(num(p.pq),p.pu)||(m&&gm(+m[1],'cl'));
   if(!sz){const z=sizeOf(p.qty||'')||sizeOf(p.name||'');if(z)sz=z.unit==='g'||z.unit==='ml'||z.unit==='kg'||z.unit==='l'?gm(z.amt,z.unit):z}
-  if(sz)return{amt:Math.round(sz.amt*10)/10,unit:sz.unit};
+  if(sz)return toPref(ing,Math.round(sz.amt*10)/10,sz.unit);
   const liq=LIQ.has(ing)||catOf(ing)==='getraenke'||/beverages|getranke|drinks|milks/.test(p.cats||'');
-  const pw=ing&&K[ing]&&K[ing].pw;return{amt:pw||(liq?1000:100),unit:liq?'ml':'g'}}
+  if(UPREF[ing]==='Stk')return{amt:1,unit:'Stk'};const pw=ing&&K[ing]&&K[ing].pw;return{amt:pw||(liq?1000:100),unit:liq?'ml':'g'}}
 function scanIng(p){
   if(p.ing&&K[p.ing])return p.ing;if(!p.name)return null;
   const c=typeof CATMAP!=='undefined'&&(p.cats||'').split(' ').reverse().map(x=>CATMAP[x]).find(x=>x&&K[x]);if(c)return c;
@@ -1859,8 +1900,9 @@ function check(lines,fromBon){
   diff=src.map(o=>{const mi=matchInfo(o.name);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
     const sz=sizeOf(o.name);let amt=1,unit='Stk';
     if(o.w){const g=Math.round(o.w*1000);if(g>=1000){amt=Math.round(o.w*1000)/1000;unit='kg'}else{amt=g;unit='g'}}
-    else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else{amt=o.qty||1;unit=defUnit(ing)}
+    else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else{amt=o.qty||1;unit=defUnit(ing);if(unit==='g'||unit==='ml')amt=Math.round(amt*pw(ing))}
     if(unit==='kg'){amt=Math.round(amt*1000);unit='g'}else if(unit==='l'){amt=Math.round(amt*1000);unit='ml'}
+    ({amt,unit}=toPref(ing,amt,unit));
     const there=items.some(i=>ing?i.ing===ing:nameKey(i.name)===nameKey(o.name));
     const sure=mi.score>=.75,guess=!sure&&!!ing;
     const nonfood=catOf(ing)==='nonfood';

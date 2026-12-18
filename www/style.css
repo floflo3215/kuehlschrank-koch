@@ -798,3 +798,7 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 
 .hstock .chip{border-color:var(--deep)}.hstock .chip.opn{background:var(--greenbg);border-color:var(--green)}
 .he:not(:has(.ht)){grid-template-columns:minmax(0,1fr) auto auto}
+
+.sipq{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}.sipq button{padding:14px 6px;font-weight:700}
+
+.uask{background:var(--orangebg);border:2px solid var(--orange);border-radius:14px;padding:10px 12px;margin:0 0 12px}.uq{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.uq span{flex:1;min-width:140px}
