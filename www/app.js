@@ -1322,7 +1322,7 @@ function openR(id,P){
   <div class="stepper big">${icon('users')}<button class="sec" id="dpM" aria-label="weniger Portionen">−</button><b id="dpN">${P}</b><button class="sec" id="dpP" aria-label="mehr Portionen">+</button></div>
   <div class="nut"><div><b>${e.kcal}</b><span>kcal</span></div><div><b>${e.p} g</b><span>Eiweiß</span></div><div><b>${e.ch} g</b><span>Kohlenhydr.</span></div><div><b>${e.f} g</b><span>Fett</span></div></div>
   <p class="note ctr">pro Portion${r.extra?', ohne '+esc(r.extra.map(x=>x.n).join(', ')):''}</p>
-  ${(()=>{const pp=rPrice(r),tot=r.ings.filter(x=>!x.opt).reduce((a,x)=>a+gx(x,f)*ppg(x.id).e,0);return pp.e>0?`<p class="rprice">≈ <b>${eur(pp.e)}</b> pro Person · ≈ ${eur(tot)} für ${P} ${P===1?'Portion':'Portionen'}<small>${pp.own>=.5?'überwiegend Preise aus deinen Kassenbons':'Richtpreise Discounter, Dez. 2026 – werden durch deine Bons genauer'}</small></p>`:''})()}
+  ${(()=>{const pp=rPrice(r),tot=r.ings.filter(x=>!x.opt).reduce((a,x)=>a+gx(x,f)*ppg(x.id).e,0);return pp.e>0?`<p class="rprice">≈ <b>${eur(pp.e)}</b> pro Person · ≈ ${eur(tot)} für ${P} ${P===1?'Portion':'Portionen'}<small>${pp.own>=.5?'überwiegend Preise aus deinen Kassenbons':'Aldi-Regalpreise vom 19.12.2026 – deine Bons machen sie genauer'}</small></p>`:''})()}
   <h3>Zutaten</h3><ul class="ilist">${rows}</ul>
   ${r.drop&&r.drop.length?`<p class="note">${esc(DIET_NAME[r.mode])}: ohne ${r.drop.map(x=>esc(K[x.id].name)).join(', ')}</p>`:''}
   ${noSet().on&&!viewNo(r0)?`<p class="warnline">Passt nicht für ${esc(noSet().who.join(', '))} – kein Ersatz möglich.</p>`:''}
