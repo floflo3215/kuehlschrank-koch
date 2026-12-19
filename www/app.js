@@ -273,6 +273,9 @@ function simTok(o,a){
   return 0;
 }
 const RAW=new Set(['gemuese','obst']);
+const FLAV=new Set(['kraeuter','gewuerz','beeren','steinobst','obst_sonst','exoten','chili','knoblauch','zwiebel','honig','senf','zitrone','tomate','pilze','paprika','banane','apfel','birne','orange','trauben','ingwer','radieschen']);
+// Was hinter dem Komma als Sorte stehen kann: dann zählt das Produkt davor
+const FLAVH=new Set([...FLAV,'trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
 const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
 // Wörter, die nur etwas verneinen („ohne Zucker“, „ohne Kohlensäure“), dürfen nicht als Zutat zählen
 const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
@@ -284,7 +287,7 @@ const HEAD=[
   [/instant|noodle ?cup|cup ?noodle|nudelsnack|\bramen\b|yum ?yum|magic asia|minuten ?terrine|noodles?\b|bowl(?!e)/,'fertiggericht'],
   [/bowle\b/,'wein'],
   [/magnum|cornetto|nogger|langnese|cremissimo|carte d ?or|ben (and )?jerry|haagen|crispy cones?|\bcones?\b|eiswaffel|eisbecher|sorbet|frozen ?yog|calippo|dolomiti|flutschfinger|mini hoernchen|big (classic|sandwich)|sandwich (vanille|moskauer)/,'eis',/backmischung|pulver/],
-  [/\b(eis|speiseeis|eiscreme|milcheis|softeis|ice cream|gelato|helado|glace)\b|(vanille|schoko|erdbeer|stracciatella|joghurt|frucht|nuss|zitronen|mango|kokos|karamell|cookie)eis\b|eis am stiel|stieleis|eissandwich|eishoernchen|waffelhoernchen|eiskonfekt/,'eis',/eistee|eiskaffee|eiswuerfel|eisbein|eisberg/],
+  [/\b(eis|speiseeis|eiscreme|milcheis|softeis|ice cream|gelato|helado|glace)\b|(vanille|schoko|erdbeer|stracciatella|joghurt|frucht|nuss|zitronen|mango|kokos|karamell|cookie)eis\b|eis am stiel|stieleis|wassereis|eissandwich|eishoernchen|waffelhoernchen|eiskonfekt/,'eis',/eistee|eiskaffee|eiswuerfel|eisbein|eisberg/],
   [/knaecke|crispbread|zwieback|reiswaffel|maiswaffel|dinkelwaffel/,'knaecke'],
   [/keks|cookie|spekulatius|lebkuchen|printen|spritzgebaeck|kipferl|biscuit|biskuit|kraecker|cracker|waffel|leibniz|oreo|prinzenrolle|wafer|hanuta|knoppers|petit beurre|hafergebaeck|gebaeck|katzenzungen|florentiner|makronen|amarettini|shortbread/,'kekse',/\beis\b|(?<!leb)kuchen\b|pudding|joghurt|muesli/],
   [/muesli(?!riegel|keks|schnitte)|cerealie?n?\b|cereals?\b|cornflakes|granola|\bpops\b|zimtos|zimties|\bloops\b|smacks|frosties|cini ?minis|choco ?(shells|pillows|kissen)|knusperkissen/,'muesli',/riegel|erdnuss/],[/crunchy|krunchy|\bknusper\b|flakes\b/,'muesli',/riegel|erdnuss|schokolade\b|keks|waffel|chili|kokos|kaese|parmesan|fisch|zwiebel/],
@@ -302,15 +305,17 @@ const HEAD=[
   [/\bmilk\b|milk ?drink|milchdrink|schoko ?drink|kakao ?drink|kakaogetraenk/,'milch',/chocolate|tafel|riegel|eis\b|shake ?pulver/],
   [/freeway|bionade|\bsoda\b|sparkling drink|\biso\b|aranciata|limonata|isosport|iso ?drink|sportgetraenk|erfrischungsgetraenk|softdrink/,'limo'],
   [/(?<!ru)cola\b|colamix|cola mix|\bspezi\b|\bfanta|\bsprite|mezzo ?mix|\bzero\b|limonade|\blimo\b|energy ?drink|brause|eistee|ice ?tea/,'limo',/rucola|weizen|joghurt|quark|skyr|kaugummi|schoko|\beis\b|pudding|riegel|keks|sauce|ketchup|mayo|zucker|hafer/],
-  [/\bjuice\b|\bsaft\b|direktsaft|\w+saft\b|nektar\b|smoothie/,'saft',/in \w*saft|eigenem saft|zitronensaft|limettensaft|sauerkraut|gummi|bonbon|\beis\b|braten|kraeuter|sosse|sauce|tomatensaft|bratensaft/],
+  [/\bjuice\b|\bsaft\b|direktsaft|\w+saft\b|\w*saefte\b|fruchtsaftgetraenk|fruchtgetraenk|nektar\b|smoothie/,'saft',/in \w*saft|eigene[mn] saft|im saft|saft ?kochschinken|saftschinken|rindersaft|zitronensaft|limettensaft|sauerkraut|gummi|bonbon|\beis\b|braten|kraeuter|sosse|sauce|tomatensaft|bratensaft/],
   [/flips\b|jumpys|snacketti|nachos|tortilla ?chips|popcorn|sour cream|salzstangen|salzbrezel|kartoffelsticks|erdnussflips|knabber/,'chips'],
   [/lachs(?!schinken)|salmon|zalm|thunfisch|\btuna\b|makrele|maquereau|hering|harengs?|sardine|forelle|seelachs|kabeljau|zander|scholle|fischstaebchen|garnele|shrimp|yellowfin|pangasius|rotbarsch|fischfilet|matjes|rollmops|sprotten|anchovis|sardellen/,'fisch',/pizza|vegan|veggie|pflanzlich|sushi|salat|futter|katze/],
   [/(?<!flu)essig\b|vinaigre|balsamico|aceto|balsamic/,'essig',/gurke|hering|chips|dressing|zwiebel/],
   [/risotto|\briso\b|carnaroli|arborio|basmati|jasmin ?reis|langkornreis|vollkornreis|wildreis|\breis\b/,'reis',/waffel|milchreis|reisdrink|nudel|reismehl|crispies|pudding|salat/],
-  [/spaghetti|spaghettini|penne|rigatoni|fusilli|farfalle|tagliatelle|linguine|makkaroni|maccheroni|spirelli|spiralen|nudeln|\bpasta\b|kritharaki|\borzo\b|tortelloni|tortellini|ravioli|spaetzle|bandnudeln|lasagneplatten|eiernudeln|conchiglie|orecchiette|pappardelle|cannelloni|dralli/,'nudeln',/sauce|sosse|salat|fertig|auflauf|kaese ?spaetzle|pesto|gewuerz/],
+  [/spaghetti|spaghettini|penne|rigatoni|fusilli|farfalle|tagliatelle|linguine|makkaroni|maccheroni|spirelli|spiralen|nudeln|\bpasta\b|kritharaki|\borzo\b|tortelloni|tortellini|ravioli|spaetzle|bandnudeln|lasagneplatten|lasagneblaetter|tortiglioni|ravioloni|mezzelune|pipe rigate|rigate\b|spagetti|eiernudeln|conchiglie|orecchiette|pappardelle|cannelloni|dralli/,'nudeln',/sauce|sosse|salat|fertig|auflauf|kaese ?spaetzle|pesto|gewuerz/],
   [/toast(?!er|ie)|american sandwich|sandwich ?(scheiben|weizen|vollkorn|toast)/,'toast',/\beis\b|kaese/],
   [/broetchen|semmel|\bbuns?\b|schrippe|weckle|aufback|laugenstange|bagel/,'broetchen'],
   [/brot\b|\bbrot/,'brot',/knaecke|toast|fladen|frucht ?brot|brotaufstrich|brotchips|brotgewuerz|paniermehl|brotzeit/],
+  [/hackfleisch|\bhack\b|(rinder|schweine|gefluegel|haehnchen|puten|lamm)hack\b|hackepeter|\bmett\b|\btatar\b/,'hack',/vegan|veggie|pflanzlich|soja|vegetar|braten|baellchen|\bmett(wurst|enden)/],
+  [/honig\b|honig$/,'honig',/senf|bonbon|schinken|ribs|marinade|joghurt|muesli|pops|loops|melone|kuchen|lebkuchen|eis\b|riegel|keks|waffel|tee\b|brot\b|dressing|sauce|schorle|limo/],
   [/salami/,'salami',/pizza|baguette|brot|vegan|veggie|pflanzlich|vegetar|nudel|tortellini|ravioli|snack|stick/],
   [/\b(whole|fresh|semi skimmed|skimmed|organic) milk\b/,'milch',/chocolate|choco/]];
 // Drogerie & Haushalt geht vor: „Jolea Augenpads Vitamin C“ ist kein Saft
@@ -320,8 +325,14 @@ const POUL=/haehnchen|huhn|haehn|pute|puten|truthahn|gefluegel/,RAWCUT=/brust(?!
 function coldCut(nk,name){if(!POUL.test(nk)||/wiener|wuerstchen|frankfurter|bockwurst|bratwurst|nugget|knacker/.test(nk))return false;if(/aufschnitt|scheiben|hauchfein|herta|gutfried/.test(nk))return true;
   const z=sizeOf(name);return !!z&&z.unit==='g'&&z.amt<=200&&!RAWCUT.test(nk)}
 const VEG=/\b(vegan\w*|vegetarisch\w*|veggie|plant based|pflanzlich\w*)\b/,VEGW=/burger|patt(y|ies)|schnitzel|gyros|cevapcici|frikadelle|filet|nugget|wurst|salami|hack|schinken|leverkaese|streifen|geschnetzel/;
+// Bei „Produkt, Sorte“ (z. B. „Gewürzquark 200 g, Kräuter“) entscheidet der Teil vor dem Komma
 function matchInfo(name){
   const L=learnedOf(name);if(L)return{id:L.ing||null,score:L.ing?1:0,learned:true,loc:L.loc};
+  const parts=String(name).split(','),m=matchCore(name);
+  if(parts.length>1&&parts[0].trim()){const h=matchCore(parts[0]);
+    if(h.id&&h.score>=.75&&h.id!=='nonfood'&&(!m.id||FLAVH.has(m.id)||m.score<h.score))return h}
+  return m}
+function matchCore(name){
   const cut=String(name).replace(NEG,' ').trim();if(cut)name=cut;
   const nk=nameKey(name);if(NFW.test(nk))return{id:'nonfood',score:1};
   const hd=HEAD.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(hd)return{id:hd[1],score:1};
@@ -329,22 +340,26 @@ function matchInfo(name){
   const m=matchRaw(name);if(VEG.test(nk)&&!/tafel|schoko|spaghetti|pizza|lasagne|suppe|eintopf|salat/.test(nk)&&(VEGW.test(nk)||m.id&&['fleisch','fisch'].includes(catOf(m.id))))return{id:'fleischersatz',score:1};
   return m}
 function matchRaw(name){
+  name=String(name).replace(/\bgehackt\b|\bgeraspelt\b|\bgerieben\b|\bgemahlen\b/gi,' ');
   const T=toks(name),line=' '+nameKey(name)+' ';
   // Rang: frühere Wörter zuerst (auf dem Bon steht das Produkt vorn, Sorte/Geschmack dahinter), Abkürzungen zuletzt
   T.forEach((t,i)=>t.rank=(t.abbr?50:0)+i);
   // auch benachbarte Teile zusammen prüfen: „Hä.Brustf.“ -> haebrustf
   const cand=T.slice();for(let i=0;i<T.length-1;i++)cand.push({t:T[i].t+T[i+1].t,abbr:T[i].abbr||T[i+1].abbr,pair:[T[i].t,T[i+1].t],rank:Math.min(T[i].rank,T[i+1].rank)});
-  let best=null,bs=0;
+  let best=null,bs=0,alt=null;
   for(const c of Object.values(K))for(const a of c.al){
-    let sc=0,rk=99;
-    if(a.includes(' ')){if(line.includes(' '+a+' ')){sc=1;rk=-1}}
-    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank}}
+    let sc=0,rk=99,tk=null;
+    if(a.includes(' ')){if(line.includes(' '+a+' ')){sc=1;rk=-1;tk=a}}
+    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank;tk=t.t}}
     if(sc<=0)continue;
     // Gleichstand im selben Wort: längerer Begriff (Rucola > Cola). Zwischen Wörtern: Verarbeitetes schlägt rohes Obst/Gemüse (Baguette > Knoblauch), dann frühere Wortstelle
     const raw=RAW.has(c.cat)?1:0;
     const better=!best||sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&(rk===best.rk?a.length>best.len:(raw<best.raw||(raw===best.raw&&rk<best.rk))));
-    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw}}
+    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw,tk}}
+    if(!FLAV.has(c.id)&&(!alt||sc>alt.sc+1e-9))alt={id:c.id,len:a.length,rk,raw,sc,tk};
   }
+  // Geschmacksrichtung (Kräuter, Erdbeere, Paprika …) verliert gegen ein klares Grundwort: „Speisequark Kräuter“ ist Quark
+  if(best&&FLAV.has(best.id)&&alt&&alt.sc>=.85&&alt.sc>=bs-.1&&alt.tk!==best.tk&&!(best.tk&&alt.tk&&(best.tk.includes(alt.tk)||alt.tk.includes(best.tk)))){best=alt;bs=alt.sc}
   bs=Math.min(bs,1);
   return{id:bs>=.5&&best?best.id:null,score:bs};
 }
@@ -370,15 +385,31 @@ async function offGuess(name){
 const expCls=d=>d>=999?'none':d<=1?'red':d<=3?'orange':'green';
 const fillR=it=>it.amt0>0?Math.max(0,Math.min(1,it.amt/it.amt0)):1;
 const fillCls=r=>r<.2?'red':r<.5?'orange':'green';
-const stockG=ing=>items.filter(i=>i.ing===ing).reduce((s,i)=>s+toG(i),0);
+// Gewürzte/gesüßte Varianten (Kräuterquark, Fruchtjoghurt, Kräuterbutter, mariniertes Fleisch …) zählen nicht als neutrale Zutat.
+// Sie springen nur ein, wenn sie zum Gericht passen (herzhaft bzw. süß) – oder wenn man sie in der Bearbeitung freigibt.
+const VAR_BASE=new Set(['quark','joghurt','frischkaese','butter','milch','sahne','schmand','haehnchen','pute','schwein','rind','hack','harzer']);
+const VAR_H=/kraeuter|krauter|knoblauch|schnittlauch|paprika|chili|pfeffer|zwiebel|tomate|curry|meerrettich|gewuerz|zaziki|tzatziki|sour cream|mariniert|\bbbq\b|barbecue|grill|trueffel|provence|senf|gyros|teriyaki|kebab|doener|tandoori|lauch|bärlauch|baerlauch|oliven|basilikum|dill|rucola|pesto|salsa|jalapeno|peperoni/;
+const VAR_S=/frucht|erdbeer|himbeer|kirsch|pfirsich|vanille|schoko|stracciatella|karamell|caramel|banane|mango|maracuja|aprikose|heidelbeer|blaubeer|kokos|haselnuss|\bnuss|walnuss|kaffee|cappuccino|latte|cookie|keks|muesli|cerealien|zimt|bratapfel|amarena|waldfrucht|beere|apfel|birne|ananas|rhabarber|honig|kakao|zitrone|limette|pistazie|tiramisu|marzipan|sahnepudding|dessert|kinder/;
+function varOf(name,ing){if(!VAR_BASE.has(ing))return null;const n=nameKey(String(name).replace(/\d+([.,]\d+)?\s*%/g,' '));
+  if(ing==='milch'&&!/schoko|kakao|vanille|erdbeer|banane|kaffee|cappuccino|latte|drink|shake/.test(n))return null;
+  const h=VAR_H.test(n),su=VAR_S.test(n);if(h&&su)return /honig ?senf|senf ?honig/.test(n)?'herzhaft':'suess';return h?'herzhaft':su?'suess':null}
+const plain=i=>{if(i.var===undefined)i.var=varOf(i.name,i.ing);return !i.var||i.cookOk};
+const stockG=ing=>items.filter(i=>i.ing===ing&&plain(i)).reduce((s,i)=>s+toG(i),0);
+const sweetR=r=>!!r&&(kindOf(r).has('s')||r.ings.some(x=>['zucker','honig','marmelade','nussnougat','schokolade','pudding','suessstoff'].includes(x.id)));
 // Fehlt die Rezeptzutat, darf ein naher Ersatz einspringen (Brötchen statt Brot, Pute statt Hähnchen …)
 const SUBST={brot:['broetchen','baguette','toast'],toast:['brot','broetchen'],haehnchen:['pute','haehnchenteile'],gouda:['parmesan'],
   kochschinken:['aufschnitt'],speck:['kochschinken'],nudeln:[],passiert:[],schmand:['sahne'],joghurt:['quark'],quark:['joghurt'],tomate:[],salat:[],wuerstchen:['salami']};
-function src(id){const g=stockG(id);if(g>0)return{id,g,sub:false};for(const s of SUBST[id]||[]){if(noSet().ids.has(s))continue;const h=stockG(s);if(h>0)return{id:s,g:h,sub:true}}return{id,g:0,sub:false}}
-const soonest=ing=>Math.min(999,...items.filter(i=>i.ing===ing).map(i=>left(i.exp)));
+function src(id,r){const g=stockG(id);if(g>0)return{id,g,sub:false};for(const s of SUBST[id]||[]){if(noSet().ids.has(s))continue;const h=stockG(s);if(h>0)return{id:s,g:h,sub:true}}
+  if(r){const want=sweetR(r)?'suess':'herzhaft',V=items.filter(i=>i.ing===id&&i.var===want&&!i.cookOk);
+    if(V.length)return{id,g:V.reduce((a,i)=>a+toG(i),0),sub:true,vr:want,vName:V[0].name}
+    // Kräuter stecken schon im Kräuterquark/-frischkäse/-butter, den das Rezept ohnehin nimmt
+    if(id==='kraeuter'){const it=items.find(i=>(plain(i),i.var==='herzhaft')&&/kraeuter|krauter|schnittlauch/.test(nameKey(i.name))&&r.ings.some(x=>x.id===i.ing));
+      if(it)return{id,g:1e6,sub:true,inc:true,vName:it.name}}}
+  return{id,g:0,sub:false}}
+const soonest=ing=>Math.min(999,...items.filter(i=>i.ing===ing&&plain(i)).map(i=>left(i.exp)));
 // Geöffnet: Haltbarkeit sinkt auf den Wert aus geoeffnet.js, das Produkt kommt in den Kühlschrank.
 // Gibt die Info zurück, wenn sich etwas geändert hat, sonst null.
-const isOpen=ing=>items.some(i=>i.ing===ing&&i.opened);
+const isOpen=ing=>items.some(i=>i.ing===ing&&i.opened&&plain(i));
 function markOpen(it){if(!it||it.opened||typeof openInfo!=='function')return null;const inf=openInfo(it);if(!inf)return null;
   it.opened=today();if(!it.exp||left(it.exp)>inf.days)it.exp=addDays(inf.days);if(it.loc!=='tk')it.loc='kuehl';return inf}
 const openMsg=(it,inf)=>`${it.name} offen: ${leftTxt(left(it.exp))}`;
@@ -806,7 +837,7 @@ function foodDlg(u,pre){
       const info=()=>{const i=sel();$('#fInfo').textContent=`≈ ${Math.round(g())} g · ${Math.round(nOfIng(i.ing,g())[NI.kcal])} kcal`};
       $('#fV').onchange=setU;$('#fA').oninput=info;$('#fU').onchange=info;setU();
       $('#fOk').onclick=()=>{const i=sel(),gg=g();if(!gg){toast('Menge angeben');return}
-        if($('#fSub').checked){consume(i.ing,gg);save();renderAll()}
+        if($('#fSub').checked){consume(i.ing,gg,plain(i)?undefined:i.var);save();renderAll()}
         addEntry(u.id,{kind:'food',name:i.name,desc:fmtAmt(pNum($('#fA').value),$('#fU').value)+' · aus dem Vorrat',amt:gg,ing:i.ing,n:nOfIng(i.ing,gg)});closeD();toast(i.name+' eingetragen')};
     }else{B.innerHTML=`<label class="fl">Rezept<input id="fR" placeholder="Rezept suchen"></label>
       <div class="grid2"><label class="fl">Portionen gegessen<input id="fP" type="number" inputmode="decimal" step="0.5" min="0.5" value="1"></label><label class="fl">Uhrzeit<input id="fT" type="time"></label></div>
@@ -1093,7 +1124,7 @@ $('#fWho').onclick=e=>{const b=e.target.closest('[data-w]');if(b){fWho=b.dataset
 function evalR(r,P){
   const f=P/r.srv,have=[],miss=[],low=[];let urg=0,kcal=0,p=0,ch=0,fat=0,can=Infinity;
   for(const x of r.ings){
-    const S=src(x.id),g=S.g,need=gx(x,f);
+    const S=src(x.id,r),g=S.g,need=gx(x,f);
     const inv=items.filter(i=>i.ing===S.id).sort((a,b)=>left(a.exp)-left(b.exp))[0];
     const n=(inv&&inv.nut)||K[S.id];
     if(g>0){have.push(x);const d=soonest(S.id);if(d<=4)urg+=(5-Math.max(d,0))*(x.opt?.5:1);if(isOpen(S.id))urg+=3*(x.opt?.5:1);
@@ -1110,10 +1141,11 @@ function evalR(r,P){
 // Zutat als Text: grün = da, orange = wenig oder bald fällig, rot = muss heute/morgen weg, gestrichelt = fehlt
 const shortN=id=>K[id].name.replace(/\s*\(.*?\)/g,'').trim();
 function ingChip(x,P,r){
-  const S=src(x.id),g=S.g,need=gx(x,P/r.srv),st=x.from?x.from:S.sub?x.id:null,sub=st?' <i>statt '+esc(shortN(st))+'</i>':'';
+  const S=src(x.id,r),g=S.g,need=gx(x,P/r.srv),st=x.from?x.from:S.sub?x.id:null,sub=st?' <i>statt '+esc(shortN(st))+'</i>':'';
   if(g<=0)return x.opt?'':`<span class="ig miss">${esc(shortN(x.id))}${x.from?sub:''}${gfTxt(x)}</span>`;
+  if(S.inc)return`<span class="ig ok">${esc(shortN(x.id))} <i>im ${esc(cleanName(S.vName))}</i></span>`;
   const d=soonest(S.id),few=g<need*.9&&!x.opt,c=few||(d>1&&d<=3)?'few':d<=1?'hot':'ok';
-  return`<span class="ig ${c}">${esc(shortN(S.id))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
+  return`<span class="ig ${c}">${esc(S.vr?cleanName(S.vName):shortN(S.id))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
 }
 // Fehlende Zutaten überall gleich: rote Zeile „Fehlt: …“ (ganz fehlend) und „zu wenig: …“
 function missLine(e){const m=[...e.miss.map(x=>shortN(x.id)),...missX(e.r).map(x=>x.n)],l=e.low.map(x=>shortN(x.id));
@@ -1310,12 +1342,12 @@ syncOwn();
 function openR(id,P){
   const r0=R.find(r=>r.id===id),r=viewR(r0)||r0;P=P||portions;const e=evalR(r,P),f=P/r.srv;
   const rows=r.ings.map(x=>{
-    const S=src(x.id),need=gx(x,f),g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
+    const S=src(x.id,r),need=gx(x,f),g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
     const kq=kitch({...x,id:x.id},f,r),own1=S.sub?[qTxt(x,f),shortN(x.id),'']:kq,pcs=own1[2]?` <span class="mute">${esc(own1[2])}</span>`:'';
     return`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${esc(own1[0])}</b> ${esc(own1[1])}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.alt?' <span class="mute">→ '+esc(x.alt)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
-      <span class="li-s t-${c}">${g>0?(S.sub?esc(K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
+      <span class="li-s t-${c}">${S.inc?'im '+esc(cleanName(S.vName))+' ✓':g>0?(S.sub?esc(S.vr?cleanName(S.vName):K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
     +(r.extra||[]).map(x=>`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${qLab(qS(x,f),x.q.unit)}</b> ${esc(x.n)}${x.opt?' <span class="mute">optional</span>':''}</span><span class="li-s t-${hasX(x)?'green':'red'}">${hasX(x)?'da ✓':x.opt?'':'fehlt'}</span></li>`).join('');
-  const missing=[...r.ings.filter(x=>!x.opt&&src(x.id).g<gx(x,f)*.9),...missX(r)];
+  const missing=[...r.ings.filter(x=>!x.opt&&src(x.id,r).g<gx(x,f)*.9),...missX(r)];
   openD(`<h2>${esc(r.name)}</h2>
   <div class="meta">${icon('clock','sm')} ${r.min} Min. ${BREAKFAST_R.has(r.name)?'<span>·</span> Frühstück':''}${dietTag(r)}</div>
   <div class="rstw">${starRow(r.id)}${daysAgo(r.id)!=null?`<span class="note">Zuletzt ${agoTxt(daysAgo(r.id))}${(rate[r.id]||{}).n>1?' · '+rate[r.id].n+'× gekocht':''}</span>`:''}</div>
@@ -1336,21 +1368,21 @@ function openR(id,P){
   $('#cook').onclick=()=>cookDlg(r,P,()=>{if(typeof finishDlg==='function')finishDlg(r,P)});$('#eat').onclick=()=>eatDlg(r,P);
   if(r0.own)$('#ownE').onclick=()=>ownDlg(r0.id);
   if(r.steps.length)$('#cookM').onclick=()=>{closeD();if(typeof cookMode==='function')cookMode(r,P)};
-  if(missing.length)$('#toShop').onclick=()=>{const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
+  if(missing.length)$('#toShop').onclick=()=>{const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
 }
 $('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
 // Verbrauch nach dem Kochen: Mengen sind vorausgefüllt (Rezept x Portionen) und änderbar
 function cookDlg(r,P,after){
   const f=P/r.srv;
-  const rows=r.ings.map(x=>({x,S:src(x.id)})).filter(o=>o.S.g>0).map(({x,S})=>{
-    const inv=items.filter(i=>i.ing===S.id).sort((a,b)=>left(a.exp)-left(b.exp));
+  const rows=r.ings.map(x=>({x,S:src(x.id,r)})).filter(o=>o.S.g>0&&!o.S.inc).map(({x,S})=>{
+    const inv=items.filter(i=>i.ing===S.id&&(S.vr?i.var===S.vr&&!i.cookOk:plain(i))).sort((a,b)=>left(a.exp)-left(b.exp));
     const u=inv[0].unit,stock=fromG(S.g,u,S.id);
     const pre=Math.min(roundU(fromG(gx(x,f),u,S.id),u),roundU(stock,u));
-    return{x,id:S.id,u,stock,pre}});
+    return{x,id:S.id,u,stock,pre,vr:S.vr,nm:S.vr?cleanName(S.vName):K[S.id].name}});
   if(!rows.length){toast('Keine dieser Zutaten im Vorrat');if(after)after();return}
   openD(`<h2>Was hast du verbraucht?</h2><p class="note">Für ${P} Portion${P>1?'en':''} – anpassen, falls es anders war.</p>
-  <div class="cook">${rows.map((o,k)=>`<div class="ck"><div><b>${esc(K[o.id].name)}</b><div class="note">Vorrat ${fmtAmt(o.stock,o.u)} → danach <span data-after="${k}">${fmtAmt(Math.max(0,o.stock-o.pre),o.u)}</span></div></div>
+  <div class="cook">${rows.map((o,k)=>`<div class="ck"><div><b>${esc(o.nm)}</b><div class="note">Vorrat ${fmtAmt(o.stock,o.u)} → danach <span data-after="${k}">${fmtAmt(Math.max(0,o.stock-o.pre),o.u)}</span></div></div>
     <div class="amt"><input data-c="${k}" inputmode="decimal" value="${String(o.pre).replace('.',',')}" aria-label="verbraucht ${esc(K[o.id].name)}"><span>${o.u==='Pck'?'Pck.':o.u}</span><button class="sec mini" data-all="${k}">alles</button></div></div>`).join('')}</div>
   <div class="row"><button class="pri" id="ckGo">Austragen</button><button class="sec" data-close>Abbrechen</button></div>`);
   const box=$('#dlgIn');
@@ -1358,15 +1390,15 @@ function cookDlg(r,P,after){
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const k=b.dataset.all,o=rows[k],inp=box.querySelector(`[data-c="${k}"]`);inp.value=String(Math.round(o.stock*100)/100).replace('.',',');inp.dispatchEvent(new Event('input',{bubbles:true}))});
   $('#ckGo').onclick=()=>{
     const undo=snapshot();let gone=0;justOpened=[];
-    rows.forEach((o,k)=>{const v=pNum(box.querySelector(`[data-c="${k}"]`).value)||0;if(v>0)gone+=consume(o.id,v*unitG(o.u,o.id))});
+    rows.forEach((o,k)=>{const v=pNum(box.querySelector(`[data-c="${k}"]`).value)||0;if(v>0)gone+=consume(o.id,v*unitG(o.u,o.id),o.vr)});
     const op=justOpened.length?` · jetzt offen: ${justOpened.join(', ')}`:'';
     save();closeD();renderAll();toast('Verbrauch eingetragen'+(gone?`, ${gone} aufgebraucht`:'')+op,undo);if(after)after()};
 }
 // Menge (in g bzw. ml) abziehen – zuerst von dem, was am ehesten abläuft, über alle Einheiten hinweg.
 let justOpened=[];
-function consume(ing,g){
+function consume(ing,g,vr){
   let rest=g;
-  for(const it of items.filter(i=>i.ing===ing).sort((a,b)=>left(a.exp)-left(b.exp))){
+  for(const it of items.filter(i=>i.ing===ing&&(vr?i.var===vr&&!i.cookOk:plain(i))).sort((a,b)=>left(a.exp)-left(b.exp))){
     if(rest<=0)break;const have=toG(it),take=Math.min(have,rest);
     it.amt=Math.round((it.amt-fromG(take,it.unit,ing))*1000)/1000;rest-=take;
     if(it.amt>0.001&&toG(it)>=1){const inf=markOpen(it);if(inf)justOpened.push(it.name)}  // Rest übrig: Packung ist jetzt offen
@@ -1481,7 +1513,7 @@ function editDlg(it,pre){
   ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
   ${o.aldi&&o.aldi.p?`<p class="note aldinote">ALDI-Preis ${eur(o.aldi.p)}${o.aldi.per?' ('+eur(o.aldi.per)+' je '+(o.aldi.u==='Stk'?'Stück':o.aldi.u)+')':''}${o.aldi.aktion?' · Aktion':''} · Stand ${pd(o.aldi.stand).toLocaleDateString('de-DE')}</p>`:''}
   <label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">
-  <label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select>
+  <label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select><div id="eVar"></div>
   <div class="lbl">Ort</div><div class="segs" id="eLoc">${LOCS.map(l=>`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${o.loc===l.id}">${icon(l.id)}<span>${l.lab}</span></button>`).join('')}</div>
   <div class="lbl">${isNew?'Menge':'Noch übrig'}</div>
   <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}" aria-label="Menge"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
@@ -1512,7 +1544,11 @@ function editDlg(it,pre){
   stepLbl();
   $('#eName').oninput=()=>{const v=$('#eName').value,m=match(v);if(m&&m!==o.ing)setIng(m,true);if(isNew&&!o.locTouched&&isTK(v))setLoc('tk')};
   suggest($('#eName'),sugFood(Object.values(K)));
-  $('#eIng').onchange=()=>setIng($('#eIng').value,false);
+  $('#eIng').onchange=()=>{setIng($('#eIng').value,false);drawVar()};
+  // Variante (Kräuterquark, Fruchtjoghurt …): Hinweis und Freigabe „wie normale Zutat“
+  const drawVar=()=>{const v=varOf($('#eName').value,$('#eIng').value),B=$('#eVar');if(!B)return;const ck=$('#eCookOk');if(ck)o.cookOk=ck.checked;
+    B.innerHTML=v?`<p class="note varnote">${v==='herzhaft'?'Gewürzte Sorte':'Gesüßte Sorte'} – Rezepte nehmen sie nur als Ersatz bei ${v==='herzhaft'?'herzhaften':'süßen'} Gerichten.</p><label class="tg"><input type="checkbox" id="eCookOk" ${o.cookOk?'checked':''}> Trotzdem wie normale Zutat verwenden</label>`:''};
+  drawVar();$('#eName').addEventListener('input',drawVar);
   $('#eLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){o.locTouched=true;setLoc(b.dataset.l)}};
   $('#eAmt').oninput=()=>{o.amtTouched=true;chkOpen()};
   // Gescannt, aber weniger als die volle Packung: „Ist schon geöffnet“ mit Auswahl, wie lange es noch hält
@@ -1548,6 +1584,7 @@ function editDlg(it,pre){
     if(!isNew&&(amt==null||amt<=0)){items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(name+' ausgetragen',undo);return}
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
     delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;delete rec.aldi;
+    {const v=varOf(rec.name,rec.ing),ck=$('#eCookOk');if(v){rec.var=v;rec.cookOk=!!(ck&&ck.checked)}else{delete rec.var;delete rec.cookOk}}
     delete rec.odays;delete rec.exp0;if(!isNew&&(rec.amt!==it.amt||rec.unit!==it.unit))rec.unitOk=true;
     rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):isCount(it.unit)!==isCount(unit)?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
     // Weniger übrig als vorher: Packung wurde angebrochen
@@ -1676,10 +1713,10 @@ const upU=(v,u)=>u==='g'||u==='ml'?Math.ceil(v/5-1e-6)*5:u==='EL'||u==='TL'?Math
 // Was man im Laden als Stück, Dose, Flasche … kauft, steht auch so auf der Liste
 const buyG=(id,g)=>PIECE.has(id)?{amt:upU(g/pw(id),'Stk'),unit:'Stk'}:K[id].unit&&isCount(K[id].unit)?{amt:upU(g/pw(id),K[id].unit),unit:K[id].unit}:{amt:Math.max(10,Math.ceil(g/10-1e-6)*10),unit:K[id].unit==='l'?'ml':'g'};
 // Was für ein Rezept (Faktor f = gewünschte Portionen) noch gekauft werden muss: Bedarf minus Vorrat, in der Einheit des Rezepts; Stück, Dosen, Packungen aufgerundet
-function buyQ(x,f){
+function buyQ(x,f,r){
   if(!x.id)return{amt:upU(qS(x,f),x.q.unit),unit:x.q.unit};
-  if(x.q&&!x.no&&!x.from&&x.q.unit!=='EL'&&x.q.unit!=='TL'){const u=x.q.unit;return{amt:upU(Math.max(0,qS(x,f)-src(x.id).g/rG(1,u,x.id)),u),unit:u}}
-  return buyG(x.id,gx(x,f)-src(x.id).g)}
+  if(x.q&&!x.no&&!x.from&&x.q.unit!=='EL'&&x.q.unit!=='TL'){const u=x.q.unit;return{amt:upU(Math.max(0,qS(x,f)-src(x.id,r).g/rG(1,u,x.id)),u),unit:u}}
+  return buyG(x.id,gx(x,f)-src(x.id,r).g)}
 // „3 Milch“, „500 g Hack“ -> Menge und Name
 function shopIn(t){t=t.trim();if(/^\d+([.,]\d+)?\s*(x\s+|[a-zäöü]+\.?\s+|\s)\S/i.test(t)){const p=parseIng(t.replace(/^(\d+)\s*x\s+/i,'$1 '));if(p&&!p.spice)return{name:p.n.charAt(0).toUpperCase()+p.n.slice(1),ing:p.id||match(p.n),q:{amt:p.amt,unit:p.unit}}}
   return{name:t,ing:match(t)}}
@@ -2245,7 +2282,7 @@ const KN={gouda:'Käse',speck:'Speck',sojasauce:'Sojasauce',bohnen:'Grüne Bohne
 const KSTK={eier:['Ei','Eier'],zwiebel:['Zwiebel','Zwiebeln'],paprika:['Paprika','Paprika'],gurke:['Gurke','Gurken'],zucchini:['Zucchini','Zucchini'],apfel:['Apfel','Äpfel'],banane:['Banane','Bananen'],avocado:['Avocado','Avocados'],zitrone:['Zitrone','Zitronen'],brokkoli:['Brokkoli','Brokkoli'],lauch:['Stange Lauch','Stangen Lauch'],mozzarella:['Kugel Mozzarella','Kugeln Mozzarella']};
 // Sammelzutaten heißen wie im Rezepttext (Lachs, Thunfisch, Erbsen, Apfelmus …)
 const KTXT={fisch:['Räucherlachs','Thunfisch','Fischstäbchen','Lachs'],tkgemuese:['Erbsen'],obstkonserve:['Apfelmus'],nudeln:['Spaghetti','Tortellini','Lasagneplatten'],pommes:['Kroketten'],wuerstchen:['Currywurst'],schwein:['Schnitzel']};
-function kitch(x,f,r){const S=src(x.id),id=S.id||x.id,same=id===x.id,g=gx(x,f);
+function kitch(x,f,r){const S=src(x.id,r),id=S.id||x.id,same=id===x.id,g=gx(x,f);
   const hay=(r?r.name+' '+r.steps.join(' '):'').toLowerCase(),alt=same&&!x.from&&r&&(KTXT[id]||[]).find(w=>w!=='Currywurst'&&hay.includes(w.toLowerCase()));
   if(x.q&&!x.no&&!x.from)return[qLab(qS(x,f),x.q.unit).replace(' Stück',''),x.n||KN[id]||shortN(id),''];
   const gr=v=>fmtAmt(v>=100?Math.round(v/10)*10:v>=20?Math.round(v/5)*5:Math.max(1,Math.round(v)),K[id].unit==='l'?'ml':'g');

@@ -3,7 +3,7 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=11;
+const BK_FORMAT_VERSION=12;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
@@ -15,7 +15,8 @@ const BK_AENDERUNGEN=[
  [8,'Einkaufsliste: „q“ (Mengen). Eigene Rezepte dürfen Zutaten mit id = null enthalten (der App unbekannt, nur Name und Menge).'],
  [9,'Dazu: „ratings“ (Sterne, zuletzt gekocht). Einkaufsliste: „fix“, „m“ und „pid“. Vorrat: „ls“. Neue Einstellung „toStock“.'],
  [10,'Dazu: „spend“ (Ausgaben je Kassenbon). Weggeworfen: „part“ (angebrochener Anteil).'],
- [11,'Dazu: „budget“ (Betrag, Zeitraum, für wen, wofür).']
+ [11,'Dazu: „budget“ (Betrag, Zeitraum, für wen, wofür).'],
+ [12,'Vorrat: „var“ (herzhaft/suess = gewürzte bzw. gesüßte Sorte wie Kräuterquark) und „cookOk“ (trotzdem wie normale Zutat verwenden); Produkte: „aldi“ (ALDI-Regalpreis zum Barcode).']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
@@ -32,7 +33,7 @@ const BK_AUFBAU={
   loc:'Lagerort, siehe verzeichnisse.lagerorte',amt:'aktuelle Restmenge in „unit“',amt0:'Menge beim Eintragen (für den Füllstand)',unit:'Einheit, siehe verzeichnisse.einheiten',
   exp:'haltbar bis (JJJJ-MM-TT, leer = ohne Datum)',added:'eingetragen am (JJJJ-MM-TT)',opened:'geöffnet am (JJJJ-MM-TT); fehlt = ungeöffnet',
   price:'bezahlter Preis in Euro für diese Zeile des Kassenbons (alle Stück zusammen)',store:'Laden laut Kassenbon',rest:'nur bei Resten: {rid: Rezept-ID, name: Rezeptname, n: Nährwerte je Portion (Reihenfolge = naehrwertSpalten)}; Menge in Portionen',
-  ls:'über die Einkaufsliste in den Vorrat gekommen am (JJJJ-MM-TT); ein Kassenbon ersetzt den Eintrag',ean:'Barcode, falls gescannt',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
+  ls:'über die Einkaufsliste in den Vorrat gekommen am (JJJJ-MM-TT); ein Kassenbon ersetzt den Eintrag',ean:'Barcode, falls gescannt',var:'herzhaft oder suess, wenn es eine gewürzte bzw. gesüßte Sorte ist (z. B. Kräuterquark, Fruchtjoghurt); Rezepte nehmen sie dann nur als passenden Ersatz',cookOk:'true = trotzdem wie die normale Zutat verwenden',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
  products:['Zwischenspeicher für gescannte Barcodes (Open Food Facts), damit ein Produkt nicht erneut gesucht werden muss.','Vorrat › Scannen',{
   '<Barcode>':'{name, brand, ing, nut (wie bei items), …}'}],
  learned:['Gelernte Zuordnungen von Kassenbon-Namen zu Zutaten (aus deinen Korrekturen).','Einkauf › Bon einlesen',{
