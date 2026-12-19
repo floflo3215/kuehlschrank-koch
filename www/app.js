@@ -1652,7 +1652,7 @@ async function lookup(ean){
   if(!p.name){const a=await aldiPick(ean);if(a){p=a;prodCache[ean]=p;saveP()}}
   const ing=scanIng(p),sz=scanSize(p,ing);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name,aldi:p.aldi||null});
+  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name,aldi:p.aldi||null});
   if(!p.name){toast('Barcode noch unbekannt – Namen eintragen, beim nächsten Scan kennt die App das Produkt');setTimeout(()=>{const n=$('#eName');if(n)n.focus()},50)}
 }
 
@@ -1781,7 +1781,7 @@ async function scanShop(s,ean){
   const want=s.ing||match(s.name),ing=scanIng(p)||(!p.name?want:null),sz=scanSize(p,ing),v=scanVerdict(s,p,ing);
   v.n=(s.pids||[]).length+(s.pid&&s.done?1:0);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v,aldi:p.aldi||null})}
+  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v,aldi:p.aldi||null})}
 $('#sList').onclick=e=>{
   if(lpDone){lpDone=false;return}
   if(e.target.closest('#sClear')){const undo=snapshot();shop=shop.filter(s=>!s.done);save();renderShop();toast('Erledigte gelöscht',undo);return}

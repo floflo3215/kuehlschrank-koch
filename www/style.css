@@ -811,6 +811,7 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 
 /* ALDI-Auswahl für unbekannte Barcodes */
 .aplist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:10px 0}
-.apitem{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:0;height:auto;line-height:1.25;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#dde3ea);background:var(--card,#fff);font:inherit;color:inherit}
-.apitem small{opacity:.7;margin-top:2px}
+.apitem{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-height:58px;height:auto;padding:10px 14px;text-align:left;line-height:1.3;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:400}
+.apitem b{font-weight:650}
+.apitem small{color:var(--mute,#6b7a89);font-size:13px}
 .aldinote{font-weight:600}
