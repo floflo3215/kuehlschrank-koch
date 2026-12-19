@@ -1479,6 +1479,7 @@ function editDlg(it,pre){
   openD(`<h2>${SH?'Gescannt für „'+esc(SH.name)+'“':isNew?'Eintragen':esc(o.name)}</h2>
   ${VD?`<div class="scanres ${VD.cls}"><p>${VD.cls==='ok'?icon('check','sm')+' ':''}${esc(VD.txt)}</p>${VD.n?`<small>Für „${esc(SH.name)}“ schon ${VD.n}× gescannt</small>`:''}</div>`:''}
   ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
+  ${o.aldi&&o.aldi.p?`<p class="note aldinote">ALDI-Preis ${eur(o.aldi.p)}${o.aldi.per?' ('+eur(o.aldi.per)+' je '+(o.aldi.u==='Stk'?'Stück':o.aldi.u)+')':''}${o.aldi.aktion?' · Aktion':''} · Stand ${pd(o.aldi.stand).toLocaleDateString('de-DE')}</p>`:''}
   <label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">
   <label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select>
   <div class="lbl">Ort</div><div class="segs" id="eLoc">${LOCS.map(l=>`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${o.loc===l.id}">${icon(l.id)}<span>${l.lab}</span></button>`).join('')}</div>
@@ -1546,13 +1547,15 @@ function editDlg(it,pre){
     if(ing&&!st)staples=staples.filter(s=>s.ing!==ing);
     if(!isNew&&(amt==null||amt<=0)){items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(name+' ausgetragen',undo);return}
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
-    delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;
+    delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;delete rec.aldi;
     delete rec.odays;delete rec.exp0;if(!isNew&&(rec.amt!==it.amt||rec.unit!==it.unit))rec.unitOk=true;
     rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):isCount(it.unit)!==isCount(unit)?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
     // Weniger übrig als vorher: Packung wurde angebrochen
     const autoOpen=!isNew&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
     if(isNew&&o.ean){prodCache[o.ean]={...(prodCache[o.ean]||{}),name:rec.name,brand:o.brand||'',ing:rec.ing,mine:{amt:rec.amt0,unit:rec.unit}};saveP()}
     if(isNew&&SH){rec.ls=today();if(SH.pid&&items.some(i=>i.id===SH.pid))(SH.pids=SH.pids||[]).push(rec.id);else SH.pid=rec.id;SH.done=true}
+    // Gescanntes ALDI-Produkt: Regalpreis zählt wie ein Bon-Preis für Rezeptpreise und Budget (Aktionspreise nicht)
+    if(isNew&&o.aldi&&o.aldi.p&&!o.aldi.aktion&&ing)recordPrices([{ing,name:rec.name,price:o.aldi.p,amt:o.aldi.amt||rec.amt0,unit:o.aldi.amt?o.aldi.unit:rec.unit}],'ALDI (Scan)');
     if(isNew){items.push(rec);recordBuy([rec])}else items[items.findIndex(i=>i.id===o.id)]=rec;
     if(!isNew&&it.ing!==ing)learn(name,{ing,loc:rec.loc});
     if(SH){save();closeD();renderAll();toast(`${name}: ${fmtAmt(rec.amt,rec.unit)} → ${LOCN[rec.loc]||'Vorrat'} · „${SH.name}“ abgehakt`,undo);if(more)scanFor(SH);return}
@@ -1597,6 +1600,26 @@ async function eanOnline(ean){
     const p={name:(q.product_name_de||q.product_name||q.generic_name_de||'').trim(),brand:(q.brands||'').split(',')[0].trim(),qty:q.quantity||'',pq:num(q.product_quantity),pu:q.product_quantity_unit||'',
        cats:(q.categories_tags||[]).join(' '),nut:{kcal:num(n['energy-kcal_100g']),p:num(n.proteins_100g),ch:num(n.carbohydrates_100g),f:num(n.fat_100g)}};
     if(Object.values(p.nut).every(v=>v===null))p.nut=null;return p.name?p:null}catch(e){return null}}
+// ALDI-Sortiment (aldi.json, Stand siehe Datei): Regalpreis zu bekannten Barcodes und Auswahlliste für unbekannte Barcodes
+let aldiDB=null;
+async function aldiData(){if(!aldiDB){try{aldiDB=await (await fetch('aldi.json')).json()}catch(e){aldiDB={p:[],e:{}}}}return aldiDB}
+const aldiRec=(r,stand)=>r?{n:r[0],b:r[1],amt:r[2],unit:r[3],p:r[4],per:r[5],u:r[6],aktion:!!r[7],stand}:null;
+async function aldiOf(ean){const D=await aldiData(),e=D.e||{};const i=e[ean]??e['0'+ean]??e[ean.replace(/^0+/,'')];return i==null?null:aldiRec(D.p[i],D.stand)}
+const aldiName=n=>cleanName(String(n).replace(/\s*\d+([.,]\d+)?\s*(kg|g|ml|l)\b/i,'').replace(/\s+,/g,',').replace(/,\s*$/,'').trim());
+// Unbekannter Barcode: passendes ALDI-Produkt antippen – die App merkt sich den Barcode
+function aldiPick(ean,hint){return new Promise(async res=>{const D=await aldiData();if(!D.p||!D.p.length)return res(null);
+  let done=false;const fin=v=>{if(!done){done=true;res(v)}};
+  openD(`<h2>Barcode noch unbekannt</h2><p class="note">Ist es ein ALDI-Produkt? Einmal antippen – beim nächsten Scan kennt die App es. Barcode ${esc(ean)}</p>
+  <input id="apQ" placeholder="Produkt suchen, z. B. Milch, Salami" autocomplete="off" value="${esc(hint||'')}"><div id="apL" class="aplist"></div>
+  <div class="row"><button class="sec" id="apNo">Nicht dabei – selbst eintragen</button></div>`);
+  const draw=()=>{const q=nq($('#apQ').value).split(' ').filter(w=>w.length>1),L=$('#apL');if(!L)return;
+    if(!q.length){L.innerHTML='<p class="note">Ein paar Buchstaben vom Produktnamen eintippen.</p>';return}
+    let hits=[];for(let i=0;i<D.p.length;i++){const r=D.p[i],t=nq(r[0]+' '+r[1]);if(q.every(w=>t.includes(w)))hits.push(i)}
+    const sc=i=>{const n=nq(D.p[i][0]);return (n.startsWith(q[0])?0:n.split(' ').some(w=>w.startsWith(q[0]))?1:2)*1000+n.length};hits=hits.sort((x,y)=>sc(x)-sc(y)).slice(0,40);
+    L.innerHTML=hits.map(i=>{const r=D.p[i];return`<button class="apitem" data-i="${i}"><b>${esc(r[0])}</b><small>${esc([r[1],eur(r[4])].filter(Boolean).join(' · '))}</small></button>`}).join('')||'<p class="note">Nichts gefunden – anders schreiben oder selbst eintragen.</p>';
+    $$('#apL .apitem').forEach(b=>b.onclick=()=>{const r=D.p[+b.dataset.i];fin({name:aldiName(r[0]),brand:r[1],pq:r[2],pu:r[3],qty:r[2]?r[2]+' '+r[3]:'',cats:'',nut:null,src:'aldi',aldi:aldiRec(r,D.stand)})})};
+  $('#apQ').oninput=draw;draw();setTimeout(()=>{const q=$('#apQ');if(q)q.focus()},50);
+  $('#apNo').onclick=()=>fin(null)})}
 // Menge aus dem Produkt immer in g bzw. ml (kg/l/cl umgerechnet); ohne Angabe die übliche Packungsgröße
 const LIQ=new Set(['milch','pflanzendrink','sahne','oel','essig','sojasauce','saft','wasser','limo','bier','wein','spirituosen']);
 function scanSize(p,ing){
@@ -1622,12 +1645,14 @@ async function getProd(ean){
     p=await eanLocal(ean)||await eanOnline(ean);
     if(p){prodCache[ean]=p;saveP()}
   }
+  if(p&&p.name&&!('aldi' in p)){p.aldi=await aldiOf(ean);prodCache[ean]=p;saveP()}
   return p||{name:''}}
 async function lookup(ean){
-  const p=await getProd(ean);
+  let p=await getProd(ean);
+  if(!p.name){const a=await aldiPick(ean);if(a){p=a;prodCache[ean]=p;saveP()}}
   const ing=scanIng(p),sz=scanSize(p,ing);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name});
+  editDlg(null,{name:p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name,aldi:p.aldi||null});
   if(!p.name){toast('Barcode noch unbekannt – Namen eintragen, beim nächsten Scan kennt die App das Produkt');setTimeout(()=>{const n=$('#eName');if(n)n.focus()},50)}
 }
 
@@ -1752,10 +1777,11 @@ function scanVerdict(s,p,ing){const want=s.ing||match(s.name);
   if(catOf(ing)===catOf(want))return{cls:'warn',txt:`Ähnlich, aber nicht dasselbe: das ist ${K[ing].name}, auf der Liste steht „${s.name}“.`};
   return{cls:'bad',txt:`Das ist eher ${K[ing].name} – nicht „${s.name}“.`}}
 async function scanShop(s,ean){
-  const p=await getProd(ean),want=s.ing||match(s.name),ing=scanIng(p)||(!p.name?want:null),sz=scanSize(p,ing),v=scanVerdict(s,p,ing);
+  let p=await getProd(ean);if(!p.name){const a=await aldiPick(ean,s.name);if(a){p=a;prodCache[ean]=p;saveP()}}
+  const want=s.ing||match(s.name),ing=scanIng(p)||(!p.name?want:null),sz=scanSize(p,ing),v=scanVerdict(s,p,ing);
   v.n=(s.pids||[]).length+(s.pid&&s.done?1:0);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v})}
+  editDlg(null,{name:p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v,aldi:p.aldi||null})}
 $('#sList').onclick=e=>{
   if(lpDone){lpDone=false;return}
   if(e.target.closest('#sClear')){const undo=snapshot();shop=shop.filter(s=>!s.done);save();renderShop();toast('Erledigte gelöscht',undo);return}

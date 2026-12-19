@@ -808,3 +808,9 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .bud{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.9rem}
 
 .rprice{text-align:center;margin:4px 0 10px}.rprice small{display:block;color:var(--mute);font-size:.78rem}
+
+/* ALDI-Auswahl für unbekannte Barcodes */
+.aplist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:10px 0}
+.apitem{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:0;height:auto;line-height:1.25;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#dde3ea);background:var(--card,#fff);font:inherit;color:inherit}
+.apitem small{opacity:.7;margin-top:2px}
+.aldinote{font-weight:600}
