@@ -931,8 +931,10 @@ function eatDlg(r,P){
 
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-close]'))closeD()});
 let tT;
-function toast(t,undo){$('#tTxt').textContent=t;$('#tUndo').classList.toggle('hide',!undo);$('#toast').classList.remove('hide');
-  $('#tUndo').onclick=()=>{undo();$('#toast').classList.add('hide')};clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.add('hide'),6000)}
+// act: optionaler zweiter Knopf [Text, Aktion], z. B. „Speichern“ – dann bleibt der Hinweis länger stehen
+function toast(t,undo,act){$('#tTxt').textContent=t;$('#tUndo').classList.toggle('hide',!undo);$('#tAct').classList.toggle('hide',!act);$('#toast').classList.toggle('ask',!!act);
+  if(act){$('#tAct').textContent=act[0];$('#tAct').onclick=()=>{$('#toast').classList.add('hide');act[1]()}}$('#toast').classList.remove('hide');
+  $('#tUndo').onclick=()=>{undo();$('#toast').classList.add('hide')};clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.add('hide'),act?10000:6000)}
 const snapshot=()=>{const s=clone({items,staples,shop,hist,bons,rate});return()=>{rate=s.rate;saveRate();items=s.items;staples=s.staples;shop=s.shop;hist=s.hist;bons=s.bons;save();renderAll()}};
 // wie snapshot, nimmt aber auch Tagebuch-Einträge zurück
 const snapLog=()=>{const u=snapshot(),d=clone(dlog);return()=>{dlog=d;saveH();u()}};
@@ -1161,12 +1163,12 @@ const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}
 const missN=e=>e.miss.length+e.xm+e.low.length;
 const xChips=r=>(r.extra||[]).map(x=>hasX(x)?`<span class="ig ok">${esc(x.n)}</span>`:x.opt?'':`<span class="ig miss">${esc(x.n)}</span>`).join('');
 // Karte für Liste und „Gespeichert“
-function rCard(e,sav){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
-  return`<div class="rw" data-r="${e.r.id}"${isPin(e.r.id)?' data-pinned="1"':''}${sav||isPin(e.r.id)?' data-two="1"':''}><button class="rc" data-r="${e.r.id}">
+function rCard(e){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
+  return`<div class="rw" data-r="${e.r.id}"${isPin(e.r.id)?' data-pinned="1"':''}><button class="rc" data-r="${e.r.id}">
       <div class="rch"><h3>${esc(e.r.name)}</h3><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span></div>
       <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß${cardPrice(e.r)}${cardDiet(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${rateTag(e.r.id)}</div>
       <div class="ings">${cardIngs(e.r)}</div>
-    </button>${sav||isPin(e.r.id)?savBtn(e.r.id):''}${pinBtn(e.r.id)}</div>`}
+    </button>${savBtn(e.r.id)}${pinBtn(e.r.id)}</div>`}
 const pinBtn=id=>`<button class="rpin" data-pin="${id}" aria-pressed="${isPin(id)}" aria-label="${isPin(id)?'Pin lösen':'Anpinnen'}">${icon('pin')}</button>`;
 function renderRez(){
   rateC=null;drawWho();
@@ -1433,11 +1435,14 @@ const isPin=id=>pinL.includes(id),isSav=id=>savL.includes(id);
 function storePS(){store('kk-pins',pinL);store('kk-saved',savL);autoBackup();if(curV==='mrk')renderSaved();else if(curV==='rez')renderRez()}
 function togPS(kind,id){const r=R.find(x=>x.id===id);if(!r)return;const p=pinL.slice(),s=savL.slice(),pin=kind==='pin',on=!(pin?isPin(id):isSav(id));
   if(pin)pinL=on?[id,...pinL]:pinL.filter(x=>x!==id);else savL=on?[id,...savL]:savL.filter(x=>x!==id);storePS();
-  toast(r.name+(pin?(on?' – angepinnt':' – Pin gelöst'):(on?' – gespeichert':' – nicht mehr gespeichert')),()=>{pinL=p;savL=s;storePS()})}
+  const undo=()=>{pinL=p;savL=s;storePS()};
+  // Nicht gespeichert: beim Anpinnen und beim Lösen fragen, sonst ist das Rezept ohne Pin nicht mehr leicht zu finden
+  if(pin&&!isSav(id)){toast(on?'Angepinnt. Auch dauerhaft speichern?':`„${r.name}“ ist nicht gespeichert.`,on?null:undo,['Speichern',()=>{if(!isSav(id))togPS('sav',id)}]);return}
+  toast(r.name+(pin?(on?' – angepinnt':' – Pin gelöst'):(on?' – gespeichert':' – nicht mehr gespeichert')),undo)}
 const savBtn=id=>`<button class="rsav" data-sav="${id}" aria-pressed="${isSav(id)}" aria-label="${isSav(id)?'Nicht mehr speichern':'Speichern'}">${icon('save')}</button>`;
 const tileTap=e=>{const p=e.target.closest('[data-pin]'),s=e.target.closest('[data-sav]');if(p)togPS('pin',p.dataset.pin);else if(s)togPS('sav',s.dataset.sav);return!!(p||s)};
 function renderSaved(){const el=$('#mBody');if(!el)return;const L=savL.map(id=>R.find(r=>r.id===id)).filter(Boolean);
-  el.innerHTML=L.length?L.map(r=>rCard(evalR(viewR(r)||r,portions),true)).join(''):`<div class="empty">Noch nichts gespeichert.<br><br><button class="pri" id="mGo">Zu den Rezepten</button></div>`;
+  el.innerHTML=L.length?L.map(r=>rCard(evalR(viewR(r)||r,portions))).join(''):`<div class="empty">Noch nichts gespeichert.<br><br><button class="pri" id="mGo">Zu den Rezepten</button></div>`;
   if($('#mGo'))$('#mGo').onclick=()=>show('rez')}
 $('#mBody').onclick=e=>{if(tileTap(e))return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
@@ -2320,7 +2325,7 @@ function topHtml(all,wann){
   return`<div class="rw" data-r="${best.r.id}"><button class="rc top" data-r="${best.r.id}"><div class="toplb">${icon('star','sm')} Empfehlung ${wann}</div>
     <div class="rch"><h3>${esc(best.r.name)}</h3><span class="pill green">${best.r.min} Min.</span></div>
     <div class="topwhy">${esc(why.join(' · '))}</div>
-    <div class="meta">${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß${rpTag(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${pinBtn(best.r.id)}</div>`}
+    <div class="meta">${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß${rpTag(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${savBtn(best.r.id)}${pinBtn(best.r.id)}</div>`}
 
 // ================= Reste =================
 const isRest=i=>!!i.rest;
