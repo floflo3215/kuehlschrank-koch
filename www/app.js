@@ -41,6 +41,9 @@ const IC={
  scan:'<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/>',
  cam:'<path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
  doc:'<path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/>',
+ pin:'<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+ leaf:'<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path d="M5 19l8-8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/>',
  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -164,7 +167,7 @@ migSuess();migDrinks();
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock'};
+const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock',marks:'kk-marks'};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -1150,11 +1153,21 @@ function ingChip(x,P,r){
   const d=soonest(S.id),few=g<need*.9&&!x.opt,c=few||(d>1&&d<=3)?'few':d<=1?'hot':'ok';
   return`<span class="ig ${c}">${esc(S.vr?cleanName(S.vName):shortN(S.id))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
 }
-// Fehlende Zutaten überall gleich: rote Zeile „Fehlt: …“ (ganz fehlend) und „zu wenig: …“
-function missLine(e){const m=[...e.miss.map(x=>shortN(x.id)),...missX(e.r).map(x=>x.n)],l=e.low.map(x=>shortN(x.id));
-  return m.length||l.length?`<div class="rmiss">${m.length?`${icon('cart','sm')} <b>Fehlt:</b> ${esc(m.join(', '))}`:''}${m.length&&l.length?' · ':''}${l.length?`<span class="t-orange"><b>zu wenig:</b> ${esc(l.join(', '))}</span>`:''}</div>`:''}
+// Zutaten auf der Karte: Fehlendes zuerst (rot gestrichelt), dann Knappes („wenig“), dann der Rest – ersetzt die frühere Zeile „Fehlt: …“
+const cardIngs=r=>[...r.ings.map(x=>ingChip(x,portions,r)),...(r.extra||[]).map(x=>xChips({extra:[x]}))].filter(Boolean).map((h,i)=>[h.includes('ig miss')?0:h.includes('<i>wenig</i>')?1:2,i,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('');
+// Infozeile der Karte: passt in eine Zeile, vegetarisch/vegan als Blatt
+const cardDiet=r=>dietTag(r).replace('<span class="dtag veg">vegetarisch</span>',`<span class="leaf" role="img" aria-label="vegetarisch">${icon('leaf','sm')}</span>`).replace('<span class="dtag vegan">vegan</span>',`<span class="leaf">${icon('leaf','sm')}vegan</span>`);
+const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}`:''};
 const missN=e=>e.miss.length+e.xm+e.low.length;
 const xChips=r=>(r.extra||[]).map(x=>hasX(x)?`<span class="ig ok">${esc(x.n)}</span>`:x.opt?'':`<span class="ig miss">${esc(x.n)}</span>`).join('');
+// Karte für Liste und „Gemerkt“
+function rCard(e){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
+  return`<div class="rw" data-r="${e.r.id}"${markOf(e.r.id)?' data-pinned="1"':''}><button class="rc" data-r="${e.r.id}">
+      <div class="rch"><h3>${esc(e.r.name)}</h3><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span></div>
+      <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß${cardPrice(e.r)}${cardDiet(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${rateTag(e.r.id)}</div>
+      <div class="ings">${cardIngs(e.r)}</div>
+    </button>${pinBtn(e.r.id)}</div>`}
+const pinBtn=id=>{const m=markOf(id);return`<button class="rpin" data-pin="${id}" aria-pressed="${!!m}" aria-label="${m?'Nicht mehr merken':'Merken'}">${icon('pin')}</button>`};
 function renderRez(){
   rateC=null;drawWho();
   $('#pNum').textContent=portions;
@@ -1165,6 +1178,7 @@ function renderRez(){
   const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
     preis:(a,b)=>rPrice(a.r).e-rPrice(b.r).e||b.score-a.score,
     budget:(a,b)=>{const pm=perMeal()||9e9,oa=rPrice(a.r).e<=pm,ob=rPrice(b.r).e<=pm;return (ob-oa)||(nutriFit(b.r)+b.score/200)-(nutriFit(a.r)+a.score/200)}};
+  daySync();rSug=!fQ.trim()&&!fOwn&&!fIng;const pins=rSug?marks.filter(m=>R.some(r=>r.id===m.id)).sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:(a.d||'9')>(b.d||'9')?1:0):[],gap=rSug&&typeof weekGap==='function'?weekGap():null;
   let L,near=false,all;
   if(fQ.trim()){ // Suche: alle passenden Rezepte, auch wenn nichts davon im Vorrat ist
     all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e});
@@ -1173,10 +1187,13 @@ function renderRez(){
     // „Meine“ und „Rezepte mit …“ zeigen alles, sonst zählt die Tageszeit
     const anyT=fOwn||fIng;
     all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0);
+    if(rSug){all=all.filter(e=>!isSkip(e.r.id)&&!markOf(e.r.id));for(const e of all)e.ds=dayScore(e,gap)}
     L=all.filter(e=>fOwn||fehlt(e)<=fMiss);
+    // weggewischt, bis kaum noch etwas übrig ist: die nächstbesten Rezepte rücken nach
+    if(rSug&&L.length<6&&skipD.ids.length){const h=new Set(L);L.push(...all.filter(e=>!h.has(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds).slice(0,6-L.length))}
     if(!L.length&&all.length){L=all.sort(by.ablauf).slice(0,6);near=true}
     // erst was ganz da ist, dann 1 fehlt, dann mehr; darin Warmes vor Kaltem, dann die gewählte Sortierung
-    else L.sort((a,b)=>Math.min(fehlt(a),2)-Math.min(fehlt(b),2)||(fSort==='ablauf'?a.mr-b.mr:0)||by[fSort](a,b));
+    else L.sort((a,b)=>Math.min(fehlt(a),2)-Math.min(fehlt(b),2)||(fSort==='ablauf'?a.mr-b.mr||(rSug?b.ds-a.ds:0):0)||by[fSort](a,b));
   }
   const flt=fDiets.length||fBase.length||fTime||fGF||fStar;$('#rCount').textContent=fQ.trim()||flt||noLabel()?`${L.length} ${fQ.trim()?'Treffer':L.length===1?'Rezept':'Rezepte'}${noLabel()?' · '+noLabel():''}`:'';
   $('#ownF').classList.toggle('hide',!own.length);$('#ownF').setAttribute('aria-pressed',fOwn);$('#ownF').textContent='Meine '+own.length;$('#ownAdd').classList.toggle('only',own.length>0);
@@ -1185,16 +1202,15 @@ function renderRez(){
   const extra=(typeof restHtml==='function'?restHtml():'')+(!fQ.trim()&&!fOwn&&!fIng&&typeof topHtml==='function'?topHtml(all.filter(e=>!e.mr),MEALS[M][2]):'');
   const tid=(extra.match(/rc top" data-r="([^"]+)/)||[])[1];if(tid&&L.length>1)L=L.filter(e=>e.r.id!==tid); // Top-Rezept nicht doppelt zeigen
   // Überschriften je Gruppe; bei „2 oder mehr fehlen“ erst die besten 8
-  const grp=!fQ.trim()&&!near,gi=e=>Math.min(fehlt(e),2),GN=['Geht mit deinem Vorrat','Es fehlt 1 Zutat','Es fehlen mehrere Zutaten'],far=grp?L.filter(e=>gi(e)===2):[],cut=far.length>10&&!mealAll&&!fOwn?far.length-8:0;
-  if(cut)L=L.slice(0,L.length-cut);
+  const grp=!fQ.trim()&&!near,gi=e=>Math.min(fehlt(e),2),GN=['Geht mit deinem Vorrat','Es fehlt 1 Zutat','Es fehlen mehrere Zutaten'],far=grp?L.filter(e=>gi(e)===2):[];
+  let cut=0;if(rSug&&grp&&fSort==='ablauf'&&!mealAll){const c=[0,0,0],n=L.length;L=L.filter(e=>c[gi(e)]++<DAYCAP[gi(e)]);cut=n-L.length}
+  else if(far.length>10&&!mealAll&&!fOwn){cut=far.length-8;L=L.slice(0,L.length-cut)}
+  if(rSug&&!mealAll)noteShown([...(tid?[tid]:[]),...L.map(e=>e.r.id)]);
+  const pinH=pins.length?`<h3 class="rgh">Gemerkt</h3>`+pins.slice(0,3).map(m=>{return mCard(m,R.find(x=>x.id===m.id),true)}).join('')+(pins.length>3?`<button class="sec rmore" id="pinAll">Alle ${pins.length} gemerkten</button>`:''):'';
   const gh=(e,i)=>grp&&(!i||gi(L[i-1])!==gi(e))?`<h3 class="rgh">${GN[gi(e)]}</h3>`:'';
-  $('#rList').innerHTML=extra+(near?'<p class="note pad">Hier fehlt am wenigsten:</p>':'')+(L.length?L.map((e,i)=>{
-    const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
-    return`${gh(e,i)}<button class="rc" data-r="${e.r.id}">
-      <div class="rch"><h3>${esc(e.r.name)}</h3><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span></div>
-      <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß${rpTag(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${dietTag(e.r)}${rateTag(e.r.id)}</div>
-      <div class="ings">${e.r.ings.map(x=>ingChip(x,portions,e.r)).join('')}${xChips(e.r)}</div>${missLine(e)}
-    </button>`}).join('')+(cut?`<button class="sec rmore" id="rMore">${cut} weitere anzeigen</button>`:''):extra&&grp?'':`<div class="empty">${items.length?(fQ.trim()?`Nichts zu „${esc(fQ.trim())}“ gefunden.`:(fDiets.length||fBase.length||fTime||fGF||noSet().on)?`Kein Rezept passt. <button class="sec mini" id="fDietX">Filter zurücksetzen</button>${noSet().on?`<br><br>Gilt: ${esc(noLabel())}`:''}`:'Mit den aktuellen Filtern passt kein Rezept.'):'Dein Vorrat ist noch leer.<br><br><button class="pri" onclick="window.__kk.show(\'kue\')">Vorrat füllen</button>'}</div>`);
+  $('#rList').innerHTML=pinH+extra+(near?'<p class="note pad">Hier fehlt am wenigsten:</p>':'')+(L.length?L.map((e,i)=>{
+    return gh(e,i)+rCard(e)}).join('')+(cut?`<button class="sec rmore" id="rMore">${cut} weitere anzeigen</button>`:''):extra&&grp?'':`<div class="empty">${items.length?(fQ.trim()?`Nichts zu „${esc(fQ.trim())}“ gefunden.`:(fDiets.length||fBase.length||fTime||fGF||noSet().on)?`Kein Rezept passt. <button class="sec mini" id="fDietX">Filter zurücksetzen</button>${noSet().on?`<br><br>Gilt: ${esc(noLabel())}`:''}`:'Mit den aktuellen Filtern passt kein Rezept.'):'Dein Vorrat ist noch leer.<br><br><button class="pri" onclick="window.__kk.show(\'kue\')">Vorrat füllen</button>'}</div>`);
+  if($('#pinAll'))$('#pinAll').onclick=()=>show('mrk');
   if(cut)$('#rMore').onclick=()=>{mealAll=true;renderRez()};
   const fx=$('#fDietX');if(fx)fx.onclick=()=>{fBase=[];fTime=0;store('kk-base',fBase);store('kk-time',0);fGF=false;store('kk-gf',false);setDiet('alle')};
 }
@@ -1366,14 +1382,15 @@ function openR(id,P){
   ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const sk=(r.drop||[]).filter(x=>{const w=K[x.id].name.split(/[ /(,]/)[0];return w.length>=4&&s.toLowerCase().includes(w.toLowerCase().slice(0,4))});
     const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}${sk.length?` <span class="mute">(entfällt: ${sk.map(x=>esc(K[x.id].name)).join(', ')})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
-  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
+  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${markOf(id)?' on':''}" id="markB">${icon('pin')}${markOf(id)?(markOf(id).d?dayTxt(markOf(id).d):'Gemerkt'):'Merken'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
   $('#dpM').onclick=()=>openR(id,Math.max(1,P-1));$('#dpP').onclick=()=>openR(id,Math.min(12,P+1));
   $('#cook').onclick=()=>cookDlg(r,P,()=>{if(typeof finishDlg==='function')finishDlg(r,P)});$('#eat').onclick=()=>eatDlg(r,P);
+  $('#markB').onclick=()=>dayDlg(id);
   if(r0.own)$('#ownE').onclick=()=>ownDlg(r0.id);
   if(r.steps.length)$('#cookM').onclick=()=>{closeD();if(typeof cookMode==='function')cookMode(r,P)};
   if(missing.length)$('#toShop').onclick=()=>{const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
 }
-$('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
+$('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;const p=e.target.closest('[data-pin]');if(p){pinTap(p.dataset.pin);return}if(Date.now()-rSwT<250)return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
 // Verbrauch nach dem Kochen: Mengen sind vorausgefüllt (Rezept x Portionen) und änderbar
 function cookDlg(r,P,after){
@@ -1409,6 +1426,64 @@ function consume(ing,g,vr){
   const before=items.length;items=items.filter(i=>!(i.ing===ing&&(i.amt<=0.001||toG(i)<1)));
   return before-items.length;
 }
+
+// ================= Merken (Pin, mit Tag) und Vorschläge wegwischen =================
+// marks: [{id, d: 'JJJJ-MM-TT' oder null, t: gemerkt am}] – Reiter „Gemerkt“
+let marks=load('kk-marks',[]).filter(m=>m&&m.id);
+const markOf=id=>marks.find(m=>m.id===id);
+function saveMarks(){store('kk-marks',marks);autoBackup();if(curV==='mrk')renderMarks();else if(curV==='rez')renderRez()}
+function setMark(id,d){const m=markOf(id);if(m)m.d=d||null;else marks.unshift({id,d:d||null,t:today()});saveMarks()}
+function delMark(id){marks=marks.filter(m=>m.id!==id);saveMarks()}
+// Gekocht: Termin ist erledigt, das Rezept bleibt gemerkt
+function markDone(id){const m=markOf(id);if(m&&m.d){m.d=null;saveMarks()}}
+const dayTxt=d=>d===today()?'Heute':d===addDays(1)?'Morgen':pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
+function dayDlg(id,after){const r=R.find(x=>x.id===id),m=markOf(id);if(!r)return;
+  openD(`<h2>${esc(r.name)}</h2><div class="lbl">Wann kochen?</div><div class="daygrid" id="dyG">${[0,1,2,3,4,5,6].map(n=>{const d=addDays(n);return`<button class="chip" data-d="${d}" aria-pressed="${!!m&&m.d===d}">${dayTxt(d)}</button>`}).join('')}<button class="chip" data-d="" aria-pressed="${!!m&&!m.d}">Ohne Tag</button></div>
+  ${m?'<div class="row"><button class="sec danger" id="dyX">Nicht mehr merken</button></div>':''}`);
+  $('#dyG').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;setMark(id,d);closeD();toast(d?`Gemerkt für ${dayTxt(d)}`:'Gemerkt');if(after)after()};
+  if(m)$('#dyX').onclick=()=>{const old=marks.slice();delMark(id);closeD();toast('Nicht mehr gemerkt',()=>{marks=old;saveMarks()})}}
+// Gemerkte Kachel; der Tag steht anstelle der Uhr in der Infozeile
+function mCard(m,r,day){const h=rCard(evalR(viewR(r)||r,portions));return day&&m.d?h.replace(`<div class="meta">${icon('clock','sm')}`,()=>`<div class="meta"><b class="mday">${dayTxt(m.d)}</b>`):h}
+function renderMarks(){const el=$('#mBody');if(!el)return;const t=today(),L=marks.map(m=>({m,r:R.find(r=>r.id===m.id)})).filter(x=>x.r);
+  const gr=[['Liegen geblieben',x=>x.m.d&&x.m.d<t],['Heute',x=>x.m.d===t],['Morgen',x=>x.m.d===addDays(1)],['Später',x=>x.m.d>addDays(1)],['Ohne Tag',x=>!x.m.d]];
+  el.innerHTML=L.length?gr.map(([n,f])=>{const G=L.filter(f).sort((a,b)=>(a.m.d||'').localeCompare(b.m.d||''));if(!G.length)return'';
+    return`<h3 class="rgh">${n}</h3>`+G.map(({m,r})=>`<div class="mkw">${mCard(m,r,m.d&&m.d!==t&&m.d!==addDays(1))}<button class="mkd" data-day="${m.id}" aria-pressed="${!!m.d}" aria-label="${m.d?'Tag ändern: '+dayTxt(m.d):'Tag wählen'}">${icon('cal')}</button></div>`).join('')}).join('')
+    :`<div class="empty">Noch nichts gemerkt.<br><br><button class="pri" id="mGo">Zu den Rezepten</button></div>`;
+  if($('#mGo'))$('#mGo').onclick=()=>show('rez')}
+$('#mBody').onclick=e=>{const d=e.target.closest('[data-day]');if(d){dayDlg(d.dataset.day);return}const p=e.target.closest('[data-pin]');if(p){pinTap(p.dataset.pin);return}const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
+
+// ---- Vorschläge: täglicher Wechsel und Wegwischen ----
+// Reihenfolge je Tag neu: Vorrat (was da ist, was bald abläuft) + Nährstoffe, die diese Woche fehlen + Tageszufall;
+// was gestern schon oben stand, rückt nach hinten. Innerhalb eines Tages bleibt die Reihenfolge gleich.
+let shownD=load('kk-shown',{d:'',ids:[],prev:[]}),skipD=load('kk-skip',{d:'',ids:[]}),nutC={d:'',m:new Map()};
+function daySync(){const t=today();if(shownD.d!==t){shownD={d:t,ids:[],prev:shownD.ids||[]};store('kk-shown',shownD)}if(skipD.d!==t)skipD={d:t,ids:[]};if(nutC.d!==t)nutC={d:t,m:new Map()}}
+const isSkip=id=>skipD.d===today()&&skipD.ids.includes(id);
+function dayRnd(id){let h=2166136261;for(const c of today()+id){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>15;h=Math.imul(h,2246822507);h^=h>>>13;return(h>>>0)/4294967296}
+// gestern Gezeigtes pausiert einen Tag, außer es braucht etwas auf, das bald abläuft
+const dayAdj=e=>dayRnd(e.r.id)*30-(!e.urg&&shownD.prev.includes(e.r.id)?100:0);
+const DAYCAP=[6,8,8];                   // so viele je Gruppe (alles da / 1 fehlt / mehr fehlt), Rest hinter „weitere anzeigen“
+function dayScore(e,gap){const k=e.r.id+(gap&&gap.low?gap.low.k:'');let v=nutC.m.get(k);
+  if(v==null){v=nutriFit(e.r)*8;if(gap&&gap.low){const n=nOfRecipe(e.r,1)[NI[gap.low.k]]||0;v+=Math.min(1,n/(gap.low.goal/3))*45}nutC.m.set(k,v)}
+  return e.score+v+dayAdj(e)}
+function noteShown(ids){const s=new Set(shownD.ids),n=s.size;for(const i of ids)s.add(i);if(s.size!==n&&s.size<=80){shownD.ids=[...s];store('kk-shown',shownD)}}
+function skipRec(id){const r=R.find(x=>x.id===id);daySync();if(!r||isSkip(id))return;skipD.ids.push(id);store('kk-skip',skipD);renderRez();
+  toast(r.name+' – heute weg',()=>{skipD.ids=skipD.ids.filter(x=>x!==id);store('kk-skip',skipD);renderRez()})}
+let rSug=false,rDr=null,rSwT=0;const RL=$('#rList');
+RL.addEventListener('pointerdown',e=>{const c=e.target.closest('.rw>.rc');if(!c||e.button>0||!rSug||c.parentElement.dataset.pinned)return;rDr={c,w:c.parentElement,x:e.clientX,y:e.clientY,dx:0,mode:null,id:e.pointerId,tr:[[performance.now(),0]]}});
+RL.addEventListener('pointermove',e=>{const d=rDr;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
+  if(!d.mode){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){d.mode='h';try{d.c.setPointerCapture(e.pointerId)}catch(_){}d.c.style.transition='none';d.w.classList.add('drag')}else if(Math.abs(dy)>10)d.mode='v'}
+  if(d.mode!=='h')return;e.preventDefault();d.dx=dx;const n=performance.now();d.tr.push([n,dx]);while(d.tr.length>2&&n-d.tr[0][0]>90)d.tr.shift();
+  d.c.style.transform=`translateX(${dx}px) rotate(${dx/60}deg)`;d.w.classList.toggle('far',Math.abs(dx)>70)});
+const rEnd=e=>{const d=rDr;if(!d||e.pointerId!==d.id)return;rDr=null;if(d.mode!=='h')return;rSwT=Date.now();
+  const a=d.tr[0],z=d.tr[d.tr.length-1],v=z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0,ok=e.type==='pointerup'&&(Math.abs(d.dx)>70||(Math.abs(v)>.4&&Math.abs(d.dx)>25&&v*d.dx>0));
+  d.c.style.transition='transform .16s ease-out';
+  if(!ok){d.c.style.transform='';setTimeout(()=>d.w.classList.remove('drag','far'),160);return}
+  d.c.style.transform=`translateX(${d.dx>0?115:-115}%) rotate(${d.dx>0?6:-6}deg)`;if(typeof buzz==='function')buzz();setTimeout(()=>skipRec(d.w.dataset.r),150)};
+RL.addEventListener('pointerup',rEnd);RL.addEventListener('pointercancel',rEnd);
+RL.addEventListener('keydown',e=>{const c=e.target.closest('.rw>.rc');if(e.key==='Delete'&&c&&rSug&&!c.parentElement.dataset.pinned)skipRec(c.dataset.r)});
+// Pin auf der Kachel
+function pinTap(id){const r=R.find(x=>x.id===id),old=marks.slice();if(!r)return;if(markOf(id))delMark(id);else setMark(id,null);
+  toast(markOf(id)?'Gemerkt: '+r.name:'Nicht mehr gemerkt',()=>{marks=old;saveMarks()})}
 
 // ================= Vorrat =================
 let curLoc='kuehl',vSort='ablauf',vCat='',vQ='';
@@ -2132,11 +2207,11 @@ $('#logo').onclick=bkDlg;
 // ================= Navigation & Kopf =================
 // Vier Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Einkauf → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
 const SECS=[
- {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Rezepte']]},
+ {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Rezepte'],['mrk','Gemerkt']]},
  {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check']]},
  {id:'ein',name:'Einkauf',ic:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',subs:[['ein','Liste'],['ang','Angebote']]},
  {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute'],['woc','Woche'],['zie','Ziele']]}];
-const SUBIC={aus:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+const SUBIC={mrk:'<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',aus:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
  kue:'<path d="M4 7h16M4 12h16M4 17h10"/>',chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',ein:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',
  heu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',woc:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',zie:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 const secOf=v=>SECS.findIndex(s=>s.subs.some(x=>x[0]===v));
@@ -2152,8 +2227,8 @@ function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.c
   const t=$('#secTitle');t.classList.toggle('hide',!one);t.textContent=one?S.subs[0][1]:'';
   el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
 // renderAll baut nur die sichtbare Ansicht neu auf, die anderen erst beim Öffnen – sonst ruckelt jeder Tipp auf −/+
-const VIEWS={rez:()=>renderRez(),kue:()=>renderVorrat(),chk:()=>renderCheck(),ein:()=>renderShop(),heu:()=>renderHeute(),ang:()=>renderAngebote()};
-function show(v){if(v==='rez'||v==='kue'||v==='chk'||v==='ein')VIEWS[v]();if(v==='ang')renderAngebote();if(v==='aus')renderAus();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
+const VIEWS={rez:()=>renderRez(),mrk:()=>renderMarks(),kue:()=>renderVorrat(),chk:()=>renderCheck(),ein:()=>renderShop(),heu:()=>renderHeute(),ang:()=>renderAngebote()};
+function show(v){if(v==='mrk'||v==='rez'||v==='kue'||v==='chk'||v==='ein')VIEWS[v]();if(v==='ang')renderAngebote();if(v==='aus')renderAus();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
   const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){const d=(si-secI+NSEC)%NSEC;rot-=(d===NSEC-1?-1:d)*STEP;secI=si}}
   closeBub();placeDial();renderSub();scrollTo(0,0);document.dispatchEvent(new Event('kk-view'))}
@@ -2250,17 +2325,17 @@ function topHtml(all,wann){
   const gap=weekGap(),ok=all.filter(e=>e.miss.length===0&&e.low.length===0);
   const pool=ok.length?ok:all.filter(e=>e.miss.length<=1);if(!pool.length)return'';
   const per=e=>{const n=nOfRecipe(e.r,1);return gap&&gap.low?n[NI[gap.low.k]]:0};
-  const sc=e=>e.score+(gap&&gap.low?per(e)/gap.low.goal*220:0);
+  const sc=e=>e.score+(gap&&gap.low?per(e)/gap.low.goal*220:0)+dayAdj(e);
   const best=pool.slice().sort((a,b)=>sc(b)-sc(a))[0];
   const urgent=items.filter(i=>best.r.ings.some(x=>src(x.id).id===i.ing)&&left(i.exp)<=3).map(i=>i.name);
   const why=[];
   if(gap&&gap.low){const v=per(best);why.push(`+${fmtN(v)} ${gap.low.unit} ${gap.low.name}, fehlt dir diese Woche`)}
   if(urgent.length)why.push('verbraucht '+urgent.slice(0,3).join(', '));
   if(!why.length)why.push(best.miss.length+best.xm?'fast alles da':'alles da');
-  return`<button class="rc top" data-r="${best.r.id}"><div class="toplb">${icon('star','sm')} Empfehlung ${wann}</div>
+  return`<div class="rw" data-r="${best.r.id}"><button class="rc top" data-r="${best.r.id}"><div class="toplb">${icon('star','sm')} Empfehlung ${wann}</div>
     <div class="rch"><h3>${esc(best.r.name)}</h3><span class="pill green">${best.r.min} Min.</span></div>
     <div class="topwhy">${esc(why.join(' · '))}</div>
-    <div class="meta">${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß${rpTag(best.r)}${rateTag(best.r.id)}</div><div class="ings">${best.r.ings.map(x=>ingChip(x,portions,best.r)).join('')}${xChips(best.r)}</div>${missLine(best)}</button>`}
+    <div class="meta">${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß${rpTag(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${pinBtn(best.r.id)}</div>`}
 
 // ================= Reste =================
 const isRest=i=>!!i.rest;
@@ -2285,7 +2360,7 @@ function onRest(e){const b=e.target.closest('[data-rest]');if(!b)return false;
 
 // Nach dem Kochen: wer hat gegessen, und bleiben Reste übrig?
 function finishDlg(r,P){
-  const per=nOfRecipe(r,1),me=(curU()||{}).id;cooked(r.id);renderRez();
+  const per=nOfRecipe(r,1),me=(curU()||{}).id;cooked(r.id);markDone(r.id);renderRez();
   openD(`<h2>Guten Appetit!</h2><p class="note">${esc(r.name)} · ${P} Portion${P>1?'en':''} gekocht</p>
   <div class="lbl">Wie hat es geschmeckt?</div>${starRow(r.id)}
   ${users.length?`<div class="lbl">Wer hat gegessen?</div><div class="ehs">${users.map(x=>`<label class="eh"><input type="checkbox" data-fu="${x.id}" ${x.id===me?'checked':''}> <span>${esc(x.name)}</span><input type="number" inputmode="decimal" step="0.5" min="0.5" value="1" data-fp="${x.id}" aria-label="Portionen"> <span class="mute">Port.</span></label>`).join('')}</div>`:''}
@@ -2681,5 +2756,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={get marks(){return marks},setMark,markDone,skipRec,dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }

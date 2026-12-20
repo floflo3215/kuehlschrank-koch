@@ -803,7 +803,6 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 
 .uask{background:var(--orangebg);border:2px solid var(--orange);border-radius:14px;padding:10px 12px;margin:0 0 12px}.uq{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}.uq span{flex:1;min-width:140px}
 
-.rmiss{margin-top:8px;font-size:.88rem;color:var(--red);text-align:left}.rmiss .ic{vertical-align:-2px}
 
 .bud{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:.9rem}
 
@@ -815,3 +814,27 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .apitem b{font-weight:650}
 .apitem small{color:var(--mute,#6b7a89);font-size:13px}
 .aldinote{font-weight:600}
+
+/* Rezeptkarte: kompakt – Titel, eine Infozeile, Zutaten */
+.rc{padding:11px 13px;margin-top:8px}
+.rc .meta{margin:3px 0 7px;gap:4px 5px;line-height:1.35}
+.rc .ings{gap:5px}.rc.top .ings{margin-top:7px}
+.rc .ig{padding:2px 8px;border-radius:8px;font-size:12.5px}
+.rc .ig.miss{border-color:var(--red);color:var(--red)}
+.rc .dtag{margin-left:0}
+.leaf{display:inline-flex;align-items:center;gap:2px;color:var(--green);font-weight:700}.leaf .ic{width:15px;height:15px}
+
+/* Gemerkt */
+.mkw{position:relative}
+.mkd{position:absolute;right:42px;top:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}.mkd .ic{width:20px;height:20px}.mkd[aria-pressed=true]{color:var(--green)}
+.daygrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.daygrid .chip{padding:0 4px;min-height:48px;border-radius:12px;font-size:13.5px}
+.acts .on{border-color:var(--green);color:var(--green)}
+/* Kachel: Pin und Wegwischen */
+.rw{position:relative;margin-top:8px;border-radius:var(--r)}.rw>.rc{margin-top:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rw.drag{background:var(--soft);overflow:hidden}.rw.drag>.rpin{visibility:hidden}.rw.drag>.rc{z-index:1}
+.rw.drag::before,.rw.drag::after{content:"Weg";position:absolute;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute)}.rw.drag::before{left:18px}.rw.drag::after{right:18px}
+.rw.far::before,.rw.far::after{color:var(--red)}
+.rw .rch,.rw .toplb{padding-right:34px}.mkw .rw .rch{padding-right:76px}
+.rpin{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}
+.rpin .ic{width:20px;height:20px}.rpin[aria-pressed=true]{color:var(--green)}.rpin[aria-pressed=true] .ic{fill:currentColor}
+.mday{color:var(--green)}
