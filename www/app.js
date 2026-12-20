@@ -68,7 +68,10 @@ const fKey=(ing,name)=>{const n=nq(name||''),g=ing?catOf(ing):'-',w=n&&FI_WORD.f
 const LOCS=[{id:'kuehl',name:'Kühlschrank',lab:'Kühl&shy;schrank'},{id:'kammer',name:'Speisekammer',lab:'Speise&shy;kammer'},{id:'tk',name:'Tiefkühler',lab:'Tief&shy;kühler'},{id:'suess',name:'Süßigkeiten',lab:'Süßig&shy;keiten'},{id:'getraenke',name:'Getränke',lab:'Ge&shy;tränke'}];
 const LOCN=Object.fromEntries(LOCS.map(l=>[l.id,l.name]));
 const DEFLOC={};
-'mais kidney kichererbsen passiert nudeln reis haferflocken mehl linsen kokosmilch knoblauch zwiebel kartoffel banane brot toast wraps apfel pesto gnocchi trockenobst'.split(' ').forEach(i=>DEFLOC[i]='kammer');
+'mais kidney kichererbsen passiert nudeln reis haferflocken mehl linsen kokosmilch knoblauch zwiebel kartoffel banane brot toast wraps apfel pesto gnocchi trockenobst thunfisch sauerkraut griess polenta'.split(' ').forEach(i=>DEFLOC[i]='kammer');DEFLOC.fischstaebchen='tk';
+// Obst und Gemüse aus Dose oder Glas: Speisekammer und lange haltbar; frisches Thunfischsteak dagegen in den Kühlschrank
+const KONS=new Set(['mango','ananas','kirschen','pfirsich','pflaumen','rotkohl','erbsen','sauerkraut']),isKons=(ing,n)=>KONS.has(ing)&&/\b(dosen?|konserven?|glas)\b|schattenmorell|apfelrotkohl|gezuckert|sirup|syrup/.test(norm(n||'')),isFrF=(ing,n)=>ing==='thunfisch'&&/steak|sashimi|frisch/.test(norm(n||''));
+const locOf=(ing,n)=>isTK(n||'')?'tk':isKons(ing,n)?'kammer':isFrF(ing,n)?'kuehl':defLoc(ing);
 'pommes pizza'.split(' ').forEach(i=>DEFLOC[i]='tk');
 const catOf=ing=>ing&&K[ing]?K[ing].cat:null;
 const isNF=ing=>catOf(ing)==='nonfood';
@@ -76,7 +79,7 @@ const catName=ing=>{const c=catOf(ing);return c&&CATS[c]?CATS[c][0]:''};
 const defLoc=ing=>DEFLOC[ing]||(catOf(ing)&&CATS[catOf(ing)]?CATS[catOf(ing)][1]:'kuehl');
 const isTK=name=>/(^|[^a-z])(tk|tiefk|tiefgek|gefr|frost|iglo|frosta)/.test(norm(name));
 // Standard-Ablaufdatum: 0 Tage = ohne Datum (z. B. Drogerie); im Tiefkühler mindestens 90 Tage
-function defExp(ing,loc){if(!ing)return'';const k=K[ing],d=k.days;if(!d)return'';return addDays(loc==='tk'&&k.cat!=='tk'?Math.max(90,d):d)}
+function defExp(ing,loc,n){if(!ing)return'';const k=K[ing],d=isKons(ing,n)?365:isFrF(ing,n)?2:k.days;if(!d)return'';return addDays(loc==='tk'&&k.cat!=='tk'?Math.max(90,d):d)}
 // Gewicht eines Stücks bzw. einer typischen Packung in g – damit lassen sich „Stk“ und Gramm umrechnen
 const PW={eier:60,paprika:150,zwiebel:80,tomate:90,zucchini:250,gurke:350,moehre:80,kartoffel:100,apfel:150,banane:120,avocado:170,zitrone:80,
  brokkoli:400,salat:300,lauch:250,knoblauch:5,fruehlingszwiebel:100,mozzarella:125,feta:200,tofu:200,haehnchen:400,wraps:370,toast:500,brot:500,
@@ -96,8 +99,8 @@ const fromG=(g,unit,ing)=>g/unitG(unit,ing);
 const roundU=(v,u)=>u==='g'||u==='ml'?Math.round(v):(u==='kg'||u==='l')?Math.round(v*100)/100:Math.max(.25,Math.round(v*4)/4);
 // Sinnvolle Standard-Einheit je Zutat: Zählbares in Stück, Käse/Wurst/Fleisch/Trockenes in g, Flüssiges in ml
 const UPREF=(()=>{const m={},set=(u,L)=>L.split(' ').forEach(k=>m[k]=u);
-  set('Stk','zwiebel paprika zucchini gurke brokkoli blumenkohl kohlrabi aubergine kohl salat lauch apfel banane zitrone avocado orange birne kiwi eier broetchen croissant baguette wraps pizza suesskartoffel sellerie kuerbis mais_frisch melone exoten');
-  set('g','knoblauch gouda mozzarella feta frischkaese parmesan harzer camembert salami aufschnitt leberwurst kochschinken speck hack haehnchen pute schwein rind haehnchenteile fleisch_sonst fisch tofu gnocchi nudeln reis linsen mehl zucker couscous paniermehl haferflocken muesli butter joghurt quark schmand margarine pudding kartoffel moehre tomate spinat pilze bohnen beeren trauben steinobst kekse chips gummi trockenobst schokolade marzipan kaffee marmelade honig nussnougat erdnussbutter brot feinkostsalat dips fertiggericht fleischersatz mais kidney kichererbsen passiert pesto mayo senf tkgemuese tkfertig pommes knaecke kuchen ingwer chili oliven obstkonserve dosengemuese fertigsauce trockenobst proteinpulver');
+  set('Stk','zwiebel paprika zucchini gurke brokkoli blumenkohl kohlrabi aubergine kohl salat lauch apfel banane zitrone avocado orange birne kiwi eier broetchen croissant baguette wraps pizza suesskartoffel sellerie kuerbis mais_frisch melone exoten mango ananas granatapfel rotkohl pfirsich');
+  set('g','knoblauch gouda mozzarella feta frischkaese parmesan harzer camembert salami aufschnitt leberwurst kochschinken speck hack haehnchen pute schwein rind haehnchenteile fleisch_sonst fisch tofu gnocchi nudeln reis linsen mehl zucker couscous paniermehl haferflocken muesli butter joghurt quark schmand margarine pudding kartoffel moehre tomate spinat pilze bohnen beeren trauben steinobst kirschen pflaumen apfelmus maultaschen tortellini lachs thunfisch garnelen fischstaebchen erbsen sauerkraut rosenkohl griess polenta kekse chips gummi trockenobst schokolade marzipan kaffee marmelade honig nussnougat erdnussbutter brot feinkostsalat dips fertiggericht fleischersatz mais kidney kichererbsen passiert pesto mayo senf tkgemuese tkfertig pommes knaecke kuchen ingwer chili oliven obstkonserve dosengemuese fertigsauce trockenobst proteinpulver');
   set('ml','milch pflanzendrink sahne saft limo wasser bier wein spirituosen oel essig sojasauce ketchup kokosmilch eis bruehe');
   return m})();
 const defUnit=ing=>ing&&UPREF[ing]?UPREF[ing]:ing&&K[ing]&&K[ing].unit?(K[ing].unit==='l'?'ml':K[ing].unit):'Stk';
@@ -199,6 +202,13 @@ function migDrinks(){if(localStorage.getItem('kk-mig-getr'))return;let n=0;for(c
   try{localStorage.setItem('kk-mig-getr','1')}catch(e){}if(n)store(LSK.items,items)}
 function migSuess(){if(localStorage.getItem('kk-mig-suess'))return;let n=0;for(const i of items)if(i.loc==='kammer'&&catOf(i.ing)==='suess'&&i.ing!=='trockenobst'){i.loc='suess';n++}
   try{localStorage.setItem('kk-mig-suess','1')}catch(e){}if(n)store(LSK.items,items)}
+// Alte Sammelgruppen auf die eigenen Produkte umstellen (auch nach dem Einspielen einer Sicherung); wiederholbar
+function migFein(){let n=0;const f=(o,k,nm)=>{const v=fein(o[k],nm);if(v!==o[k]){o[k]=v;n++}};
+  for(const i of items)f(i,'ing',i.name);for(const s of shop){f(s,'ing',s.name);const R1=s.ing&&Object.keys(s.q||{}).filter(k=>k.startsWith('r:')).map(k=>R.find(r=>r.id===k.slice(2))).find(Boolean);
+    if(!s.done&&FEIN.some(F=>F[3].includes(s.ing))&&R1&&!R1.ings.some(x=>x.id===s.ing)){const x=R1.ings.find(x=>(FEIN.find(F=>F[0]===x.id)||[0,0,0,[]])[3].includes(s.ing));if(x){s.ing=x.id;s.name=K[x.id].name;n++}}}
+  for(const k in learned)if(learned[k]&&typeof learned[k]==='object')f(learned[k],'ing',k);
+  const O=load('kk-recipes',[]);let m=n;for(const r of O)for(const x of r.ings||[])if(x.id&&x.n)f(x,'id',x.n);if(n>m)store('kk-recipes',O)
+  if(n){store(LSK.items,items);store(LSK.shop,shop);store(LSK.learned,learned)}return n}
 function save(){store(LSK.items,items);store(LSK.staples,staples);store(LSK.shop,shop);store(LSK.hist,hist);store(LSK.bons,bons);autoBackup()}
 // Kaufverlauf: wie oft wurde etwas in den letzten 60 Tagen gekauft?
 function recordBuy(list){const d=today();for(const o of list)if(o.ing)hist.push({ing:o.ing,d});if(hist.length>1500)hist=hist.slice(-1500)}
@@ -220,6 +230,7 @@ function restore(j){
   if(d.budget!==undefined){store('kk-budget',d.budget);budget=d.budget}
   if(d.settings&&typeof d.settings==='object')for(const k in SETK)if(d.settings[k]!==undefined)store(SETK[k],d.settings[k]);
   users=load('kk-users',[]);noOff=load('kk-nooff',[]);noC=null;
+  if(migFein()){own=load('kk-recipes',[]);syncOwn()}
   save();saveP();store(LSK.learned,learned);store(LSK.srv,portions);
 }
 
@@ -278,7 +289,7 @@ function simTok(o,a){
   return 0;
 }
 const RAW=new Set(['gemuese','obst']);
-const FLAV=new Set(['kraeuter','gewuerz','beeren','steinobst','obst_sonst','exoten','chili','knoblauch','zwiebel','honig','senf','zitrone','tomate','pilze','paprika','banane','apfel','birne','orange','trauben','ingwer','radieschen']);
+const FLAV=new Set(['kraeuter','gewuerz','beeren','steinobst','mango','ananas','granatapfel','kirschen','pfirsich','pflaumen','obst_sonst','exoten','chili','knoblauch','zwiebel','honig','senf','zitrone','tomate','pilze','paprika','banane','apfel','birne','orange','trauben','ingwer','radieschen']);
 // Was hinter dem Komma als Sorte stehen kann: dann zählt das Produkt davor
 const FLAVH=new Set([...FLAV,'trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
 const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
@@ -286,9 +297,12 @@ const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
 const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
 // Das Grundwort entscheidet, nicht die Geschmacksrichtung: „Schoko Müsli“ ist Müsli, „Paprika Chips“ sind Chips, „Vegane Salami“ ist keine Wurst
 const HEAD=[
+  [/semmel ?broesel|paniermehl|\bpanko\b|bread ?crumb/,'paniermehl',/schnitzel|garnele|fisch|filet/],[/wein ?trauben?|tafel ?trauben?/,'trauben',/saft|zucker|kern|essig|gelee|schoko/],[/^(bio )?(basilikum|petersilie|schnittlauch|dill|koriander|minze|rosmarin|thymian)\b.*\b(topf|bund|frisch)/,'kraeuter'],
+  [/roest ?zwiebel|crispy onion|fried onion|oignons frits|meerrettich|\bkren\b/,'gewuerz',/frischkaese|senf|sauce|sosse|dip|wurst|schinken|lachs|hering|forelle|aufstrich|creme|chips|burger|brot|salat/],
+  [/(getrocknet\w*|trocken|soft|dried|doerr)\W*(\w+ )?(mango|ananas|pflaume|aprikose|feige|dattel|kirsche|pfirsich|apfel|beere|cranberr|apricot|fig|date)|(mango|ananas|pflaumen|aprikosen|feigen|datteln|kirschen|pfirsiche|apfelringe|cranberries|beeren)\b.*\bgetrocknet|^dattel|medjool|rosinen|sultaninen/,'trockenobst',/joghurt|muesli|riegel|schoko|kuchen|brot|tee\b|tomate|quark|senf|sauce|dressing|likoer|speck|sirup|suesse|creme|kakao/],
   [/chili ?(flocken|flakes)|chiliflocken/,'gewuerz'],
   [/pizza(?!kaese|teig|sauce|sosse|gewuerz|mehl|schneider)/,'pizza'],
-  [/(nudel|pasta|kartoffel|fleisch|eier|thunfisch|kraut|gefluegel|wurst|herings?|rindfleisch|waldorf|schicht|reis|bulgur|couscous)salat|insalata|pasta salat/,'feinkostsalat'],
+  [/(nudel|pasta|kartoffel|fleisch|eier|thunfisch|lachs|garnelen|krabben|matjes|kraut|gefluegel|wurst|herings?|rindfleisch|waldorf|schicht|reis|bulgur|couscous)salat|insalata|pasta salat/,'feinkostsalat'],
   [/instant|noodle ?cup|cup ?noodle|nudelsnack|\bramen\b|yum ?yum|magic asia|minuten ?terrine|noodles?\b|bowl(?!e)/,'fertiggericht'],
   [/bowle\b/,'wein'],
   [/magnum|cornetto|nogger|langnese|cremissimo|carte d ?or|ben (and )?jerry|haagen|crispy cones?|\bcones?\b|eiswaffel|eisbecher|sorbet|frozen ?yog|calippo|dolomiti|flutschfinger|mini hoernchen|big (classic|sandwich)|sandwich (vanille|moskauer)/,'eis',/backmischung|pulver/],
@@ -331,7 +345,22 @@ function coldCut(nk,name){if(!POUL.test(nk)||/wiener|wuerstchen|frankfurter|bock
   const z=sizeOf(name);return !!z&&z.unit==='g'&&z.amt<=200&&!RAWCUT.test(nk)}
 const VEG=/\b(vegan\w*|vegetarisch\w*|veggie|plant based|pflanzlich\w*)\b/,VEGW=/burger|patt(y|ies)|schnitzel|gyros|cevapcici|frikadelle|filet|nugget|wurst|salami|hack|schinken|leverkaese|streifen|geschnetzel/;
 // Bei „Produkt, Sorte“ (z. B. „Gewürzquark 200 g, Kräuter“) entscheidet der Teil vor dem Komma
-function matchInfo(name){
+// Sammelgruppe anhand des Namens auf das eigene Produkt verfeinern: „Fisch“ + „Lachsfilet“ -> Lachs. Mehrere Treffer (Erbsen und Möhren) bleiben Gruppe
+const FGR=['exoten','steinobst','obstkonserve','obst_sonst','mango','ananas','granatapfel','kirschen','pfirsich','pflaumen'],FGI=['fisch','tkfertig','lachs','thunfisch'],FGK=['kohl','dosengemuese','tkgemuese'];
+// Mischungen und Verarbeitetes sind kein Obst zum Kochen
+const OMIX=/(^|[^t])apfel|banane|birne|maracuja|hafer|quetsch|joghurt|saft|nektar|trunk|tomate|likoer|\bwein|sirup|riegel|schnitte|kuchen|chutney|\btee\b|smoothie|mus\b|mark\b|aufstrich|konfituere|marmelade|fruchtmix|sauce|papaya/;
+const FEIN=[['maultaschen',/maultasch/,/supp|bruehe/,['fertiggericht','nudeln','tkfertig']],['tortellini',/tortell(ini|oni)/,/salat|sauce|sosse|auflauf|supp/,['fertiggericht','nudeln','tkfertig']],
+ ['apfelmus',/apfel ?(mus|mark|pueree|brei)\b|apple ?sauce/,/mango|birne|banane|erdbeer|himbeer|pfirsich|aprikose|kirsch|heidelbeer|quetsch/,[...FGR,'apfel']],
+ ['mango',/\bmangos?\b|mangow|mangost|mango ?(pulp|pueree)/,OMIX,FGR],['ananas',/ananas|pineapple/,OMIX,FGR],['granatapfel',/granat ?(apfel|aepfel)/,null,FGR],['kirschen',/kirsche|schattenmorell|\bcherries\b/,new RegExp(OMIX.source+'|paprika'),FGR],['pfirsich',/pfirsich|\bpeach/,OMIX,FGR],['pflaumen',/pflaume|zwetschge/,OMIX,FGR],
+ ['fischstaebchen',/fisch ?staebchen|fish ?fingers?/,null,FGI],['thunfisch',/thunfisch|\btuna\b|\bthon\b/,/salat|aufstrich|creme/,FGI],['garnelen',/garnele|shrimp|crevette|scampi|gambas?\b|\bprawns?\b/,/salat/,FGI],['lachs',/lachs|\bsalmon\b|\bsaumon\b/,/seelachs|see lachs|lachsforelle|lachsersatz|alaska|salat|aufstrich|creme|kaviar|rogen/,FGI],
+ ['erbsen',/\b(mark|jung|garten|feine|dosen|tk)?erbsen?\b|\bpeas\b/,/moehr|karott|mais|gemuese|supp|eintopf|kicher|schael|getrock|trocken|knusp|wasabi|geroest|snack|back|spargel|protein|carrot/,['bohnen','tkfertig',...FGK]],['tkgemuese',/erbsen?\b.*(moehr|karott)|(moehr|karott).*erbsen/,/supp|eintopf/,['bohnen']],['bohnen',/(gruene?|prinzess|brech|busch|schnitt|stangen) ?bohnen/,/eintopf|salat|supp|kern/,['dosengemuese','tkgemuese','tkfertig']],['spinat',/spinat/,/lasagn|pizza|knoedel|auflauf|nudel|ravioli|taschen|taler/,['tkgemuese','tkfertig']],
+ ['broetchen',/broetchen|semmeln?\b|\bbagels?\b/,/knoedel|wuerfel|chips|toast/,['brot','trockenobst']],['toast',/toast|sandwich/,/broetchen|belegt|tortilla/,['brot']],['knaecke',/knaecke|zwieback|crispbread/,null,['brot','couscous']],['baguette',/ciabatta|baguette/,/chips|belegt/,['brot']],['wraps',/\bwraps?\b|tortilla/,/chips/,['brot']],
+ ['algen',/\bnori\b|wakame|seetang|algen/,/salat|snack|chips/,['fisch']],['feinkostsalat',/salat/,null,['fisch']],['frischkaese',/mascarpone/,null,['gouda']],['oliven',/silber ?zwiebel|perl ?zwiebel/,null,['zwiebel']],['kaffee',/espresso|cappuccino|latte macch|nescafe|cafe latte/,null,['milch']],['nudeln',/spaghetti|penne|fusilli|spiralen|spirelli|rigatoni/,/sauce|salat/,['couscous']],['haehnchenteile',/nugget|wings?\b|schenkel|keule|(^|[^e])fluegel/,null,['haehnchen']],
+ ['sauerkraut',/sauerkraut|\bwein ?kraut/,/supp|eintopf|saft|salat/,FGK],['rotkohl',/rot ?(kohl|kraut)|blau ?kraut/,/salat/,FGK],['rosenkohl',/rosenkohl/,/pfanne|auflauf/,FGK],
+ ['polenta',/polenta|mais ?griess/,null,['mehl','couscous','mais']],['griess',/griess|semolina/,/brei|pudding|kloess|noc?kerl|supp|traum|dessert/,['mehl','couscous']]];
+const fein=(id,name)=>{if(!id||!name)return id;const n=nameKey(name),T=FEIN.filter(([,re,no,von])=>von.includes(id)&&re.test(n)&&!(no&&no.test(n)));return T.length===1?T[0][0]:id};
+function matchInfo(name){const m=matchInfo0(name);if(m.id&&!m.learned)m.id=fein(m.id,name);return m}
+function matchInfo0(name){
   const L=learnedOf(name);if(L)return{id:L.ing||null,score:L.ing?1:0,learned:true,loc:L.loc};
   const parts=String(name).split(','),m=matchCore(name);
   if(parts.length>1&&parts[0].trim()){const h=matchCore(parts[0]);
@@ -491,8 +520,8 @@ const savTag=o=>{const v=saving(o);return v?`<span class="sv${v.real?'':' est'}"
 const dDE=iso=>pd(iso).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
 function activeOffers(){const t=today(),out=[];
   // Jedes Angebot kann eigene Gültigkeit haben (z. B. schon die nächste Woche); Zutat notfalls aus dem Namen
-  if(feed&&feed.angebote)for(const o of feed.angebote){const x={...o,src:'feed',von:o.von||feed.von,bis:o.bis||feed.bis};if(x.bis&&x.bis<t)continue;if(!x.ing){const m=matchInfo(x.name);if(m.score>=.75)x.ing=m.id}out.push(x)}
-  for(const o of scanned)if(!o.bis||o.bis>=t)out.push({...o,src:'scan'});
+  if(feed&&feed.angebote)for(const o of feed.angebote){const x={...o,src:'feed',von:o.von||feed.von,bis:o.bis||feed.bis};if(x.bis&&x.bis<t)continue;if(!x.ing){const m=matchInfo(x.name);if(m.score>=.75)x.ing=m.id}else x.ing=fein(x.ing,x.name);out.push(x)}
+  for(const o of scanned)if(!o.bis||o.bis>=t)out.push({...o,ing:fein(o.ing,o.name),src:'scan'});
   return out.filter(o=>!o.ing||catOf(o.ing)!=='nonfood')}
 // günstigstes Angebot je Zutat
 function offerMap(){const m={};for(const o of activeOffers()){if(!o.ing)continue;const s=src(o.ing).id||o.ing;
@@ -503,7 +532,7 @@ async function loadFeed(manual){
   if(j&&j.angebote){const neu=!feed||feed.stand!==j.stand;feed=j;store('kk-offers-feed',feed);if(manual)toast(neu?'Angebote aktualisiert':'Angebote sind aktuell');renderAngebote()}
   else if(manual)toast('Angebote konnten nicht geladen werden – keine Verbindung?')}
 // ---- Wochenplan ----
-const MAINP=['hack','haehnchen','haehnchenteile','pute','rind','schwein','fisch','wuerstchen','speck','kochschinken','tofu','eier','linsen','kichererbsen','kidney','feta','gouda','mozzarella'];
+const MAINP=['hack','haehnchen','haehnchenteile','pute','rind','schwein','fisch','lachs','thunfisch','garnelen','fischstaebchen','maultaschen','wuerstchen','speck','kochschinken','tofu','eier','linsen','kichererbsen','kidney','feta','gouda','mozzarella'];
 const isMeal=r=>r.kinds?(r.kinds.includes('w')&&!r.kinds.startsWith('f')):!BREAKFAST_R.has(r.name)&&!/pudding|bananenbrot|obstsalat|bowl|porridge|joghurt mit|müsli|kaiserschmarrn|milchreis|pfannkuchen|pancake|bruschetta|krautsalat|tomaten-gurken|tomate-mozzarella|käsebrot|brotzeit/i.test(r.name);
 function planScore(r,vs,om,used){let sc=0;const req=r.ings.filter(x=>!x.opt),why={st:[],of:[]};
   for(const x of req){const s=src(x.id),id=s.id||x.id,have=vs[id]||0,need=gx(x,planP()/r.srv);
@@ -948,7 +977,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 // ================= Rezepte =================
 let fMiss=9,fSort='ablauf',fMeal='',mealAll=false,fIng=null,fQ='';
 // Grundlage (Mehrfachauswahl, ODER verknüpft) und Dauer – bleiben gespeichert
-const BASES=[['nudeln','Nudeln',r=>r.ings.some(x=>x.id==='nudeln'&&!x.opt)],['reis','Reis',r=>r.ings.some(x=>x.id==='reis'&&!x.opt)],
+const BASES=[['nudeln','Nudeln',r=>r.ings.some(x=>(x.id==='nudeln'||x.id==='tortellini')&&!x.opt)],['reis','Reis',r=>r.ings.some(x=>x.id==='reis'&&!x.opt)],
   ['kartoffeln','Kartoffeln',r=>r.ings.some(x=>['kartoffel','suesskartoffel','pommes','gnocchi'].includes(x.id)&&!x.opt)],
   ['pizza','Pizza & Flammkuchen',r=>/pizza|flammkuchen/i.test(r.name)||r.ings.some(x=>x.id==='pizza')],
   ['brot','Brot & Wraps',r=>r.ings.some(x=>['brot','toast','broetchen','baguette','wraps','knaecke','croissant'].includes(x.id)&&!x.opt)],
@@ -999,8 +1028,8 @@ const mealCur=()=>fMeal||mealNow();
 const mealRank=(r,m)=>{const L=MEALS[m][1];if(!L)return 0;const k=kindOf(r),i=L.findIndex(x=>k.has(x));return i};
 // ---- Ernährungs-Filter (bleibt gespeichert, bis man ihn ändert) ----
 // Zutat: m = Fleisch, f = Fisch, t = tierisch aber vegetarisch (Milch, Ei, Käse, Honig …), v = vegan
-const DIET_T=new Set(['eier','butter','joghurt','quark','schmand','milch','sahne','pudding','honig','mayo','kekse','kuchen','croissant','schokolade','pizza','pesto','eis','feinkostsalat','dips','fertiggericht','tkfertig','fertigsauce','pfannkuchen','babynahrung','proteinpulver']);
-const dietIng=id=>{if(id==='sushi')return'f';const c=catOf(id);if(c==='fleisch'||id==='gummi')return'm';if(c==='fisch')return'f';if(c==='kaese'||DIET_T.has(id))return't';return'v'};
+const DIET_T=new Set(['eier','butter','joghurt','quark','schmand','milch','sahne','pudding','honig','mayo','kekse','kuchen','croissant','schokolade','pizza','pesto','eis','feinkostsalat','dips','fertiggericht','tortellini','tkfertig','fertigsauce','pfannkuchen','babynahrung','proteinpulver']);
+const dietIng=id=>{if(id==='sushi')return'f';const c=catOf(id);if(c==='fleisch'||id==='gummi'||id==='maultaschen')return'm';if(c==='fisch')return'f';if(c==='kaese'||DIET_T.has(id))return't';return'v'};
 const DIETS=[['alle','Alle'],['veg','Vegetarisch'],['vegan','Vegan'],['pesc','Pescetarisch'],['fisch','Mit Fisch'],['fleisch','Mit Fleisch']];
 const DIET_NAME=Object.fromEntries(DIETS);
 const VEGAN_SWAP={milch:'pflanzendrink',butter:'margarine',sahne:'pflanzendrink'};   // bei „Vegan“ automatisch getauscht
@@ -1008,8 +1037,8 @@ let fDiets=(()=>{try{const d=localStorage.getItem('kk-diet');if(!d)return[];if(d
 const dietOk=(c,m)=>m==='veg'?c!=='m'&&c!=='f':m==='vegan'?c==='v':m==='pesc'?c!=='m':true;
 // Rezept so, wie es zum Filter passt: unpassende optionale Zutaten fallen weg, bei vegan Milch/Butter/Sahne getauscht; passt es nicht -> null
 // Gluten: diese Zutaten enthalten (meist) Gluten. Bei GF_SWAP gibt es eine übliche glutenfreie Variante.
-const GLUTEN=new Set(['nudeln','toast','brot','wraps','haferflocken','gnocchi','mehl','pommes','pizza','broetchen','baguette','croissant','knaecke','kuchen','couscous','muesli','sojasauce','bier','kekse','fertiggericht','tkfertig','paniermehl','teig','fleischersatz','pfannkuchen','fertigsauce','sushi']);
-const GF_SWAP={paniermehl:'glutenfreies Paniermehl',teig:'glutenfreier Teig',nudeln:'glutenfreie Nudeln',mehl:'glutenfreies Mehl',brot:'glutenfreies Brot',toast:'glutenfreies Toastbrot',broetchen:'glutenfreie Brötchen',baguette:'glutenfreies Baguette',wraps:'Mais-Tortillas',sojasauce:'Tamari (glutenfrei)',haferflocken:'glutenfreie Haferflocken',couscous:'Quinoa oder Hirse',gnocchi:'glutenfreie Gnocchi'};
+const GLUTEN=new Set(['maultaschen','tortellini','griess','fischstaebchen','nudeln','toast','brot','wraps','haferflocken','gnocchi','mehl','pommes','pizza','broetchen','baguette','croissant','knaecke','kuchen','couscous','muesli','sojasauce','bier','kekse','fertiggericht','tkfertig','paniermehl','teig','fleischersatz','pfannkuchen','fertigsauce','sushi']);
+const GF_SWAP={tortellini:'glutenfreie Tortellini',fischstaebchen:'glutenfreie Fischstäbchen',paniermehl:'glutenfreies Paniermehl',teig:'glutenfreier Teig',nudeln:'glutenfreie Nudeln',mehl:'glutenfreies Mehl',brot:'glutenfreies Brot',toast:'glutenfreies Toastbrot',broetchen:'glutenfreie Brötchen',baguette:'glutenfreies Baguette',wraps:'Mais-Tortillas',sojasauce:'Tamari (glutenfrei)',haferflocken:'glutenfreie Haferflocken',couscous:'Quinoa oder Hirse',gnocchi:'glutenfreie Gnocchi'};
 let fGF=load('kk-gf',false);
 const isGF=r=>!r.ings.some(x=>!x.opt&&GLUTEN.has(x.id));
 function viewGF(r){if(!fGF||!r)return r;const ings=[],drop=[...(r.drop||[])];
@@ -1148,12 +1177,13 @@ function evalR(r,P){
 }
 // Zutat als Text: grün = da, orange = wenig oder bald fällig, rot = muss heute/morgen weg, gestrichelt = fehlt
 const shortN=id=>K[id].name.replace(/\s*\(.*?\)/g,'').trim();
+const rezN=(id,r)=>{const h=r?(r.name+' '+r.steps.join(' ')).toLowerCase():'';return(KTXT[id]||[]).find(w=>w!=='Currywurst'&&h.includes(w.toLowerCase()))||KN[id]||shortN(id)};
 function ingChip(x,P,r){
-  const S=src(x.id,r),g=S.g,need=gx(x,P/r.srv),st=x.from?x.from:S.sub?x.id:null,sub=st?' <i>statt '+esc(shortN(st))+'</i>':'';
-  if(g<=0)return x.opt?'':`<span class="ig miss">${esc(shortN(x.id))}${x.from?sub:''}${gfTxt(x)}</span>`;
-  if(S.inc)return`<span class="ig ok">${esc(shortN(x.id))} <i>im ${esc(cleanName(S.vName))}</i></span>`;
+  const S=src(x.id,r),g=S.g,need=gx(x,P/r.srv),st=x.from?x.from:S.sub?x.id:null,sub=st?' <i>statt '+esc(rezN(st,r))+'</i>':'';
+  if(g<=0)return x.opt?'':`<span class="ig miss">${esc(rezN(x.id,r))}${x.from?sub:''}${gfTxt(x)}</span>`;
+  if(S.inc)return`<span class="ig ok">${esc(rezN(x.id,r))} <i>im ${esc(cleanName(S.vName))}</i></span>`;
   const d=soonest(S.id),few=g<need*.9&&!x.opt,c=few||(d>1&&d<=3)?'few':d<=1?'hot':'ok';
-  return`<span class="ig ${c}">${esc(S.vr?cleanName(S.vName):shortN(S.id))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
+  return`<span class="ig ${c}">${esc(S.vr?cleanName(S.vName):S.sub?KN[S.id]||shortN(S.id):rezN(S.id,r))}${few?' <i>wenig</i>':''}${sub}${gfTxt(x)}</span>`;
 }
 // Zutaten auf der Karte: Fehlendes zuerst (rot gestrichelt), dann Knappes („wenig“), dann der Rest – ersetzt die frühere Zeile „Fehlt: …“
 const cardIngs=r=>[...r.ings.map(x=>ingChip(x,portions,r)),...(r.extra||[]).map(x=>xChips({extra:[x]}))].filter(Boolean).map((h,i)=>[h.includes('ig miss')?0:h.includes('<i>wenig</i>')?1:2,i,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('');
@@ -1243,6 +1273,7 @@ $('#pMinus').onclick=()=>setPortions(portions-1);$('#pPlus').onclick=()=>setPort
 // ================= Eigene Rezepte =================
 // Gespeichert in kk-recipes; jede Zutat ist mit dem Katalog verknüpft (dieselben IDs wie im Vorrat). Dadurch gelten Vorschläge,
 // Einkaufsliste, Nährwerte, Filter und Verbrauch genauso wie bei den mitgelieferten Rezepten.
+migFein();
 let own=load('kk-recipes',[]),fOwn=false,ownDraft=null;
 const RU=['g','ml','Stk','EL','TL','Zehe','Scheibe','Dose','Pck','Becher','Glas','Bund'];
 const rG=(a,u,id)=>a*(u==='EL'?15:u==='TL'?5:u==='Zehe'?5:unitG(u,id));
@@ -1602,7 +1633,7 @@ function editDlg(it,pre){
   <div class="row${SH?' hide':''}"><button class="pri" id="${SH?'eSaveX':'eSave'}">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Weggeworfen / leer</button>'}<button class="sec" data-close>Abbrechen</button></div>
   ${SH?`<div class="row col"><button class="pri" id="eSave">${VD&&VD.cls!=='ok'&&VD.cls!=='mute'?'Trotzdem abhaken':'Abhaken'} & in den Vorrat</button><button class="sec" id="eMore">Abhaken & noch eins scannen</button><button class="sec" id="eTick">Nur abhaken, nicht in den Vorrat</button>${VD&&VD.cls!=='ok'?'<button class="sec" id="eAgain">Anderes Produkt scannen</button>':''}<button class="sec" data-close>Abbrechen</button></div>`:''}`);
   const setIng=(id,fromName)=>{o.ing=id||null;$('#eIng').value=o.ing||'';$('#eStaple').disabled=!o.ing;$('#eStaple').checked=!!isStaple();
-    if(isNew&&o.ing){if(!o.locTouched)setLoc(isTK($('#eName').value)?'tk':defLoc(o.ing),true);if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc);
+    if(isNew&&o.ing){if(!o.locTouched)setLoc(locOf(o.ing,$('#eName').value),true);if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc,$('#eName').value);
       if(!o.amtTouched){const sz=fromName?sizeOf($('#eName').value):null;if(sz){$('#eAmt').value=String(sz.amt).replace('.',',');$('#eUnit').value=sz.unit}
         else if(o.ean){const z=scanSize({},o.ing);$('#eAmt').value=String(z.amt).replace('.',',');$('#eUnit').value=z.unit}
         else{const du=defUnit(o.ing);$('#eUnit').value=du;const a=pNum($('#eAmt').value);if((du==='g'||du==='ml')&&(!a||a<=1))$('#eAmt').value=String(pw(o.ing))}prevUnit=$('#eUnit').value;stepLbl()}}};
@@ -1681,7 +1712,7 @@ function editDlg(it,pre){
   if($('#eOpen'))$('#eOpen').onclick=()=>{const real=items.find(i=>i.id===o.id);if(!real)return;const undo=snapshot();
     const inf=markOpen(real);save();closeD();renderAll();if(inf)toast(openMsg(real,inf),undo)};
   if(!isNew)$('#eDel').onclick=()=>{if(typeof goneDlg==='function'){const real=items.find(i=>i.id===o.id);if(real){goneDlg(real);return}}const undo=snapshot();items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(o.name+' entfernt',undo)};
-  if(isNew&&!o.name)setTimeout(()=>$('#eName').focus(),50);
+  if(isNew&&!o.name)setTimeout(()=>{const x=$('#eName');if(x)x.focus()},50);
   if(isNew&&o.ing&&!o.exp)setIng(o.ing,false);
 }
 
@@ -1759,7 +1790,19 @@ function scanSize(p,ing){
   if(sz)return toPref(ing,Math.round(sz.amt*10)/10,sz.unit);
   const liq=LIQ.has(ing)||catOf(ing)==='getraenke'||/beverages|getranke|drinks|milks/.test(p.cats||'');
   if(UPREF[ing]==='Stk')return{amt:1,unit:'Stk'};const pw=ing&&K[ing]&&K[ing].pw;return{amt:pw||(liq?1000:100),unit:liq?'ml':'g'}}
-function scanIng(p){
+// Kalorien je 100 g, über denen ein gescanntes Produkt nicht diese Zutat sein kann (Waffeleier sind keine Eier, Röstzwiebeln keine Zwiebeln)
+const KMAX={erbsen:150,eier:265,milch:130,joghurt:210,quark:260,pflanzendrink:110,wein:200,bier:110,apfel:130,birne:130,banane:150,orange:110,trauben:130,beeren:130,kiwi:110,exoten:180,steinobst:130,mango:130,ananas:130,granatapfel:130,kirschen:130,pfirsich:130,pflaumen:130,melone:90,zitrone:120,
+ tomate:100,paprika:100,zwiebel:100,moehre:100,gurke:60,zucchini:60,aubergine:80,pilze:100,spinat:120,brokkoli:100,blumenkohl:100,kohl:120,kohlrabi:80,lauch:100,salat:70,sellerie:100,kuerbis:110,radieschen:100,bohnen:150,ingwer:130,knoblauch:200,mais:170,kraeuter:120,haehnchen:300,kartoffel:160,passiert:170,sojasauce:330};
+const KMIN={nudeln:140,butter:300,mehl:200,zucker:200};const FRUIT=new Set([...FGR,'apfel','birne','banane','trauben','beeren','orange','kiwi']);
+// Nährwerte mit vertauschten kJ/kcal über Eiweiß, Kohlenhydrate und Fett geradeziehen
+const scanKcal=n=>{const m=4*(n.p||0)+4*(n.ch||0)+9*(n.f||0);return m>15&&n.kcal>m*1.8?m:n.kcal};
+const scanPas=(id,p)=>{if(!id||!p.nut||p.nut.kcal==null||(id==='butter'&&/butter$/.test(norm(p.name||'').trim())))return true;const k=scanKcal(p.nut);return!(k>(KMAX[id]||1e9)||k<(KMIN[id]||0))};
+function scanIng(p){if(p.mine&&p.ing&&K[p.ing])return p.ing;const id=fein(scanIng0(p),p.name);if(!p.mine&&id==='eier'&&/schoko|waffel|nougat|marzipan|likoer|salat|praline|aufstrich|pulver|baiser/.test(norm(p.name)))return null;if(scanPas(id,p))return id;
+  if(id==='nudeln')return'fertiggericht';const n=p.name?matchInfo(p.name).id:null,nm=norm(p.name||'');
+  if((id==='wein'||id==='bier')&&p.nut.p==null)return id; // nur kJ statt kcal hinterlegt
+  if(FRUIT.has(id)&&n!=='marmelade'&&scanKcal(p.nut)>180&&(p.nut.f||0)<6&&(p.nut.ch||0)>45&&!/riegel|schnitte|bonbon|keks|kuchen|sirup|saft|jelly|gelee|pulver|sauce|gummi|\bgold\b/.test(nm))return'trockenobst';
+  if(n&&n!==id&&scanPas(n,p))return n;return id==='kraeuter'?'gewuerz':null}
+function scanIng0(p){
   if(p.ing&&K[p.ing])return p.ing;if(!p.name)return null;
   const c=typeof CATMAP!=='undefined'&&(p.cats||'').split(' ').reverse().map(x=>CATMAP[x]).find(x=>x&&K[x]);if(c)return c;
   const a=matchInfo(p.name);if(a.score>=.75)return a.id;
@@ -1778,7 +1821,7 @@ async function lookup(ean){
   if(!p.name){const a=await aldiPick(ean);if(a){p=a;prodCache[ean]=p;saveP()}}
   const ing=scanIng(p),sz=scanSize(p,ing);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name,ing,loc:isTK(p.name+' '+(p.cats||''))?'tk':defLoc(ing),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name,aldi:p.aldi||null});
+  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name,ing,loc:locOf(ing,p.name+' '+(p.cats||'')),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:!!p.name,aldi:p.aldi||null});
   if(!p.name){toast('Barcode noch unbekannt – Namen eintragen, beim nächsten Scan kennt die App das Produkt');setTimeout(()=>{const n=$('#eName');if(n)n.focus()},50)}
 }
 
@@ -1859,7 +1902,7 @@ function tick(s){
       toast((L.length?(L.length>1?`${L.length} Einträge wieder aus dem Vorrat genommen`:`„${L[0].name}“ wieder aus dem Vorrat genommen`):'Haken entfernt')+(keep?` · ${keep} schon angebrochen, bleibt im Vorrat`:''),undo)}else{save();renderShop()}return}
   const ing=s.ing||match(s.name);
   if(!toStock||isNF(ing)){s.done=true;save();renderShop();return}
-  const undo=snapshot(),q=shopAmt(s,ing),loc=isTK(s.name)?'tk':defLoc(ing),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc),added:today(),ls:today()};
+  const undo=snapshot(),q=shopAmt(s,ing),loc=locOf(ing,s.name),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc,s.name),added:today(),ls:today()};
   items.push(it);s.done=true;s.pid=it.id;save();renderAll();toast(`${s.name}: ${fmtAmt(it.amt,it.unit)} → ${LOCN[loc]}`,undo)}
 // Passender Eintrag, der in den letzten 3 Tagen über die Liste in den Vorrat kam
 const fromList=a=>items.find(i=>i.ls&&i.ls>=addDays(-3)&&((a.ing&&!isNF(a.ing)&&i.ing===a.ing)||nameKey(i.name)===nameKey(cleanName(a.name))));
@@ -1907,7 +1950,7 @@ async function scanShop(s,ean){
   const want=s.ing||match(s.name),ing=scanIng(p)||(!p.name?want:null),sz=scanSize(p,ing),v=scanVerdict(s,p,ing);
   v.n=(s.pids||[]).length+(s.pid&&s.done?1:0);
   const nut=p.nut&&p.nut.kcal!=null?{kcal:p.nut.kcal||0,p:p.nut.p||0,ch:p.nut.ch||0,f:p.nut.f||0}:null;
-  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:isTK((p.name||s.name)+' '+(p.cats||''))?'tk':defLoc(ing||want),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v,aldi:p.aldi||null})}
+  editDlg(null,{name:p.aldi&&p.aldi.n?aldiName(p.aldi.n):p.name?cleanName(p.name):s.name,ing:ing||want||null,loc:locOf(ing||want,(p.name||s.name)+' '+(p.cats||'')),ean,brand:p.brand,nut,amt:sz.amt,unit:sz.unit,amtTouched:true,shopS:s,verdict:v,aldi:p.aldi||null})}
 $('#sList').onclick=e=>{
   if(lpDone){lpDone=false;return}
   if(e.target.closest('#sClear')){const undo=snapshot();shop=shop.filter(s=>!s.done);save();renderShop();toast('Erledigte gelöscht',undo);return}
@@ -2094,12 +2137,12 @@ function check(lines,fromBon){
     const sure=mi.score>=.75,guess=!sure&&!!ing;
     const nonfood=catOf(ing)==='nonfood';
     const take=dupBon?false:nonfood?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax==='B')||!fromBon);
-    const loc=mi.loc||(isTK(o.name)?'tk':defLoc(ing));
-    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,amt,unit,loc,exp:defExp(ing,loc),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
+    const loc=mi.loc||locOf(ing,o.name);
+    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
   renderDiff();
   // Unbekannte Lebensmittel online nachschlagen (nur als Vorschlag)
   if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&d.tax!=='A').slice(0,8);
-    unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=isTK(d.name)?'tk':defLoc(g);d.exp=defExp(g,d.loc);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
+    unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=locOf(g,d.name);d.exp=defExp(g,d.loc,d.name);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
 }
 function renderDiff(){
   const nRec=diff.filter(d=>d.ing).length,nRez=diff.filter(d=>d.ing&&IN_RECIPES.has(d.ing)).length,nNon=diff.filter(d=>catOf(d.ing)==='nonfood').length;
@@ -2128,7 +2171,7 @@ $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
   if(ds_.a!=null){const v=pNum(t.value);if(v!=null)diff[ds_.a].amt=v}
   if(ds_.l!=null){const d=diff[ds_.l];d.loc=t.value;d.locChanged=true;if(d.loc==='tk'&&d.exp&&left(d.exp)<30){d.exp=addDays(90)}renderDiff()}
   if(ds_.u!=null){const d=diff[ds_.u],nu=t.value;d.amt=roundU(fromG(d.amt*unitG(d.unit,d.ing),nu,d.ing),nu);d.unit=nu;renderDiff()}
-  if(ds_.m!=null){const d=diff[ds_.m];d.ing=t.value||null;d.changed=true;if(d.ing){if(!d.locChanged)d.loc=isTK(d.name)?'tk':defLoc(d.ing);d.exp=defExp(d.ing,d.loc);d.take=catOf(d.ing)!=='nonfood';if(!sizeOf(d.name)){d.unit=defUnit(d.ing)}}renderDiff()}};
+  if(ds_.m!=null){const d=diff[ds_.m];d.ing=t.value||null;d.changed=true;if(d.ing){if(!d.locChanged)d.loc=locOf(d.ing,d.name);d.exp=defExp(d.ing,d.loc,d.name);d.take=catOf(d.ing)!=='nonfood';if(!sizeOf(d.name)){d.unit=defUnit(d.ing)}}renderDiff()}};
 $('#pTake').onclick=()=>{
   const undo=snapshot();
   diff.filter(d=>d.changed||d.locChanged||(d.off&&d.take)).forEach(d=>learn(d.name,{ing:d.ing,loc:d.loc}));
@@ -2376,10 +2419,10 @@ const scaleTxt=(s,f)=>Math.abs(f-1)<.01?s:String(s).replace(/(\d+(?:,\d+)?)\s(ml
   return u==='ml'||u==='g'||u==='l'?fmtAmt(u==='l'?Math.round(v*100)*10:v<50?Math.round(v):Math.round(v/10)*10,u==='l'?'ml':u):(Math.max(.5,Math.round(v*2)/2)+' '+u).replace('.5',',5')});
 // Zutat so, wie man sie in der Küche sagt: „1½ Zwiebeln“, „2 Zehen Knoblauch“, „270 g Passierte Tomaten“. Gibt [Menge, Name, Gramm-Zusatz]
 const KN={gouda:'Käse',speck:'Speck',sojasauce:'Sojasauce',bohnen:'Grüne Bohnen',wraps:'Wraps',trockenobst:'Nüsse',mais:'Mais',pommes:'Pommes',pizza:'Pizza',parmesan:'Parmesan',camembert:'Camembert',chips:'Chips',dips:'Dip',oliven:'Oliven',honig:'Honig',marmelade:'Marmelade',muesli:'Müsli',sellerie:'Sellerie',
-  radieschen:'Radieschen',orange:'Orangen',couscous:'Couscous',pflanzendrink:'Haferdrink',ketchup:'Ketchup',mayo:'Mayo',pudding:'Pudding',baguette:'Baguette',exoten:'Ananas',obstkonserve:'Kompott',steinobst:'Pfirsich',chili:'Chili',salat:'Salat',linsen:'Rote Linsen'};
+  radieschen:'Radieschen',orange:'Orangen',couscous:'Couscous',pflanzendrink:'Haferdrink',ketchup:'Ketchup',mayo:'Mayo',pudding:'Pudding',baguette:'Baguette',obstkonserve:'Kompott',steinobst:'Steinobst',croissant:'Croissant',kekse:'Kekse',saft:'Saft',bier:'Bier',wein:'Wein',algen:'Nori',fleischersatz:'Fleischersatz',paniermehl:'Paniermehl',zucker:'Zucker',polenta:'Polenta',chili:'Chili',salat:'Salat',linsen:'Rote Linsen'};
 const KSTK={eier:['Ei','Eier'],zwiebel:['Zwiebel','Zwiebeln'],paprika:['Paprika','Paprika'],gurke:['Gurke','Gurken'],zucchini:['Zucchini','Zucchini'],apfel:['Apfel','Äpfel'],banane:['Banane','Bananen'],avocado:['Avocado','Avocados'],zitrone:['Zitrone','Zitronen'],brokkoli:['Brokkoli','Brokkoli'],lauch:['Stange Lauch','Stangen Lauch'],mozzarella:['Kugel Mozzarella','Kugeln Mozzarella']};
 // Sammelzutaten heißen wie im Rezepttext (Lachs, Thunfisch, Erbsen, Apfelmus …)
-const KTXT={fisch:['Räucherlachs','Thunfisch','Fischstäbchen','Lachs'],tkgemuese:['Erbsen'],obstkonserve:['Apfelmus'],nudeln:['Spaghetti','Tortellini','Lasagneplatten'],pommes:['Kroketten'],wuerstchen:['Currywurst'],schwein:['Schnitzel']};
+const KTXT={fisch:['Seelachs','Kabeljau','Matjes','Zander','Sardinen'],lachs:['Räucherlachs'],kohl:['Weißkohl','Wirsing','Chinakohl','Grünkohl'],tkgemuese:['Edamame'],couscous:['Bulgur'],radieschen:['Rote Bete'],trockenobst:['Walnüsse','Rosinen','Chiasamen'],nudeln:['Spaghetti','Lasagneplatten','Cannelloni','Reisnudeln','Spätzle'],pommes:['Kroketten'],wuerstchen:['Currywurst'],schwein:['Schnitzel']};
 function kitch(x,f,r){const S=src(x.id,r),id=S.id||x.id,same=id===x.id,g=gx(x,f);
   const hay=(r?r.name+' '+r.steps.join(' '):'').toLowerCase(),alt=same&&!x.from&&r&&(KTXT[id]||[]).find(w=>w!=='Currywurst'&&hay.includes(w.toLowerCase()));
   if(x.q&&!x.no&&!x.from)return[qLab(qS(x,f),x.q.unit).replace(' Stück',''),x.n||KN[id]||shortN(id),''];

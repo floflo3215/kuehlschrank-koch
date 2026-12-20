@@ -22,5 +22,7 @@ const PRICE={
  nussnougat:[4.98,'kg'],erdnussbutter:[5.0,'kg'],wasser:[0.19,'l'],saft:[1.2,'l'],limo:[0.33,'l'],bier:[1.8,'l'],wein:[4.5,'l'],spirituosen:[12,'l'],kaffee:[8.5,'kg'],tee:[20,'kg'],
  schokolade:[8.5,'kg'],kekse:[4.5,'kg'],chips:[3.6,'kg'],gummi:[2.9,'kg'],gemuese_sonst:[3.0,'kg'],obst_sonst:[3.5,'kg'],fleisch_sonst:[10,'kg'],paniermehl:[1.49,'kg'],teig:[3.54,'kg'],
  marzipan:[9.45,'kg'],fleischersatz:[9.0,'kg'],fertigsauce:[6.0,'kg'],pfannkuchen:[8.0,'kg'],suessstoff:[7.3,'kg'],sushi:[20,'kg'],algen:[60,'kg'],proteinpulver:[20,'kg'],
- babynahrung:[5.0,'kg'],spargel:[10,'kg'],nonfood:[0,'kg']
+ babynahrung:[5.0,'kg'],spargel:[10,'kg'],nonfood:[0,'kg'],
+ maultaschen:[6.36,'kg'],tortellini:[4.23,'kg'],mango:[4.0,'kg'],ananas:[4.0,'kg'],granatapfel:[4.0,'kg'],kirschen:[4.0,'kg'],pfirsich:[4.15,'kg'],pflaumen:[4.0,'kg'],apfelmus:[2.36,'kg'],
+ lachs:[18.98,'kg'],thunfisch:[8.6,'kg'],garnelen:[19.4,'kg'],fischstaebchen:[5.54,'kg'],erbsen:[2.39,'kg'],sauerkraut:[1.78,'kg'],rotkohl:[2.23,'kg'],rosenkohl:[3.0,'kg'],griess:[1.5,'kg'],polenta:[2.0,'kg']
 };

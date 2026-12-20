@@ -38,6 +38,19 @@ const OPEN={
  sojasauce:[90,'Ca. 3 Monate'],
  marmelade:[30,'Viele Wochen'],
  saft:[7,'Saft 1–2 Wochen'],
+ maultaschen:[2,'Bald aufbrauchen'],
+ tortellini:[2,'Bald aufbrauchen'],
+ apfelmus:[7,'Glas bis 1 Woche'],
+ mango:[3,'Angeschnitten abdecken'],
+ ananas:[3,'Dose umfüllen'],
+ kirschen:[5,'Glas bis 1 Woche'],
+ pfirsich:[4,'Dose umfüllen'],
+ pflaumen:[4,'Dose umfüllen'],
+ sauerkraut:[5,'Aus der Dose umfüllen'],
+ rotkohl:[5,'Glas 5 Tage'],
+ thunfisch:[2,'Aus der Dose umfüllen'],
+ lachs:[1,'Räucherlachs spätestens am nächsten Tag'],
+ garnelen:[1,'Spätestens am nächsten Tag'],
  fisch:[1,'Räucherlachs spätestens am nächsten Tag']
 };
 // Genauere Werte nach dem Produktnamen (Name ohne Umlaute, klein): [Muster, Tage, Hinweis]

@@ -94,7 +94,7 @@ const C2=[
 ['kohlrabi','Kohlrabi',['kohlrabi'],27,2,4,0.1,10,'gemuese',300,'Stk'],
 ['aubergine','Aubergine',['aubergine','auberginen'],24,1,3,0.2,7,'gemuese',300,'Stk'],
 ['kohl','Kohl',['kohl','weisskohl','rotkohl','spitzkohl','wirsing','chinakohl','rosenkohl','gruenkohl','pak choi','sauerkraut'],25,1.5,4,0.2,14,'gemuese',1000,'Stk'],
-['bohnen','Grüne Bohnen/Erbsen',['gruene bohnen','buschbohnen','brechbohnen','prinzessbohnen','erbsen','zuckerschoten','edamame','erbsen moehren','erbsen und moehren'],35,2.5,5,0.2,5,'gemuese',500,'Pck'],
+['bohnen','Grüne Bohnen',['gruene bohnen','buschbohnen','brechbohnen','prinzessbohnen','erbsen','zuckerschoten','edamame','erbsen moehren','erbsen und moehren'],35,2.5,5,0.2,5,'gemuese',500,'Pck'],
 ['suesskartoffel','Süßkartoffel',['suesskartoffel','suesskartoffeln','batate'],86,1.6,20,0.1,21,'gemuese',300,'Stk'],
 ['ingwer','Ingwer',['ingwer','ingwerknolle'],80,1.8,18,0.8,21,'gemuese',100,'Stk'],
 ['kraeuter','Kräuter',['baerlauch','zitronenmelisse','estragon','majoran','liebstoeckel','kraeuter','petersilie','schnittlauch','basilikum','dill','koriander','minze','rosmarin','thymian','kresse','kraeutertopf','salbei'],40,3,5,0.6,5,'gemuese',30,'Bund'],
@@ -108,9 +108,9 @@ const C2=[
 ['beeren','Beeren',['stachelbeeren','holunderbeeren','preiselbeeren','maulbeeren','goji','gojibeeren','acai','beeren','erdbeeren','heidelbeeren','blaubeeren','himbeeren','brombeeren','johannisbeeren','cranberries','beerenmix'],40,0.8,8,0.4,4,'obst',250,'Pck'],
 ['birne','Birnen',['birne','birnen','nashi'],57,0.4,15,0.1,7,'obst',170,'Stk'],
 ['kiwi','Kiwi',['kiwi','kiwis','kiwi gold'],61,1.1,15,0.5,10,'obst',80,'Stk'],
-['exoten','Mango/Ananas & Co.',['mango','ananas','papaya','maracuja','granatapfel','kaki','feigen','datteln','physalis','litschi'],60,0.8,15,0.3,6,'obst',400,'Stk'],
+['exoten','Exotische Früchte',['mango','ananas','papaya','maracuja','granatapfel','kaki','feigen','datteln','physalis','litschi'],60,0.8,15,0.3,6,'obst',400,'Stk'],
 ['melone','Melone',['melone','wassermelone','honigmelone','galiamelone','netzmelone','cantaloupe'],30,0.6,8,0.2,7,'obst',1500,'Stk'],
-['steinobst','Pfirsich/Pflaume & Co.',['mirabellen','mirabelle','reneklode','renekloden','sauerkirschen','suesskirschen','pfirsich','pfirsiche','nektarine','nektarinen','pflaume','pflaumen','zwetschgen','aprikose','aprikosen','kirschen','kirsche'],45,0.9,10,0.2,5,'obst',120,'Stk'],
+['steinobst','Steinobst (Aprikosen, Nektarinen …)',['mirabellen','mirabelle','reneklode','renekloden','sauerkirschen','suesskirschen','pfirsich','pfirsiche','nektarine','nektarinen','pflaume','pflaumen','zwetschgen','aprikose','aprikosen','kirschen','kirsche'],45,0.9,10,0.2,5,'obst',120,'Stk'],
 ['trockenobst','Nüsse, Kerne & Trockenobst',['chiasamen','chia','leinsamen','sonnenblumenkerne','kuerbiskerne','sesam','hanfsamen','saaten','nusskerne','walnusskerne','pinienkerne','haselnusskerne','erdnusskerne','macadamia','paranuesse','pekannuesse','nuesse','nussmix','studentenfutter','walnuesse','haselnuesse','mandeln','cashew','cashews','rosinen','trockenobst','trockenpflaumen','pistazien','erdnuesse'],580,18,20,48,270,'suess',200,'Pck'],
 ['feinkostsalat','Feinkostsalat',['kartoffelsalat','nudelsalat','krautsalat','fleischsalat','eiersalat','heringssalat','thunfischsalat','coleslaw','geflügelsalat','gefluegelsalat','wurstsalat'],180,4,10,14,10,'feinkost',400,'Becher'],
 ['dips','Dips/Hummus',['zaziki','zatziki','ajvar','tahin','tahini','harissa','chutney','relish','sambal','tapenade','pesto rosso vegan','hummus','tzatziki','dip','dips','guacamole','aufstrich vegan','bruschetta','antipasti','gemuesechips'],220,6,10,17,21,'feinkost',200,'Becher'],
@@ -168,6 +168,31 @@ const C2=[
 ['spargel','Spargel',['spargel','stangenspargel','spargelspitzen'],28,1.96,3.98,0.156,4,'gemuese',500,'Pck']
 ];
 C2.forEach(c=>C.push(c));
+// Eigene Produkte statt Sammelgruppe: sonst zählt Thunfisch als Lachs oder eine Dosensuppe als Maultaschen
+const C3=[
+['maultaschen','Maultaschen',['maultaschen','maultasche'],132,10,8,6,14,'feinkost',360,'Pck'],
+['tortellini','Tortellini',['tortellini','tortelloni'],369,13,62,7,14,'feinkost',250,'Pck'],
+['mango','Mango',['mango','mangos','mangopulpe'],60,0.7,12,0.5,6,'obst',350,'Stk'],
+['ananas','Ananas',['ananas','ananasse','ananasscheibe','ananasstuecke','dosenananasscheibe','ananas dose'],46,0.5,9,0.1,6,'obst',800,'Stk'],
+['granatapfel','Granatapfel',['granatapfel','granataepfel','granatapfelkerne'],79,0.7,16,0.6,14,'obst',250,'Stk'],
+['kirschen','Kirschen',['kirschen','kirsche','sauerkirschen','suesskirschen','schattenmorelle','schattenmorellen','kirschen glas'],70,0.9,15,0.3,5,'obst',500,'Pck'],
+['pfirsich','Pfirsiche',['pfirsich','pfirsiche','pfirsiche dose'],39,0.7,8,0.1,5,'obst',120,'Stk'],
+['pflaumen','Pflaumen',['pflaume','pflaumen','zwetschgen','zwetschge'],48,0.3,11,0.2,5,'obst',40,'Stk'],
+['apfelmus','Apfelmus',['apfelmus','apfelmark','apfelbrei'],59,0.3,12.5,0.4,365,'konserven',700,'Glas'],
+['lachs','Lachs',['lachs','lachsfilet','raeucherlachs','wildlachs','stremellachs','graved lachs'],180,20,0,11,2,'fisch',250,'Pck'],
+['thunfisch','Thunfisch',['thunfisch','thunfischfilet'],95,23,0,0.4,365,'fisch',140,'Dose'],
+['garnelen','Garnelen',['garnelen','garnele','shrimps','scampi','gambas'],87,19,0,1.4,2,'fisch',225,'Pck'],
+['fischstaebchen','Fischstäbchen',['fischstaebchen','fischstaebchen tk'],181,12,14,8,2,'fisch',450,'Pck'],
+['erbsen','Erbsen',['erbsen','tk erbsen','dosenerbsen','erbsen dose'],88,6,12,0.5,365,'tk',450,'Pck'],
+['sauerkraut','Sauerkraut',['sauerkraut','weinsauerkraut','sauerkraut dose'],23,1.1,1,0.3,180,'gemuese',500,'Pck'],
+['rotkohl','Rotkohl',['rotkohl','rotkraut','blaukraut'],28,1.6,4,0.2,14,'gemuese',700,'Stk'],
+['rosenkohl','Rosenkohl',['rosenkohl','kohlsprossen'],40,4.5,2,0.3,5,'gemuese',500,'Pck'],
+['griess','Grieß',['griess','weichweizengriess','hartweizengriess','weizengriess','dinkelgriess'],355,11,74,0.9,365,'trocken',500,'Pck'],
+['polenta','Polenta (Maisgrieß)',['polenta','maisgriess'],330,8.7,63,2.8,365,'trocken',500,'Pck']
+];
+const NEUA=new Set(C3.flatMap(c=>c[2]));
+for(const c of C)c[2]=c[2].filter(a=>!NEUA.has(a));
+C3.forEach(c=>C.push(c));
 const nrm_=a=>a.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
 const K={};C.forEach(c=>K[c[0]]={id:c[0],name:c[1],al:[...new Set(c[2].map(nrm_))].filter(Boolean),kcal:c[3],p:c[4],ch:c[5],f:c[6],days:c[7],cat:c[8]||CATOF[c[0]]||'feinkost',pw:c[9]||null,unit:c[10]||null});
 
@@ -213,9 +238,9 @@ const R=[
 
 // Häufige Begriffe, die beim Abgleich mit Open Food Facts noch gefehlt haben
 const MORE={"butter":["ghee","butterschmalz","butterreinfett"],"oel":["frittierfett","frittieroel","palmin","bratfett","distelfett","distel oel"],"schwein":["kasseler","kassler","schweinebraten"],"aufschnitt":["corned beef","suelze","pastete","bratenaufschnitt","terrine","roastbeef aufschnitt","prosciutto","parmaschinken","bresaola aufschnitt","jamon"],"fisch":["hummer","kaviar","austern","meeresfruechte","flusskrebse","jakobsmuscheln"],"fertiggericht":["hamburger","cheeseburger","paella","risotto","moussaka","ratatouille","nudelgericht","reisgericht","gefuellte paprika","chili con carne","kartoffelgratin","gratin","taboule","koenigsberger klopse","currywurst fertig","miso suppe","ramen suppe","cassoulet"],"tkfertig":["fruehlingsrollen","fruehlingsrolle","samosa","samosas","quiche","nems","gyoza","empanadas","arancini"],"pudding":["tiramisu","goetterspeise","wackelpudding","rote gruetze","panna cotta","creme brulee","creme caramel","nachtisch","petit suisse","quarkspeise"],"zucker":["natron","kaisernatron","citronensaeure","zitronensaeure","agar agar","tortenguss","sahnesteif","fondant","marzipandecke","backdekor","zuckerstreusel","vanilleschote","vanilleextrakt","aroma","gelierzucker","puddingpulver","sossenbinder hell","nesquik","schokochips"],"couscous":["gerste","amaranth","teff","emmer","dinkel","gruenkern","freekeh","weizen"],"haferflocken":["dinkelflocken","kleie","weizenkleie","dinkelkleie","roggenflocken","gerstenflocken","vierkornflocken","fuenfkornflocken"],"muesli":["fruehstuecksflocken","fruehstueckscerealien","puffreis","dinkel gepufft","weetabix","cruesli"],"spirituosen":["gin","rum","cognac","brandy","weinbrand","calvados","aquavit","raki","absinth","tequila","obstler","kirschwasser","grappa","aperol","campari"],"limo":["erfrischungsgetraenk","softdrink","sportgetraenk","tonic","bitter lemon","ginger ale","kombucha","almdudler","dr pepper","fritz kola","stardrink","cola"],"wein":["federweisser","schaumwein","portwein","gluehwein","hugo","cidre","primitivo","merlot","riesling","chianti","rioja","grauburgunder","chardonnay"],"tee":["hibiskus","lindenbluete","baldrian","rooibos","eistee pulver"],"saft":["multivitaminsaft","nektar","direktsaft","ingwer shot","smoothie","kokoswasser","coconut water"],"croissant":["brioche","milchbroetchen","rosinenbroetchen","quarktasche","windbeutel","eclair"],"kuchen":["strudel","apfelstrudel","panettone","nussecke","nussecken","rumkugeln","toertchen","macarons","baumkuchen"],"knaecke":["pumpernickel toast","grissini"],"brot":["pumpernickel","nussbrot","saftkornbrot","volles korn"],"sojasauce":["worcestersauce","worcestershiresauce","worcester","wasabi","miso","ponzu","soyasauce","soja sauce"],"milch":["kondensmilch","kaffeeweisser","kaffeesahne","milchpulver","molke","latte macchiato","caffe latte","eiskaffee"],"dips":["baba ghanoush","obazda","kraeuterquark dip"],"marmelade":["apfelkraut","ruebenkraut","lemon curd"],"nussnougat":["dulce de leche","karamellcreme","spekulatiuscreme","pistaziencreme","nuss nougat creme","nuss nougat"],"gemuese_sonst":["loewenzahn","portulak","wasserkastanie"],"kekse":["cookies","butterkeks","keks","loeffelbiskuit","amarettini","calissons","digestives","digestive"],"reis":["risottoreis","risotto reis","paella reis","sushi reis","sushireis","arborio"],"broetchen":["hamburger broetchen","burger broetchen","burger buns","hot dog broetchen"],"sahne":["rahm"],"gummi":["lachgummi","saure wuermer","saure zungen","krokodile"],"schokolade":["schogetten","erfrischungsstaebchen","ritter sport","toblerone","merci"],"trockenobst":["nuts","pistachios","peanuts","roasties","nuss mix","trail mix"],"salami":["salame"],"schmand":["sour cream","sour creme"],"chips":["knabberbox","pringles","salzstangen"],"margarine":["streichzart","streichfett"],"mozzarella":["mozarella","zottarella"],"fleischersatz":["like grilled chicken","like gyros","like chicken","soya patties","soja patties","wiehaehnchenbrust"],"kaffee":["kafee","instant kaffee","loeslicher kaffee","kaffe creme"],"wuerstchen":["curry bratwurst","curryking","knacker"],"eis":["cookie dough"]};
-for(const id in MORE)if(K[id])for(const a of MORE[id])if(!Object.values(K).some(k=>k.al.includes(a)))K[id].al.push(a);
+for(const id in MORE)if(K[id])for(const a of MORE[id])if(!NEUA.has(a)&&!Object.values(K).some(k=>k.al.includes(a)))K[id].al.push(a);
 // Zusätzliche Suchbegriffe aus data_ext.js (Open Food Facts) anhängen
 const NEUW=new Set(["paniermehl", "teig", "marzipan", "fleischersatz", "fertigsauce", "pfannkuchen", "suessstoff", "sushi", "algen", "proteinpulver", "babynahrung", "spargel"].flatMap(i=>K[i].al));
-if(typeof EXT!=='undefined')for(const id in EXT)if(K[id]){const s=new Set(K[id].al);for(const a of EXT[id])if(!s.has(a)&&!NEUW.has(a)){K[id].al.push(a);s.add(a)}}
+if(typeof EXT!=='undefined')for(const id in EXT)if(K[id]){const s=new Set(K[id].al);for(const a of EXT[id])if(!s.has(a)&&!NEUW.has(a)&&!NEUA.has(a)){K[id].al.push(a);s.add(a)}}
 // Kalorien und Nährwerte überall aus derselben Quelle (BLS) – sonst zeigt die Rezeptkarte andere Werte als das Tagebuch
 for(const k of Object.values(K)){const n=NUTR[k.id];if(n&&n[0]!=null){k.kcal=n[0];k.p=n[2]||0;k.f=n[3]||0;k.ch=n[4]||0}}

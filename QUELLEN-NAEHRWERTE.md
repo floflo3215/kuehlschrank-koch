@@ -31,6 +31,25 @@ Lizenz: CC BY 4.0 (Creative Commons Namensnennung 4.0 International). Bezug: htt
 | proteinpulver | H011000 Sojaproteinisolat |
 | babynahrung | X5B1110 Gemüse-Kartoffel-Brei, mit Karotte, Kürbis (ohne Salz, geeignet für Beikost) | X5B1010 Gemüse-Kartoffel-Fleisch-Brei, mit Karotte und Hühnerfleisch (ohne Salz, geeignet für Beikost) | X9A2030 Getreide-Obst-Brei, mit Apfelmus ungesüßt und Haferflocken (geeignet für Beikost) |
 | spargel | G450100 Spargel roh |
+| lachs | T410100 Lachs roh |
+| thunfisch | T121902 Thunfisch im eigenen Saft, Konserve, abgetropft |
+| garnelen | T753100 Garnele roh |
+| fischstaebchen | T930100 Fischstäbchen paniert, tiefgefroren |
+| erbsen | G760100 Erbse grün, roh |
+| sauerkraut | G345100 Sauerkraut abgetropft, roh |
+| rotkohl | G341100 Rotkohl roh |
+| rosenkohl | G332100 Rosenkohl roh |
+| griess | C218000 Weichweizen Grieß |
+| polenta | C346000 Mais Grieß |
+| tortellini | E609200 Tortellini (Fleischfüllung) getrocknet |
+| maultaschen | X760112 Maultaschen Schwäbische Art, gegart |
+| mango | F516100 Mango roh |
+| ananas | F501100 Ananas roh |
+| kirschen | F211100 Süßkirsche roh |
+| pflaumen | F220100 Pflaume roh |
+| pfirsich | F203100 Pfirsich roh |
+| granatapfel | F506100 Granatapfel roh |
+| apfelmus | Y843143 Apfelmus |
 | eier | E111100 Hühnerei roh |
 | butter | Q630000 Süßrahmbutter |
 | gouda | M402600 Gouda 48 % Fett i. Tr. |
