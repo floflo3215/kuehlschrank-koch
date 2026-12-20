@@ -231,7 +231,7 @@ main>section.wrap{padding-top:22px;padding-bottom:18px}
 
 /* Vorrat: seitlich wischen -> −/+ und Löschen */
 .sw{position:relative;margin-top:8px;border-radius:16px;overflow:hidden;box-shadow:var(--sh);background:var(--line)}
-.sw>.it{margin-top:0;box-shadow:none;position:relative;z-index:1;transition:transform .22s ease;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.sw>.it{margin-top:0;box-shadow:none;position:relative;z-index:1;transition:transform .16s ease-out;will-change:transform;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .sw.open>.it{transform:translateX(-222px)}
 .swa{position:absolute;top:0;right:0;bottom:0;display:flex;width:222px}
 .swa button{flex:1;border:0;border-radius:0;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;min-height:0;line-height:1.1}

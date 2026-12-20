@@ -217,3 +217,5 @@ for(const id in MORE)if(K[id])for(const a of MORE[id])if(!Object.values(K).some(
 // Zusätzliche Suchbegriffe aus data_ext.js (Open Food Facts) anhängen
 const NEUW=new Set(["paniermehl", "teig", "marzipan", "fleischersatz", "fertigsauce", "pfannkuchen", "suessstoff", "sushi", "algen", "proteinpulver", "babynahrung", "spargel"].flatMap(i=>K[i].al));
 if(typeof EXT!=='undefined')for(const id in EXT)if(K[id]){const s=new Set(K[id].al);for(const a of EXT[id])if(!s.has(a)&&!NEUW.has(a)){K[id].al.push(a);s.add(a)}}
+// Kalorien und Nährwerte überall aus derselben Quelle (BLS) – sonst zeigt die Rezeptkarte andere Werte als das Tagebuch
+for(const k of Object.values(K)){const n=NUTR[k.id];if(n&&n[0]!=null){k.kcal=n[0];k.p=n[2]||0;k.f=n[3]||0;k.ch=n[4]||0}}

@@ -187,7 +187,9 @@ function bkReadme(){return['KÜHLSCHRANK-KOCH – SICHERUNG','',...BK_LIESMICH,'
   '','FORMAT-GESCHICHTE:',...BK_AENDERUNGEN.map(([v,t])=>`  ${v}: ${t}`)].join('\n')}
 let bkT;
 function autoBackup(){if(!FS)return;clearTimeout(bkT);bkT=setTimeout(()=>{
-  FS.writeFile({path:BK_PATH,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(()=>{try{localStorage.setItem('kk-bk-last',new Date().toISOString())}catch(e){}}).catch(()=>{});
+  // Nach einer Neuinstallation gehört die alte Datei laut Android der alten App und ist gesperrt: dann in eine zweite Datei
+  const w=p=>FS.writeFile({path:p,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+  w(BK_PATH).catch(()=>w(BK_PATH.replace('.json','-2.json'))).then(()=>{try{localStorage.setItem('kk-bk-last',new Date().toISOString())}catch(e){}}).catch(()=>{});
   if(!bkReadmeDone){bkReadmeDone=true;FS.writeFile({path:'KuehlschrankKoch/LIESMICH.txt',data:bkReadme(),directory:'DOCUMENTS',encoding:'utf8',recursive:true}).catch(()=>{bkReadmeDone=false})}},1500)}
 let bkReadmeDone=false;
 function migDrinks(){if(localStorage.getItem('kk-mig-getr'))return;let n=0;for(const i of items)if(i.loc==='kammer'&&catOf(i.ing)==='getraenke'){i.loc='getraenke';n++}
@@ -511,9 +513,9 @@ function planScore(r,vs,om,used){let sc=0;const req=r.ings.filter(x=>!x.opt),why
   const b=BASES.find(x=>x[2](r));if(b&&used.b[b[0]])sc-=1.5*used.b[b[0]];
   return{sc,why}}
 const planP=()=>(plan&&plan.port)||portions;
-function buildPlan(start,n,keep){
+function buildPlan(start,n,keep,avoid){
   const om=offerMap(),vs={};for(const i of items)if(i.ing)vs[i.ing]=(vs[i.ing]||0)+toG(i);
-  const C=R.map(viewR).filter(Boolean).filter(isMeal),used={p:{},b:{}},days=[],taken=new Set();
+  const C=R.map(viewR).filter(Boolean).filter(isMeal),used={p:{},b:{}},days=[],taken=new Set(avoid?[avoid]:[]);
   const take=r=>{taken.add(r.id);for(const x of r.ings){const id=src(x.id).id||x.id;if(vs[id])vs[id]=Math.max(0,vs[id]-gx(x,planP()/r.srv))}
     const mp=r.ings.filter(x=>!x.opt).map(x=>x.id).find(i=>MAINP.includes(i));if(mp)used.p[mp]=(used.p[mp]||0)+1;const b=BASES.find(x=>x[2](r));if(b)used.b[b[0]]=(used.b[b[0]]||0)+1};
   for(let i=0;i<n;i++){const d=shiftD(start,i),k=keep&&keep[d];
@@ -524,7 +526,7 @@ function buildPlan(start,n,keep){
 function makePlan(start,n){const keep={};if(plan&&plan.start===start)for(const x of plan.days)if(x.lock)keep[x.d]=x.rid;
   plan={start,n,port:planP(),days:buildPlan(start,n,keep),made:today()};store('kk-plan',plan);renderAngebote()}
 function swapDay(d){const keep={};for(const x of plan.days)if(x.d!==d)keep[x.d]=x.rid;
-  const old=plan.days.find(x=>x.d===d).rid;let tries=0,nd;do{nd=buildPlan(plan.start,plan.n,keep)}while(nd.find(x=>x.d===d)&&nd.find(x=>x.d===d).rid===old&&++tries<8);
+  const old=plan.days.find(x=>x.d===d).rid;const nd=buildPlan(plan.start,plan.n,keep,old);      // das bisherige Rezept ist ausgeschlossen
   plan.days=nd.map(x=>({...x,lock:(plan.days.find(y=>y.d===x.d)||{}).lock&&x.d!==d}));store('kk-plan',plan);renderAngebote()}
 // Was für den Plan fehlt (Vorrat wird der Reihe nach verbraucht) – mit günstigstem Angebot
 function planNeeds(){if(!plan)return[];const vs={},need={};for(const i of items)if(i.ing)vs[i.ing]=(vs[i.ing]||0)+toG(i);
@@ -671,7 +673,8 @@ const nOfDrink=(d,ml)=>NUTR_DRINK[d]?nAdd(NZERO(),NUTR_DRINK[d],ml/100):NZERO();
 const rnd1=v=>Math.round(v*10)/10;
 const DRK=Object.fromEntries(DRINKS.map(d=>[d[0],d]));
 // Nährwerte eines Rezepts (pro gegessener Portion): Pflichtzutaten + optionale Zutaten, die im Vorrat sind
-function nOfRecipe(r,port){const n=NZERO();for(const x of r.ings){if(x.opt&&stockG(src(x.id).id)<=0)continue;nAdd(n,nOfIng(x.id,gx(x,port/r.srv)))}return n}
+// anteilig, nicht auf ganze Packungen gerundet (gx): eine Portion Flammkuchen enthält nur ihren Anteil am Teig
+function nOfRecipe(r,port){const n=NZERO();for(const x of r.ings){if(x.opt&&stockG(src(x.id).id)<=0)continue;nAdd(n,nOfIng(x.id,x.g*port/r.srv))}return n}
 
 let users=load('kk-users',[]),hUid=load('kk-user',null),dlog=load('kk-log',{}),hDate=today();
 const saveH=()=>{store('kk-users',users);store('kk-user',hUid);store('kk-log',dlog);autoBackup()};
@@ -1412,7 +1415,9 @@ let curLoc='kuehl',vSort='ablauf',vCat='',vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
 const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||''].join(' '));
 const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
-function sameNote(i){if(!i.ing)return'';const o=items.filter(x=>x.ing===i.ing);if(o.length<2)return'';
+// Einträge desselben Produkts (gleicher Barcode oder Name) – nicht die ganze Gruppe: Spezi und Cola sind nicht „zusammen 1,3 l“
+function sameItems(i){const k=nameKey(cleanName(i.name));return items.filter(x=>x.ing===i.ing&&((i.ean&&x.ean===i.ean)||nameKey(cleanName(x.name))===k))}
+function sameNote(i){if(!i.ing)return'';const o=sameItems(i);if(o.length<2)return'';
   const u=i.unit,tot=o.reduce((s,x)=>s+fromG(toG(x),u,i.ing),0);return` · ${o.length}× im Vorrat, zusammen ${fmtAmt(roundU(tot,u),u)}`}
 // Schrittweite fürs schnelle Ab-/Zubuchen: 100 g / 100 ml, bei kg/l 0,1, bei Stück, Dose, Packung … 1
 const stepOf=u=>isCount(u)?1:(u==='g'||u==='ml')?100:.1;
@@ -1473,7 +1478,7 @@ $('#kList').onclick=e=>{
   if(e.target.closest('#vQshop')){const n=vQ.trim();const n2=n.charAt(0).toUpperCase()+n.slice(1);if(n){const k=addShop([{name:n2,ing:match(n)}]);toast(k?`„${n2}“ steht auf der Einkaufsliste`:`„${n2}“ stand schon auf der Einkaufsliste`)}return}
   const a=e.target.closest('[data-sa]');if(a){swAct(a.closest('.sw').dataset.id,a.dataset.sa);return}
   const b=e.target.closest('.it');if(!b)return;
-  if(Date.now()-swEnd<400)return;                                   // Klick direkt nach dem Wischen ignorieren
+  if(Date.now()-swEnd<150)return;                                   // Klick direkt nach dem Wischen ignorieren
   if(openSw){closeSw();return}                                      // offene Zeile: Tippen schließt sie nur
   editDlg(items.find(i=>i.id===b.dataset.id))};
 // ---- Seitlich wischen: −/+ und Löschen ----
@@ -1486,14 +1491,16 @@ function swAct(id,act){const i=items.find(x=>x.id===id);if(!i)return;const undo=
   const inf=act==='minus'?markOpen(i):null;
   i.amt=v;if(v>i.amt0)i.amt0=v;save();renderAll();toast(`${i.name}: noch ${fmtAmt(v,i.unit)}`+(inf?` · offen, ${leftTxt(left(i.exp))}`:''),undo)}
 $('#kList').addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.it');if(!it||e.button>0)return;const sw=it.parentElement;
-  drag={sw,it,x:e.clientX,y:e.clientY,base:sw.classList.contains('open')?-SWW:0,dx:0,mode:null,id:e.pointerId}});
+  drag={sw,it,x:e.clientX,y:e.clientY,base:sw.classList.contains('open')?-SWW:0,dx:0,tr:[[performance.now(),0]],mode:null,id:e.pointerId}});
 $('#kList').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-  if(!drag.mode){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){drag.mode='h';try{drag.it.setPointerCapture(e.pointerId)}catch(_){}drag.it.style.transition='none';
-      if(openSw&&openSw!==drag.sw.dataset.id)closeSw()}else if(Math.abs(dy)>8)drag.mode='v'}
-  if(drag.mode!=='h')return;e.preventDefault();drag.dx=dx;
+  if(!drag.mode){if(Math.abs(dx)>5&&Math.abs(dx)>Math.abs(dy)){drag.mode='h';try{drag.it.setPointerCapture(e.pointerId)}catch(_){}drag.it.style.transition='none';
+      if(openSw&&openSw!==drag.sw.dataset.id)closeSw()}else if(Math.abs(dy)>10)drag.mode='v'}
+  if(drag.mode!=='h')return;e.preventDefault();drag.dx=dx;const now=performance.now();drag.tr.push([now,dx]);while(drag.tr.length>2&&now-drag.tr[0][0]>90)drag.tr.shift();
   drag.it.style.transform=`translateX(${Math.min(12,Math.max(-SWW-36,drag.base+dx))}px)`});
 const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(d.mode!=='h')return;
-  d.it.style.transition='';d.it.style.transform='';const open=d.base+d.dx<-SWW/3;swEnd=Date.now();
+  d.it.style.transition='';d.it.style.transform='';// schneller Wisch (Tempo in px/ms) genügt auch auf kurzem Weg, sonst reichen 40 px in die jeweilige Richtung
+  const a=d.tr[0],z=d.tr[d.tr.length-1],v=z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0;
+  const open=e.type==='pointerup'&&Math.abs(v)>.3&&Math.abs(d.dx)>16?v<0:d.base?d.dx<40:d.dx<-40;swEnd=Date.now();
   d.sw.classList.toggle('open',open);d.sw.querySelector('.swa').setAttribute('aria-hidden',open?'false':'true');
   openSw=open?d.sw.dataset.id:(openSw===d.sw.dataset.id?null:openSw);
   if(open&&swHint){swHint=false;try{localStorage.setItem('kk-swhint','1')}catch(_){}const h=$('.swhint');if(h)h.remove()}};
@@ -1503,7 +1510,7 @@ $('#addBtn').onclick=()=>editDlg(null);
 
 // Bearbeiten / Eintragen: Ort, Rest-Menge, Datum, „Immer im Haus“
 function editDlg(it,pre){
-  const isNew=!it;const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:curLoc==='alle'?'kuehl':curLoc,locTouched:!pre&&curLoc!=='alle',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
+  const isNew=!it;const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:curLoc==='alle'?'kuehl':curLoc,locTouched:!pre&&curLoc!=='alle'&&curLoc!=='kuehl',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
   let prevUnit=o.unit;const pack={amt:o.amt,unit:o.unit};let preOpen=false;
   const isStaple=()=>o.ing&&staples.some(s=>s.ing===o.ing);
   const OINF=typeof openInfo==='function'?openInfo(o):null;
@@ -1522,6 +1529,7 @@ function editDlg(it,pre){
   <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>`}
   ${!isNew&&OINF?(o.opened?`<p class="note opennote">Offen seit ${pd(o.opened).toLocaleDateString('de-DE')} · ${esc(OINF.hint)}</p>`
     :`<button class="sec openbtn" id="eOpen">Geöffnet – hält dann noch ca. ${OINF.days} ${OINF.days===1?'Tag':'Tage'}</button><p class="note">${esc(OINF.hint)}</p>`):''}
+  ${isNew?'':'<div id="eSame"></div>'}
   <label class="lbl" for="eDate">Haltbar bis</label><input id="eDate" type="date" value="${esc(o.exp||'')}">
   <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}">+${d}</button>`).join('')}</div>
   <p class="note" id="eHint"></p>
@@ -1570,6 +1578,11 @@ function editDlg(it,pre){
     $('#eUnit').addEventListener('change',chkOpen)}
   $('#eDate').oninput=()=>{o.expTouched=true};
   $('#eD').onclick=e=>{const d=e.target.dataset.d;if(d){$('#eDate').value=addDays(+d);o.expTouched=true}};
+  // Mehrfach vorhanden: überzählige Einträge direkt hier entfernen
+  if(!isNew){const box=$('#eSame'),draw=()=>{const L=sameItems(it).filter(x=>x.id!==it.id);
+      box.innerHTML=L.length?`<div class="lbl">${L.length+1}× im Vorrat</div><ul class="ilist"><li><span class="li-n"><b>${fmtAmt(it.amt,it.unit)}</b> ${LOCN[it.loc]}</span><span class="li-s">dieser</span></li>${L.map(x=>`<li><span class="li-n"><b>${fmtAmt(x.amt,x.unit)}</b> ${LOCN[x.loc]}${x.exp?' · '+esc(leftShort(left(x.exp),x.exp)):''}</span><button class="x" data-same="${x.id}" aria-label="Eintrag entfernen">${icon('x')}</button></li>`).join('')}</ul><div class="row"><button class="sec" id="eOnly">Nur diesen behalten</button></div>`:''};
+    const rm=ids=>{const undo=snapshot();items=items.filter(x=>!ids.includes(x.id));save();renderAll();draw();toast(ids.length>1?ids.length+' Einträge entfernt':'Eintrag entfernt',()=>{undo();if(box.isConnected)draw()})};
+    box.onclick=e=>{const b=e.target.closest('[data-same]');if(b)rm([b.dataset.same]);else if(e.target.closest('#eOnly'))rm(sameItems(it).filter(x=>x.id!==it.id).map(x=>x.id))};draw()}
   if(!isNew)$('#eQ').onclick=e=>{const q=e.target.dataset.q;if(q==null)return;const cur=pNum($('#eAmt').value)||0;
     const u=$('#eUnit').value,full=fromG(o.amt0*unitG(o.unit,o.ing),u,o.ing),st=isCount(u)?1:(u==='g'||u==='ml')?100:.1;
     const v=q==='full'?roundU(full,u):q==='step'?Math.max(0,Math.round((cur-st)*100)/100):q==='plus'?Math.round((cur+st)*100)/100:q==='0'?0:roundU(cur*.5,u);$('#eAmt').value=String(v).replace('.',',')};
@@ -1609,17 +1622,28 @@ function editDlg(it,pre){
 
 // ================= Barcode-Scan + Open Food Facts =================
 let qr=null;
-async function stopScan(){$('#scan').classList.add('hide');if(qr){try{await qr.stop()}catch(e){}try{qr.clear()}catch(e){}qr=null}}
+let scanRun=0;
+// Die Bibliothek verkleinert den Ausschnitt auf Bildschirmpixel – feine Striche verschwimmen. Hier wird die volle Kameraauflösung genutzt.
+// Braucht disableFlip:true (Spiegeln würde sonst neben die vergrößerte Fläche zeichnen)
+function sharpScan(q){const v=$('#reader video'),c=q.canvasElement,x=q.context,g=q.qrRegion;if(!v||!c||!x||!g||!v.clientWidth)return;
+  const k=Math.min(4,1200/g.width,v.videoWidth/v.clientWidth);if(!(k>1))return;
+  c.width=Math.round(g.width*k);c.height=Math.round(g.height*k);x.scale(k,k)}
+async function stopQr(q){try{await q.stop()}catch(e){}try{q.clear()}catch(e){}}
+async function stopScan(){scanRun++;$('#scan').classList.add('hide');const q=qr;qr=null;if(q&&q.kkReady)await stopQr(q)}   // startet die Kamera noch, schaltet der Start-Code sie ab
 $('#scanX').onclick=stopScan;
 async function startScan(onCode,msg){
   if(!window.Html5Qrcode){toast('Scanner konnte nicht geladen werden.');return}
+  const run=++scanRun;
   $('#scan').classList.remove('hide');$('#scanMsg').innerHTML=msg||'Barcode in den Rahmen halten';
   const F=Html5QrcodeSupportedFormats;
-  qr=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  // UPC-E fehlt absichtlich: kommt im deutschen Handel nicht vor und liest halbe EAN-Codes falsch
+  const q=qr=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
   let done=false;
-  try{await qr.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.min(300,w*.85)|0,height:Math.min(160,h*.4)|0})},
+  const su=q.setupUi;if(su)q.setupUi=function(...a){su.apply(this,a);sharpScan(this)};   // sobald die Arbeitsfläche angelegt ist
+  try{await q.start({facingMode:'environment'},{fps:12,disableFlip:true,videoConstraints:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]},qrbox:(w,h)=>({width:Math.max(50,Math.min(300,w*.85)|0),height:Math.max(50,Math.min(160,h*.4)|0)})},
       async code=>{if(done)return;done=true;if(navigator.vibrate)navigator.vibrate(60);await stopScan();onCode(code)},()=>{});
-  }catch(err){$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
+    q.kkReady=true;if(run!==scanRun)await stopQr(q);                    // während des Kamerastarts abgebrochen
+  }catch(err){if(run===scanRun)$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
 }
 $('#scanBtn').onclick=()=>startScan(lookup);
 // Barcode: erst die mitgelieferte Produktliste (www/eans/NN.json, offline), dann Open Food Facts online
@@ -1892,7 +1916,9 @@ const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenz
 const ocrFix=n=>n.replace(/ı/g,'i').replace(/(\d)\s?,\s(\d)/g,'$1,$2').replace(/(\d{2,4})9(?=\s|$)/g,'$1g').replace(/[>›»]9(?=\s|$)/g,'g').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').trim();
 function parseBon(text,ocr){
   const L=String(text).split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').trim()).filter(Boolean);
-  const out=[];let qty=1,inItems=false,last=null,lastSkip=false;
+  const out=[],pend=[];let qty=1,inItems=false,last=null,lastSkip=false;
+  // Foto: sicher erkannte Produkte vor dem ersten lesbaren Preis nachtragen (Preis war nur unleserlich)
+  const start=()=>{if(!inItems){inItems=true;out.push(...pend)}};
   for(const raw of L){
     const l=raw.replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2');   // „2.69“, „2 ,69“, „0;99“ -> „2,69“
     const n=norm(l).replace(/\s+/g,' ');
@@ -1904,17 +1930,20 @@ function parseBon(text,ocr){
     const wa=l1.match(/^(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(eur|€)?\s*\/\s*kg/i);
     if(wa){if(last&&!lastSkip)last.w=parseFloat(wa[1].replace(',','.'));continue}
     // Netto & Co.: Menge steht ÜBER dem Artikel – „3 x 0,49“
-    const q=l1.match(/^(\d{1,2})\s*[x×X*]\s*-?\d+,\d\d\b/);if(q){qty=+q[1];inItems=true;continue}
+    const q=l1.match(/^(\d{1,2})\s*[x×X*]\s*-?\d+,\d\d\b/);if(q){qty=+q[1];start();continue}
     if(inItems&&SKIP.test(n)){qty=1;lastSkip=true;continue}       // Pfand-/Leergut-/Rabattzeile samt ihrer Mengenzeile überspringen
     let name,price=null,tax='';
     const gap=ocr&&l.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s{3,}(.*)$/);    // Foto: Name | große Lücke | Preis
-    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
-    else{const m=l.replace(/\s+/g,' ').match(/^(.+?)\s+(-?\d{1,3},\d\d)\s*[*"°]?\s*([AaBb48])?\s*$/);if(!m)continue;name=m[1];price=parseFloat(m[2].replace(',','.'));tax=m[3]||''}
+    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));
+      // Komma als „7“ oder gar nicht gelesen: „1729 B“, „129 B“ -> 1,29 (nur mit Steuerkennzeichen dahinter)
+      else{const z=gap[2].match(/^(\d{1,2})7(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i)||gap[2].match(/^(\d{1,2})(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i);if(z)price=+(z[1]+'.'+z[2])}
+      const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
+    else{const m=l.replace(/\s+/g,' ').match(/^(.+?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);if(!m)continue;name=m[1];price=parseFloat(m[2].replace(',','.'));tax=/^[AB48]$/i.test(m[3]||'')?m[3]:''}
     if(ocr)name=ocrFix(name);
     name=name.replace(/\s+/g,' ').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim();
-    if(price==null&&!inItems)continue;                              // ohne Preis nur innerhalb des Artikelblocks
+    if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
     if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name)){qty=1;lastSkip=true;continue}
-    inItems=true;
+    start();
     tax=String(tax).toUpperCase().replace('8','B').replace('4','A');
     last={name,qty,price,tax};out.push(last);qty=1;lastSkip=false;
   }
@@ -1939,7 +1968,9 @@ function prepImg(im){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0,W,H);
   const d=cx.getImageData(0,0,W,H),p=d.data,hist=new Uint32Array(256);
   for(let i=0;i<p.length;i+=4){const g=(p[i]*.299+p[i+1]*.587+p[i+2]*.114)|0;p[i]=g;hist[g]++}
-  const tot=W*H;let lo=0,hi=255,acc=0;for(;lo<255;lo++){acc+=hist[lo];if(acc>tot*.03)break}acc=0;for(;hi>0;hi--){acc+=hist[hi];if(acc>tot*.03)break}
+  const tot=W*H;let lo=0,hi=255,acc=0;// nur 0,3 % abschneiden: auf einem sauberen Bon ist die Schrift selbst oft weniger als 3 % der Fläche
+  for(;lo<255;lo++){acc+=hist[lo];if(acc>tot*.003)break}acc=0;for(;hi>0;hi--){acc+=hist[hi];if(acc>tot*.03)break}
+  if(hi-lo<60){lo=hist.findIndex(x=>x>0);hi=Math.max(hi,lo+1)}
   const k=255/Math.max(1,hi-lo);
   for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*k));p[i]=p[i+1]=p[i+2]=v}
   cx.putImageData(d,0,0);return cv;
@@ -2120,7 +2151,9 @@ function placeDial(){const open=!$('#bub').classList.contains('hide');
 function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.classList.toggle('hide',one);document.body.classList.toggle('hasSub',!one);document.body.classList.toggle('noSub',one);
   const t=$('#secTitle');t.classList.toggle('hide',!one);t.textContent=one?S.subs[0][1]:'';
   el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
-function show(v){if(v==='ang')renderAngebote();if(v==='aus')renderAus();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
+// renderAll baut nur die sichtbare Ansicht neu auf, die anderen erst beim Öffnen – sonst ruckelt jeder Tipp auf −/+
+const VIEWS={rez:()=>renderRez(),kue:()=>renderVorrat(),chk:()=>renderCheck(),ein:()=>renderShop(),heu:()=>renderHeute(),ang:()=>renderAngebote()};
+function show(v){if(v==='rez'||v==='kue'||v==='chk'||v==='ein')VIEWS[v]();if(v==='ang')renderAngebote();if(v==='aus')renderAus();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
   const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){const d=(si-secI+NSEC)%NSEC;rot-=(d===NSEC-1?-1:d)*STEP;secI=si}}
   closeBub();placeDial();renderSub();scrollTo(0,0);document.dispatchEvent(new Event('kk-view'))}
@@ -2597,8 +2630,8 @@ function renderVCat(){const keys=Object.keys(VCATN),base=keys.slice();
 $('#vCat').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.m){vCatAll=!vCatAll;renderVCat();return}const c=b.dataset.c;
   if(vCat===c)vCat='';else{vCat=c;vCnt[c]=(vCnt[c]||0)+1;try{localStorage.setItem('kk-vfcnt',JSON.stringify(vCnt))}catch(_){}}
   renderVorrat()};
-function renderAll(){renderStat();renderRez();renderVorrat();renderCheck();renderShop();renderHeute();renderAngebote()}
-renderAll();
+function renderAll(){renderStat();if(VIEWS[curV])VIEWS[curV]()}
+renderStat();for(const k in VIEWS)VIEWS[k]();
 
 // Geteilter Text (Einkaufszettel) aus einer anderen App; MainActivity ruft das auf
 window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();show('ein');$('#pTxtBox').open=true;$('#pTxt').value=text;check(text.split(/\n|;|,(?=\s*\D)/))};
