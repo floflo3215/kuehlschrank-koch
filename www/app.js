@@ -42,7 +42,7 @@ const IC={
  cam:'<path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>',
  doc:'<path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/>',
  pin:'<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',
- cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+ save:'<path d="M6 4h12v17l-6-4.500L6 21z"/>',
  leaf:'<path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path d="M5 19l8-8"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/>',
@@ -167,7 +167,7 @@ migSuess();migDrinks();
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock',marks:'kk-marks'};
+const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock',pins:'kk-pins',saved:'kk-saved'};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -1160,14 +1160,14 @@ const cardDiet=r=>dietTag(r).replace('<span class="dtag veg">vegetarisch</span>'
 const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}`:''};
 const missN=e=>e.miss.length+e.xm+e.low.length;
 const xChips=r=>(r.extra||[]).map(x=>hasX(x)?`<span class="ig ok">${esc(x.n)}</span>`:x.opt?'':`<span class="ig miss">${esc(x.n)}</span>`).join('');
-// Karte für Liste und „Gemerkt“
-function rCard(e){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
-  return`<div class="rw" data-r="${e.r.id}"${markOf(e.r.id)?' data-pinned="1"':''}><button class="rc" data-r="${e.r.id}">
+// Karte für Liste und „Gespeichert“
+function rCard(e,sav){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
+  return`<div class="rw" data-r="${e.r.id}"${isPin(e.r.id)?' data-pinned="1"':''}${sav||isPin(e.r.id)?' data-two="1"':''}><button class="rc" data-r="${e.r.id}">
       <div class="rch"><h3>${esc(e.r.name)}</h3><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span></div>
       <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß${cardPrice(e.r)}${cardDiet(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${rateTag(e.r.id)}</div>
       <div class="ings">${cardIngs(e.r)}</div>
-    </button>${pinBtn(e.r.id)}</div>`}
-const pinBtn=id=>{const m=markOf(id);return`<button class="rpin" data-pin="${id}" aria-pressed="${!!m}" aria-label="${m?'Nicht mehr merken':'Merken'}">${icon('pin')}</button>`};
+    </button>${sav||isPin(e.r.id)?savBtn(e.r.id):''}${pinBtn(e.r.id)}</div>`}
+const pinBtn=id=>`<button class="rpin" data-pin="${id}" aria-pressed="${isPin(id)}" aria-label="${isPin(id)?'Pin lösen':'Anpinnen'}">${icon('pin')}</button>`;
 function renderRez(){
   rateC=null;drawWho();
   $('#pNum').textContent=portions;
@@ -1178,7 +1178,7 @@ function renderRez(){
   const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
     preis:(a,b)=>rPrice(a.r).e-rPrice(b.r).e||b.score-a.score,
     budget:(a,b)=>{const pm=perMeal()||9e9,oa=rPrice(a.r).e<=pm,ob=rPrice(b.r).e<=pm;return (ob-oa)||(nutriFit(b.r)+b.score/200)-(nutriFit(a.r)+a.score/200)}};
-  daySync();rSug=!fQ.trim()&&!fOwn&&!fIng;const pins=rSug?marks.filter(m=>R.some(r=>r.id===m.id)).sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:(a.d||'9')>(b.d||'9')?1:0):[],gap=rSug&&typeof weekGap==='function'?weekGap():null;
+  daySync();rSug=!fQ.trim()&&!fOwn&&!fIng;const pins=rSug?pinL.map(id=>R.find(r=>r.id===id)).filter(Boolean):[],gap=rSug&&typeof weekGap==='function'?weekGap():null;
   let L,near=false,all;
   if(fQ.trim()){ // Suche: alle passenden Rezepte, auch wenn nichts davon im Vorrat ist
     all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e});
@@ -1187,7 +1187,7 @@ function renderRez(){
     // „Meine“ und „Rezepte mit …“ zeigen alles, sonst zählt die Tageszeit
     const anyT=fOwn||fIng;
     all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0);
-    if(rSug){all=all.filter(e=>!isSkip(e.r.id)&&!markOf(e.r.id));for(const e of all)e.ds=dayScore(e,gap)}
+    if(rSug){all=all.filter(e=>!isSkip(e.r.id)&&!isPin(e.r.id));for(const e of all)e.ds=dayScore(e,gap)}
     L=all.filter(e=>fOwn||fehlt(e)<=fMiss);
     // weggewischt, bis kaum noch etwas übrig ist: die nächstbesten Rezepte rücken nach
     if(rSug&&L.length<6&&skipD.ids.length){const h=new Set(L);L.push(...all.filter(e=>!h.has(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds).slice(0,6-L.length))}
@@ -1206,11 +1206,10 @@ function renderRez(){
   let cut=0;if(rSug&&grp&&fSort==='ablauf'&&!mealAll){const c=[0,0,0],n=L.length;L=L.filter(e=>c[gi(e)]++<DAYCAP[gi(e)]);cut=n-L.length}
   else if(far.length>10&&!mealAll&&!fOwn){cut=far.length-8;L=L.slice(0,L.length-cut)}
   if(rSug&&!mealAll)noteShown([...(tid?[tid]:[]),...L.map(e=>e.r.id)]);
-  const pinH=pins.length?`<h3 class="rgh">Gemerkt</h3>`+pins.slice(0,3).map(m=>{return mCard(m,R.find(x=>x.id===m.id),true)}).join('')+(pins.length>3?`<button class="sec rmore" id="pinAll">Alle ${pins.length} gemerkten</button>`:''):'';
+  const pinH=pins.length?`<h3 class="rgh">Angepinnt</h3>`+pins.map(r=>rCard(evalR(viewR(r)||r,portions))).join(''):'';
   const gh=(e,i)=>grp&&(!i||gi(L[i-1])!==gi(e))?`<h3 class="rgh">${GN[gi(e)]}</h3>`:'';
   $('#rList').innerHTML=pinH+extra+(near?'<p class="note pad">Hier fehlt am wenigsten:</p>':'')+(L.length?L.map((e,i)=>{
     return gh(e,i)+rCard(e)}).join('')+(cut?`<button class="sec rmore" id="rMore">${cut} weitere anzeigen</button>`:''):extra&&grp?'':`<div class="empty">${items.length?(fQ.trim()?`Nichts zu „${esc(fQ.trim())}“ gefunden.`:(fDiets.length||fBase.length||fTime||fGF||noSet().on)?`Kein Rezept passt. <button class="sec mini" id="fDietX">Filter zurücksetzen</button>${noSet().on?`<br><br>Gilt: ${esc(noLabel())}`:''}`:'Mit den aktuellen Filtern passt kein Rezept.'):'Dein Vorrat ist noch leer.<br><br><button class="pri" onclick="window.__kk.show(\'kue\')">Vorrat füllen</button>'}</div>`);
-  if($('#pinAll'))$('#pinAll').onclick=()=>show('mrk');
   if(cut)$('#rMore').onclick=()=>{mealAll=true;renderRez()};
   const fx=$('#fDietX');if(fx)fx.onclick=()=>{fBase=[];fTime=0;store('kk-base',fBase);store('kk-time',0);fGF=false;store('kk-gf',false);setDiet('alle')};
 }
@@ -1382,15 +1381,15 @@ function openR(id,P){
   ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const sk=(r.drop||[]).filter(x=>{const w=K[x.id].name.split(/[ /(,]/)[0];return w.length>=4&&s.toLowerCase().includes(w.toLowerCase().slice(0,4))});
     const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}${sk.length?` <span class="mute">(entfällt: ${sk.map(x=>esc(K[x.id].name)).join(', ')})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
-  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${markOf(id)?' on':''}" id="markB">${icon('pin')}${markOf(id)?(markOf(id).d?dayTxt(markOf(id).d):'Gemerkt'):'Merken'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
+  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
   $('#dpM').onclick=()=>openR(id,Math.max(1,P-1));$('#dpP').onclick=()=>openR(id,Math.min(12,P+1));
   $('#cook').onclick=()=>cookDlg(r,P,()=>{if(typeof finishDlg==='function')finishDlg(r,P)});$('#eat').onclick=()=>eatDlg(r,P);
-  $('#markB').onclick=()=>dayDlg(id);
+  $('#savB').onclick=()=>{togPS('sav',id);const b=$('#savB');if(b){b.classList.toggle('on',isSav(id));b.innerHTML=icon('save')+(isSav(id)?'Gespeichert':'Speichern')}};
   if(r0.own)$('#ownE').onclick=()=>ownDlg(r0.id);
   if(r.steps.length)$('#cookM').onclick=()=>{closeD();if(typeof cookMode==='function')cookMode(r,P)};
   if(missing.length)$('#toShop').onclick=()=>{const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
 }
-$('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;const p=e.target.closest('[data-pin]');if(p){pinTap(p.dataset.pin);return}if(Date.now()-rSwT<250)return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
+$('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;if(tileTap(e))return;if(Date.now()-rSwT<250)return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
 // Verbrauch nach dem Kochen: Mengen sind vorausgefüllt (Rezept x Portionen) und änderbar
 function cookDlg(r,P,after){
@@ -1427,30 +1426,20 @@ function consume(ing,g,vr){
   return before-items.length;
 }
 
-// ================= Merken (Pin, mit Tag) und Vorschläge wegwischen =================
-// marks: [{id, d: 'JJJJ-MM-TT' oder null, t: gemerkt am}] – Reiter „Gemerkt“
-let marks=load('kk-marks',[]).filter(m=>m&&m.id);
-const markOf=id=>marks.find(m=>m.id===id);
-function saveMarks(){store('kk-marks',marks);autoBackup();if(curV==='mrk')renderMarks();else if(curV==='rez')renderRez()}
-function setMark(id,d){const m=markOf(id);if(m)m.d=d||null;else marks.unshift({id,d:d||null,t:today()});saveMarks()}
-function delMark(id){marks=marks.filter(m=>m.id!==id);saveMarks()}
-// Gekocht: Termin ist erledigt, das Rezept bleibt gemerkt
-function markDone(id){const m=markOf(id);if(m&&m.d){m.d=null;saveMarks()}}
-const dayTxt=d=>d===today()?'Heute':d===addDays(1)?'Morgen':pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
-function dayDlg(id,after){const r=R.find(x=>x.id===id),m=markOf(id);if(!r)return;
-  openD(`<h2>${esc(r.name)}</h2><div class="lbl">Wann kochen?</div><div class="daygrid" id="dyG">${[0,1,2,3,4,5,6].map(n=>{const d=addDays(n);return`<button class="chip" data-d="${d}" aria-pressed="${!!m&&m.d===d}">${dayTxt(d)}</button>`}).join('')}<button class="chip" data-d="" aria-pressed="${!!m&&!m.d}">Ohne Tag</button></div>
-  ${m?'<div class="row"><button class="sec danger" id="dyX">Nicht mehr merken</button></div>':''}`);
-  $('#dyG').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;setMark(id,d);closeD();toast(d?`Gemerkt für ${dayTxt(d)}`:'Gemerkt');if(after)after()};
-  if(m)$('#dyX').onclick=()=>{const old=marks.slice();delMark(id);closeD();toast('Nicht mehr gemerkt',()=>{marks=old;saveMarks()})}}
-// Gemerkte Kachel; der Tag steht anstelle der Uhr in der Infozeile
-function mCard(m,r,day){const h=rCard(evalR(viewR(r)||r,portions));return day&&m.d?h.replace(`<div class="meta">${icon('clock','sm')}`,()=>`<div class="meta"><b class="mday">${dayTxt(m.d)}</b>`):h}
-function renderMarks(){const el=$('#mBody');if(!el)return;const t=today(),L=marks.map(m=>({m,r:R.find(r=>r.id===m.id)})).filter(x=>x.r);
-  const gr=[['Liegen geblieben',x=>x.m.d&&x.m.d<t],['Heute',x=>x.m.d===t],['Morgen',x=>x.m.d===addDays(1)],['Später',x=>x.m.d>addDays(1)],['Ohne Tag',x=>!x.m.d]];
-  el.innerHTML=L.length?gr.map(([n,f])=>{const G=L.filter(f).sort((a,b)=>(a.m.d||'').localeCompare(b.m.d||''));if(!G.length)return'';
-    return`<h3 class="rgh">${n}</h3>`+G.map(({m,r})=>`<div class="mkw">${mCard(m,r,m.d&&m.d!==t&&m.d!==addDays(1))}<button class="mkd" data-day="${m.id}" aria-pressed="${!!m.d}" aria-label="${m.d?'Tag ändern: '+dayTxt(m.d):'Tag wählen'}">${icon('cal')}</button></div>`).join('')}).join('')
-    :`<div class="empty">Noch nichts gemerkt.<br><br><button class="pri" id="mGo">Zu den Rezepten</button></div>`;
+// ================= Pin, Gespeichert und Vorschläge wegwischen =================
+// Pin: Rezept bleibt oben in der Liste, solange es angepinnt ist. Gespeichert: eigener Reiter für gute Rezepte. Beides unabhängig.
+let pinL=load('kk-pins',[]).filter(x=>typeof x==='string'),savL=load('kk-saved',[]).filter(x=>typeof x==='string');
+const isPin=id=>pinL.includes(id),isSav=id=>savL.includes(id);
+function storePS(){store('kk-pins',pinL);store('kk-saved',savL);autoBackup();if(curV==='mrk')renderSaved();else if(curV==='rez')renderRez()}
+function togPS(kind,id){const r=R.find(x=>x.id===id);if(!r)return;const p=pinL.slice(),s=savL.slice(),pin=kind==='pin',on=!(pin?isPin(id):isSav(id));
+  if(pin)pinL=on?[id,...pinL]:pinL.filter(x=>x!==id);else savL=on?[id,...savL]:savL.filter(x=>x!==id);storePS();
+  toast(r.name+(pin?(on?' – angepinnt':' – Pin gelöst'):(on?' – gespeichert':' – nicht mehr gespeichert')),()=>{pinL=p;savL=s;storePS()})}
+const savBtn=id=>`<button class="rsav" data-sav="${id}" aria-pressed="${isSav(id)}" aria-label="${isSav(id)?'Nicht mehr speichern':'Speichern'}">${icon('save')}</button>`;
+const tileTap=e=>{const p=e.target.closest('[data-pin]'),s=e.target.closest('[data-sav]');if(p)togPS('pin',p.dataset.pin);else if(s)togPS('sav',s.dataset.sav);return!!(p||s)};
+function renderSaved(){const el=$('#mBody');if(!el)return;const L=savL.map(id=>R.find(r=>r.id===id)).filter(Boolean);
+  el.innerHTML=L.length?L.map(r=>rCard(evalR(viewR(r)||r,portions),true)).join(''):`<div class="empty">Noch nichts gespeichert.<br><br><button class="pri" id="mGo">Zu den Rezepten</button></div>`;
   if($('#mGo'))$('#mGo').onclick=()=>show('rez')}
-$('#mBody').onclick=e=>{const d=e.target.closest('[data-day]');if(d){dayDlg(d.dataset.day);return}const p=e.target.closest('[data-pin]');if(p){pinTap(p.dataset.pin);return}const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
+$('#mBody').onclick=e=>{if(tileTap(e))return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
 // ---- Vorschläge: täglicher Wechsel und Wegwischen ----
 // Reihenfolge je Tag neu: Vorrat (was da ist, was bald abläuft) + Nährstoffe, die diese Woche fehlen + Tageszufall;
@@ -1481,10 +1470,6 @@ const rEnd=e=>{const d=rDr;if(!d||e.pointerId!==d.id)return;rDr=null;if(d.mode!=
   d.c.style.transform=`translateX(${d.dx>0?115:-115}%) rotate(${d.dx>0?6:-6}deg)`;if(typeof buzz==='function')buzz();setTimeout(()=>skipRec(d.w.dataset.r),150)};
 RL.addEventListener('pointerup',rEnd);RL.addEventListener('pointercancel',rEnd);
 RL.addEventListener('keydown',e=>{const c=e.target.closest('.rw>.rc');if(e.key==='Delete'&&c&&rSug&&!c.parentElement.dataset.pinned)skipRec(c.dataset.r)});
-// Pin auf der Kachel
-function pinTap(id){const r=R.find(x=>x.id===id),old=marks.slice();if(!r)return;if(markOf(id))delMark(id);else setMark(id,null);
-  toast(markOf(id)?'Gemerkt: '+r.name:'Nicht mehr gemerkt',()=>{marks=old;saveMarks()})}
-
 // ================= Vorrat =================
 let curLoc='kuehl',vSort='ablauf',vCat='',vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
@@ -2207,11 +2192,11 @@ $('#logo').onclick=bkDlg;
 // ================= Navigation & Kopf =================
 // Vier Bereiche auf einem Drehrad: wischen dreht endlos (Rezepte → Vorrat → Einkauf → Tag → Rezepte), die Mitte öffnet die Unterpunkte.
 const SECS=[
- {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Rezepte'],['mrk','Gemerkt']]},
+ {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Rezepte'],['mrk','Gespeichert']]},
  {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check']]},
  {id:'ein',name:'Einkauf',ic:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',subs:[['ein','Liste'],['ang','Angebote']]},
  {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute'],['woc','Woche'],['zie','Ziele']]}];
-const SUBIC={mrk:'<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>',aus:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+const SUBIC={mrk:'<path d="M6 4h12v17l-6-4.500L6 21z"/>',aus:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
  kue:'<path d="M4 7h16M4 12h16M4 17h10"/>',chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',ein:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',
  heu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',woc:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',zie:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 const secOf=v=>SECS.findIndex(s=>s.subs.some(x=>x[0]===v));
@@ -2227,7 +2212,7 @@ function renderSub(){const S=SECS[secI],el=$('#subnav'),one=S.subs.length<2;el.c
   const t=$('#secTitle');t.classList.toggle('hide',!one);t.textContent=one?S.subs[0][1]:'';
   el.innerHTML=S.subs.map(([v,n])=>`<button role="tab" data-v="${v}" aria-selected="${v===curV}">${n}</button>`).join('')}
 // renderAll baut nur die sichtbare Ansicht neu auf, die anderen erst beim Öffnen – sonst ruckelt jeder Tipp auf −/+
-const VIEWS={rez:()=>renderRez(),mrk:()=>renderMarks(),kue:()=>renderVorrat(),chk:()=>renderCheck(),ein:()=>renderShop(),heu:()=>renderHeute(),ang:()=>renderAngebote()};
+const VIEWS={rez:()=>renderRez(),mrk:()=>renderSaved(),kue:()=>renderVorrat(),chk:()=>renderCheck(),ein:()=>renderShop(),heu:()=>renderHeute(),ang:()=>renderAngebote()};
 function show(v){if(v==='mrk'||v==='rez'||v==='kue'||v==='chk'||v==='ein')VIEWS[v]();if(v==='ang')renderAngebote();if(v==='aus')renderAus();if((v==='woc'||v==='zie')&&typeof renderTag==='function'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderTag(v)}if(v==='heu'){users=load('kk-users',users);dlog=load('kk-log',dlog);hUid=load('kk-user',hUid);renderHeute()}
   $$('main>section').forEach(s=>s.classList.toggle('hide',s.id!=='v-'+v));curV=v;
   const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){const d=(si-secI+NSEC)%NSEC;rot-=(d===NSEC-1?-1:d)*STEP;secI=si}}
@@ -2360,7 +2345,7 @@ function onRest(e){const b=e.target.closest('[data-rest]');if(!b)return false;
 
 // Nach dem Kochen: wer hat gegessen, und bleiben Reste übrig?
 function finishDlg(r,P){
-  const per=nOfRecipe(r,1),me=(curU()||{}).id;cooked(r.id);markDone(r.id);renderRez();
+  const per=nOfRecipe(r,1),me=(curU()||{}).id;cooked(r.id);renderRez();
   openD(`<h2>Guten Appetit!</h2><p class="note">${esc(r.name)} · ${P} Portion${P>1?'en':''} gekocht</p>
   <div class="lbl">Wie hat es geschmeckt?</div>${starRow(r.id)}
   ${users.length?`<div class="lbl">Wer hat gegessen?</div><div class="ehs">${users.map(x=>`<label class="eh"><input type="checkbox" data-fu="${x.id}" ${x.id===me?'checked':''}> <span>${esc(x.name)}</span><input type="number" inputmode="decimal" step="0.5" min="0.5" value="1" data-fp="${x.id}" aria-label="Portionen"> <span class="mute">Port.</span></label>`).join('')}</div>`:''}
@@ -2756,5 +2741,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={get marks(){return marks},setMark,markDone,skipRec,dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }

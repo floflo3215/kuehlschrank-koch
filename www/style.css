@@ -824,17 +824,12 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .rc .dtag{margin-left:0}
 .leaf{display:inline-flex;align-items:center;gap:2px;color:var(--green);font-weight:700}.leaf .ic{width:15px;height:15px}
 
-/* Gemerkt */
-.mkw{position:relative}
-.mkd{position:absolute;right:42px;top:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}.mkd .ic{width:20px;height:20px}.mkd[aria-pressed=true]{color:var(--green)}
-.daygrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.daygrid .chip{padding:0 4px;min-height:48px;border-radius:12px;font-size:13.5px}
 .acts .on{border-color:var(--green);color:var(--green)}
 /* Kachel: Pin und Wegwischen */
 .rw{position:relative;margin-top:8px;border-radius:var(--r)}.rw>.rc{margin-top:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.rw.drag{background:var(--soft);overflow:hidden}.rw.drag>.rpin{visibility:hidden}.rw.drag>.rc{z-index:1}
+.rw.drag{background:var(--soft);overflow:hidden}.rw.drag>:is(.rpin,.rsav){visibility:hidden}.rw.drag>.rc{z-index:1}
 .rw.drag::before,.rw.drag::after{content:"Weg";position:absolute;top:50%;transform:translateY(-50%);font-weight:700;color:var(--mute)}.rw.drag::before{left:18px}.rw.drag::after{right:18px}
 .rw.far::before,.rw.far::after{color:var(--red)}
-.rw .rch,.rw .toplb{padding-right:34px}.mkw .rw .rch{padding-right:76px}
-.rpin{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}
-.rpin .ic{width:20px;height:20px}.rpin[aria-pressed=true]{color:var(--green)}.rpin[aria-pressed=true] .ic{fill:currentColor}
-.mday{color:var(--green)}
+.rw .rch,.rw .toplb{padding-right:34px}.rw[data-two] .rch{padding-right:74px}
+.rsav{right:40px}.rpin{right:2px}.rpin,.rsav{position:absolute;top:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}
+.rpin .ic,.rsav .ic{width:20px;height:20px}:is(.rpin,.rsav)[aria-pressed=true]{color:var(--green)}:is(.rpin,.rsav)[aria-pressed=true] .ic{fill:currentColor}
