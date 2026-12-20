@@ -1,8 +1,8 @@
 // Gerichte mit Richtwerten für „Frei eintragen“ (Restaurant, Imbiss, Kantine). Automatisch erzeugt – Herkunft siehe QUELLEN-NAEHRWERTE.md.
 // Werte: Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut (CC BY 4.0), bearbeitet: Gerichte aus BLS-Einträgen zusammengesetzt, Portionsgrößen geschätzt.
 // Zeile: Name|Portion in g|Kategorie-Nr.|Suchwörter|je 100 g: kcal,Eiweiß,Kohlenhydrate,Fett,Ballaststoffe,Zucker,ges. Fettsäuren,Salz,Alkohol (fehlt = 0)
-// MARKEN: Name|Kategorie-Nr.|je Portion: kcal,Eiweiß,Kohlenhydrate,Fett (Angaben der Anbieter, Stand Herbst 2026)
-const GKAT=["Asiatisch", "Beilagen", "Burger", "Burger King", "Dessert", "Desserts & Café", "Deutsch & Österreichisch", "Ei & Käse", "Fisch", "Frühstück & Brote", "Frühstück & Brunch", "Gebäck & Kuchen", "Gemüse", "Griechisch", "Hackfleisch & Wurst", "Imbiss", "Imbiss & Eis", "Indisch", "Italienisch", "KFC", "Kalb", "Kartoffeln", "Lamm", "McDonald's", "Mexikanisch", "Nudeln", "Orientalisch", "Pizza", "Pizza, Teig & Getreide", "Reis", "Rind", "Salat", "Sauce & Dip", "Schwein", "Spanisch & Französisch", "Suppe & Eintopf", "Suppen & Salate", "Sushi", "Wild & Geflügel"];
+// MARKEN: Name|Kategorie-Nr.|Werte wie oben (kcal,Eiweiß,Kohlenhydrate,Fett,…) je Portion – oder je 100 g, wenn als 4. Feld „100“ steht (Angaben der Anbieter, Stand Herbst 2026; Vapiano Okt. 2026, NORDSEE Dez. 2026)
+const GKAT=["Asiatisch", "Beilagen", "Burger", "Burger King", "Dessert", "Desserts & Café", "Deutsch & Österreichisch", "Ei & Käse", "Fisch", "Frühstück & Brote", "Frühstück & Brunch", "Gebäck & Kuchen", "Gemüse", "Griechisch", "Hackfleisch & Wurst", "Imbiss", "Imbiss & Eis", "Indisch", "Italienisch", "KFC", "Kalb", "Kartoffeln", "Lamm", "McDonald's", "Mexikanisch", "Nudeln", "Orientalisch", "Pizza", "Pizza, Teig & Getreide", "Reis", "Rind", "Salat", "Sauce & Dip", "Schwein", "Spanisch & Französisch", "Suppe & Eintopf", "Suppen & Salate", "Sushi", "Wild & Geflügel", "Vapiano", "NORDSEE"];
 // Besonders gängige Gerichte stehen in der Vorschlagsliste weiter oben
 const GTOP=["Döner im Brot mit Kalb/Rind", "Döner im Brot mit Hähnchen", "Dürüm Döner (Yufka)", "Currywurst mit Pommes", "Pommes mittel", "Bratwurst im Brötchen", "Halbes Hähnchen", "Pizza Margherita", "Pizza Salami", "Pizza Funghi", "Pizza Tonno (Thunfisch)", "Pizza Hawaii", "Flammkuchen Elsässer Art", "Spaghetti Bolognese", "Spaghetti Carbonara", "Lasagne Bolognese", "Cheeseburger im Restaurant (180 g Fleisch)", "Hamburger im Restaurant (180 g Fleisch)", "Burger mit Pommes (Menü)", "Chicken Nuggets (6 Stück)", "Caesar Salad mit Hähnchen", "Burrito mit Hackfleisch", "Gebratene Nudeln mit Hähnchen", "Sushi-Menü gemischt (12 Stück)", "Thai-Curry rot mit Hähnchen und Reis", "Ramen mit Schweinebauch", "Pho Bo (Rindfleisch)", "Poke Bowl mit Lachs", "Butter Chicken mit Reis", "Gyros mit Pommes und Tzatziki", "Falafel im Brot", "Schnitzel Wiener Art mit Pommes", "Jägerschnitzel mit Pommes", "Käsespätzle mit Röstzwiebeln", "Rumpsteak mit Pommes und Kräuterbutter", "Schweinebraten mit Knödel und Kraut", "Gulasch mit Nudeln", "Fish and Chips", "Lachs gebraten mit Gemüse und Kartoffeln", "Großer gemischter Salat", "Tomatensuppe", "Wrap mit Hähnchen und Salat", "Croissant", "Tiramisu", "Eis (1 Kugel)", "Käsekuchen (1 Stück)", "Apfelkuchen (1 Stück)", "Kaiserschmarrn mit Apfelmus", "Nachos mit Käse überbacken", "Rührei mit Brot (2 Eier)"];
 const GREST=`
@@ -550,6 +550,119 @@ Cheese Fries|19|475,9,59,24
 Kartoffelpüree mit Gravy|19|112,3,23,1
 Coleslaw|19|227,1.4,16.5,16.5
 Halber Maiskolben|19|139,5,24,3
+Zuppa di Pomodoro|39|135,3.3,23.4,3.6,,11.1,0.6,3.6
+Bruschetta|39|293,7.4,46.2,8.2,,2.1,1.4,2.5
+Bruschetta Gamberetti|39|472,17.2,46.2,23.7,,2.1,2.7,2.9
+Bruschetta Gorgonzola e Crudo|39|475,17.5,46.7,23.9,,2,11.2,4.1
+Garlic Bread|39|403,11,63.5,10.4,,1.8,1.2,3.1
+Cheesy Garlic Bread|39|641,27.3,65.3,28.7,,2.1,13.1,3.9
+Pizza Pallini, ohne Dip (166 g)|39|459,16,73.5,9.5,,2.2,4.4,2.7
+Pizza Pallini, ohne Dip (145 g)|39|401,14.2,62.6,9,,1.9,4.4,2.3
+Insalata Cesare Piccola|39|370,9.5,11.5,31.9,,1.3,6,1.4
+Insalata Cesare Piccola con Pollo|39|486,24.7,13.3,37.1,,1.8,7,2
+Insalata Cesare Piccola con Gamberetti|39|454,21.2,12.6,35.5,,1.4,6.8,2
+Insalata Cesare Piccola mit Rindfleisch|39|447,24.2,11.9,33.8,,1.4,6.8,1.8
+Insalata Cesare Grande|39|701,15.8,23,60.8,,2.6,10.2,2.6
+Insalata Cesare Grande con Pollo|39|771,28.6,23.6,62.6,,2.9,10.5,3
+Insalata Cesare Grande con Gamberetti|39|744,25.6,23,61.3,,2.6,10.4,3
+Insalata Cesare Grande mit Rindfleisch|39|778,30.4,23.3,62.7,,2.7,10.9,3
+Salat Mini (Rucola-Senf Dressing)|39|126,1.2,4.1,11.8,,2.5,1,0.6
+Salat Mista Piccola (Rucola-Senf Dressing)|39|130,1.2,5.3,11.9,,3.1,1,0.6
+Salat Nizza (Nizza Dressing)|39|566,38,12.8,40.8,,7.6,5.1,5.6
+Salat Mista Grande (Balsamico Dressing)|39|421,9.3,26.3,31.7,,13.5,4.6,2.1
+Salat Mista Grande Vegan (Balsamico Dressing)|39|381,6,26.3,28.8,,13.5,2.8,2
+Insalata Caprese|39|313,12.8,9.7,25.4,,7.1,14.8,1.8
+Pasta Pomodoro|39|697,17.6,110.4,19.5,,8.7,1.8,5.5
+Pasta Pomodoro e Mozzarella|39|824,25.6,112.5,29.1,,8.9,8.2,5.9
+Pasta all‘Arrabbiata|39|711,17.7,110.5,21.1,,6.6,2,5.9
+Pasta all‘Arrabbiata Supreme e Burrata|39|944,28.8,112.8,41.1,,8.8,16.1,6.7
+Risotto ai Funghi|39|589,9.1,43.6,28.8,,3.6,9.1,3.8
+Kinder-Pasta Butter & Käse|39|354,11,49.6,12.1,,0.1,7.6,2.7
+Pasta Aglio e Olio|39|839,20.7,109.7,35.1,,0.3,4.7,4.2
+Pasta Pesto alla Genovese|39|1013,31.2,153,25.8,,0.2,4.9,4.3
+Pasta Pesto Rosso Crema di Burrata|39|1221,26.6,114.9,71.2,,12.2,24.3,7.6
+Pasta Carbonara|39|937.4,27.2,104.5,44.9,,2,24.3,6.4
+Risotto Pollo e Gorgonzola|39|784,29.2,91.7,43.5,,3.1,17.6,5.8
+Kinder-Pasta Pomodoro|39|309,12,53.9,4.6,,3.1,2.1,3.4
+Pasta Bolognese|39|772,23.1,110.2,25.7,,6.7,3.8,5.7
+Pasta Bolognese Vegan|39|812,25,118.7,25.1,,10,6.6,6.9
+Pasta Chicken Alfredo|39|1016,34.4,107.9,48.4,,6.2,21.4,5.2
+Pasta NoChicken Alfredo Vegan|39|931,34.2,108.6,38.5,,5.7,8.6,5.3
+Risotto Gamberetti e Pomodoro|39|707,22.1,69.3,36.8,,5.7,10.7,5.9
+Kinder-Pasta Bolognese|39|346,14.6,53.3,7.8,,2.5,3.2,3.4
+Pasta Hot Honey Burrata|39|1482,37.2,127.9,90.4,,26.4,41.4,7.6
+Pasta Gamberetti e Spinaci|39|1160,34.3,108.1,65.2,,6.3,29.9,5.3
+Pasta Gamberetti Piccante|39|1009,48.7,131.2,31.5,,18.8,3.7,11.4
+Pasta Puttanesca al Tonno|39|906,39.5,109,33.3,,7.6,8.9,8.4
+Pasta Marry Me Chicken|39|1210,37.7,114.1,65.2,,12.7,29.2,5.5
+Pasta Marry Me NoChicken Vegan|39|1457,59.3,129.7,73.6,,20.3,19.2,7.8
+Pasta Manzo e Tartufo|39|1170,35.7,106.8,66.3,,3.6,23.4,6.3
+Pasta Pollo Vesuvio|39|1049,35,109.5,51.8,,7.2,20,5.7
+Pizza Margherita|39|1134,44,140.4,40.6,,9.1,18.5,6.4
+Pizza Margherita Vegan|39|1178,24.9,154,47.6,,10.2,30.5,7.2
+Pizza Bruschetta|39|1159,45.9,141.2,41.8,,11.1,17.7,15
+Pizza Bruschetta Vegan|39|1110,26,150.7,40.9,,11.8,22.5,7.5
+Lasagne al Forno|39|666,36.9,54.7,32.6,,13.4,15.3,5.2
+Pizza Salame|39|1195,50.5,138,45.4,,8.4,19.3,8.1
+Pizza Salame Vegan|39|1206,27.6,151.1,50.6,,11.5,22.8,7.8
+Pizza Hot Honey Burrata|39|1464,50.5,163.3,63.9,,31.9,27.7,7.9
+Pizza Burrata|39|1309,43.5,146.6,57.8,,14.6,24.3,6.1
+Kinderpizza Prosciutto (Bär)|39|895,39.2,134.5,19,,6.6,7.9,6.2
+Pizza Crudo e Grana|39|1103,42.1,140.5,37.5,,10.6,14.8,6.8
+Pizza Diavolo|39|1441,55.5,141,69.3,,10.1,25.6,8
+Pizza Prosciutto e Funghi|39|1217,57.9,138.7,44.2,,8.8,19.2,7.9
+Pizza Capricciosa|39|1192,49,140.2,44.5,,9.1,15.8,8.4
+Kinderpizza Salame (Fisch)|39|903,36.4,133.5,21.4,,6,9.5,6.4
+Pizza Rucola e Grana|39|1122,45.1,139.1,39.4,,9.1,17.3,6.4
+Pizza Tonno|39|1299,65.9,145.3,47.1,,11.9,15.4,8.6
+Kinderpizza Margherita (Hase)|39|830,30.2,134.5,15.8,,6.6,6.7,5.4
+Death By Chocolate|39|483,5.7,32,37,,26,23,0.1
+Panna Cotta|39|519,6.9,37.8,37.5,,37.8,25.5,0.4
+Tiramisù|39|391,5.5,38.8,23.8,,31.3,16.3,0.1
+Pistazien Profiteroles|39|143,1.8,10.5,10,,7.5,6,0.1
+Nutella Cheesecake|39|379,5.1,23,29.4,,16.1,16.4,0.3
+Rote Grütze mit Vanilla-Sauce|40|130,1.8,19,4.9,,15.1,3.3,0.11|100
+Tiramisu-Creme mit Biscoff|40|297,3,19,23,,14,13,0.23|100
+Backfisch-Baguette|40|257,10,31,8.9,,1.4,0.65,1.3|100
+Bismarck-Baguette|40|185,9.7,24,5.4,,1.8,1.5,2|100
+Bremer|40|215,8.8,31,5.5,,4.4,1.1,1.2|100
+Classic Fish Burger|40|219,11,26,7.4,,5.1,1,0.83|100
+Crunchy Chicken Burger|40|278,3.2,27,14,,5,2.1,1|100
+Garnelen-Ei-Baguette|40|189,11,22,6.3,,1.4,1.5,0.99|100
+Garnelen-Kimchi Burger|40|270,6.9,34,10,,4.4,2,1.5|100
+Heißer Backfisch XXL|40|293,10,28,15,,1.6,1.1,1.6|100
+Kartoffel-Box|40|218,3,33,7.9,,0.21,0.21,0.87|100
+Lachs Burger Deluxe|40|271,11,26,14,,4.3,2.3,1.2|100
+Matjes-Baguette|40|179,7.7,22,6.2,,1.6,1.1,1.5|100
+Mini-Bremer – Der Scharfe|40|301,9.4,34,14,,2.7,1.6,1.1|100
+Mini-Bremer – Der Klassische|40|262,9.4,35,8.9,,4.3,1.2,1.1|100
+Mini-Bremer – Der Pikante|40|290,9.2,32,13,,2.7,1.4,1.5|100
+Mini-Bremer – Der Süß-Scharfe|40|307,9.3,33,15,,3.4,1.5,1.5|100
+Mix-Box|40|237,7.3,28,8.9,,0.8,0.57,1.1|100
+Plant-based Backvisch-Brötchen|40|292,6,32,15,,0.9,1,1.2|100
+Pommes Frites|40|201,3,33,6.2,,0.21,0.11,0.47|100
+Räucherlachs-Bagel|40|243,9.7,22,12,,1.7,2.2,1.46|100
+Räucherlachs-Wrap|40|181,7.2,15.1,9.8,,2.2,1.5,1.5|100
+Seelachs-Ei-Baguette|40|214,10,23,8.5,,1.1,1.6,1.8|100
+Shrimps & Chips|40|214,5,30,7.3,,0.79,0.89,1.4|100
+Thunfisch-Wrap|40|171,8.2,15,8.4,,1.9,1.3,1.1|100
+Winter-Wrap|40|201,7,23,8.5,,,1,1.2|100
+Gemischter Salat|40|16,1,2.4,0.2,,2.3,0.03,0.04|100
+Salat mit Garnelen in Tortilla-Bowl|40|139,7.5,16,4.6,,2.1,1.4,0.53|100
+Salat mit pulled Lachs in Tortilla-Bowl|40|143,6.7,11,7.7,,1.8,1.7,0.54|100
+Salat mit Thunfisch in Tortilla-Bowl|40|139,7.5,16,4.6,,2.1,1.4,0.53|100
+Fish & Chips|40|218,6.6,30,7.4,,0.56,0.21,0.71|100
+Fish Nuggets Box|40|253,13,26,9.5,,1.2,0.41,1.1|100
+Garnelen-Box|40|281,10,32,8,,2.9,0.68,1.4|100
+Alaska-Seelachsfilet|40|177,6,14,9.8,,2.2,0.77,1.1|100
+Fischfilet Champignon|40|171,6.7,9.8,11,,1.2,1.6,1.1|100
+Gebackene Limanda Aspera|40|326,15,26,18,,0.51,1,0.89|100
+Kinder Menü Chicken Nuggets|40|170,4.6,18,8.1,,3.4,0.6,1.2|100
+Lachs-Pasta mit Blattspinat|40|172,7.8,11,11,,1.5,4.9,1|100
+Lachsfilet auf Blattspinat|40|167,9.6,5.4,11.6,,0.7,2.7,0.87|100
+Lachsfilet auf der Haut gebraten|40|223,10,6.8,17,,0.6,3.5,0.87|100
+Pazifisches Schollenfilet vom Grill|40|171,6.7,12,10,,1.2,1.1,0.93|100
+Seelachsfilet vom Grill|40|169,6.9,11,10,,1.2,1,0.9|100
 `;
 const GBLS=`
 Backerbsen|80|11||469,9.8,50.7,24.1,5.2,1.8,2.6,2.71

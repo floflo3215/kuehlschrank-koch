@@ -73,6 +73,8 @@ Node 24, JDK 21 und Android Studio: `npm ci && npx cap sync android && npx cap o
 
 Nährwerte (`www/naehrwerte.js`): Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 — Deutsche Nährstoffdatenbank. Karlsruhe. DOI: 10.25826/Data20251217-134202-0, Lizenz CC BY 4.0. Zuordnung der Produkte: `QUELLEN-NAEHRWERTE.md`.
 
+Restaurant-Gerichte (`www/gerichte.js`): Richtwerte aus dem BLS sowie Anbieterangaben von McDonald's, Burger King, KFC, Vapiano (je Portion) und NORDSEE (je 100 g), Quellen in `QUELLEN-NAEHRWERTE.md`.
+
 Energiebedarf und Referenzwerte für Vitamine und Mineralstoffe: Deutsche Gesellschaft für Ernährung (DGE), DGE/ÖGE-Referenzwerte für die Nährstoffzufuhr (3. Auflage 2025).
 
 

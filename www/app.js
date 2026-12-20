@@ -851,14 +851,14 @@ function foodDlg(u,pre){
   $('#fSrc').onclick=e=>{const b=e.target.closest('[data-m]');if(b)mode(b.dataset.m)};
   mode(pre||'leb');
 }
-// Gerichte für „Frei eintragen“ (gerichte.js): g = übliche Portion in g, n = je 100 g; bei Ketten (m) n = je Portion
+// Gerichte für „Frei eintragen“ (gerichte.js): g = übliche Portion in g, n = je 100 g; bei Ketten (m) mit c n = je Portion, ohne c (z. B. NORDSEE) je 100 g
 const GCOL=['kcal','p','ch','f','fib','sugar','sfa','salt','alc'];
 let GER=null;
 function gerichte(){if(GER)return GER;GER=[];const top=new Set(GTOP);
   const vals=t=>t.split(',').map(Number),row=(txt,w)=>txt.trim().split('\n').forEach(l=>{const[n,g,c,al,v]=l.split('|');GER.push({name:n,g:+g,cat:GKAT[c],n:vals(v),q:nq(n),a:al?nq(al)+' ':'',w:w||(top.has(n)?-5:0)})});
-  row(GREST,0);GMARKEN.trim().split('\n').forEach(l=>{const[n,c,v]=l.split('|');GER.push({name:n,g:0,m:GKAT[c],cat:GKAT[c],n:vals(v),q:nq(n),a:nq(GKAT[c])+' '+nq(GKAT[c]).replace(/ /g,''),w:3})});
+  row(GREST,0);GMARKEN.trim().split('\n').forEach(l=>{const[n,c,v,h]=l.split('|');GER.push({name:n,g:h?+h:0,m:GKAT[c],c:!h,cat:GKAT[c],n:vals(v),q:nq(n),a:nq(GKAT[c])+' '+nq(GKAT[c]).replace(/ /g,''),w:3})});
   row(GBLS,7);return GER}
-const gFac=(d,m)=>d.m?m:m/100;                       // m = Anzahl bei Ketten, sonst Gramm
+const gFac=(d,m)=>d.c?m:m/100;                       // m = Anzahl bei Ketten mit Portionsangabe (c), sonst Gramm
 function freeDlg(u){
   openD(`<h2>Restaurant</h2>  <label class="fl">Was<input id="xN" placeholder="z. B. Döner, Kantinenessen"></label>
   <div id="xPort" class="hide"><div class="lbl" id="xPL"></div><div class="chips" id="xQ"></div><label class="fl" id="xGL"><span></span><input id="xG" type="number" inputmode="decimal" min="0"></label></div>
@@ -870,11 +870,11 @@ function freeDlg(u){
     $$('#xQ .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===pNum($('#xG').value)))};
   const drop=()=>{sel=null;$('#xPort').classList.add('hide');$('#xI').textContent='';if(!edited)for(const[s]of F)$(s).value=''};
   const choose=d=>{sel=d;$('#xPort').classList.remove('hide');
-    const r10=v=>Math.round(v/10)*10,o=d.m?[[1,'1×'],[2,'2×'],[3,'3×']]:[[r10(d.g*.7),'Klein'],[d.g,'Normal'],[r10(d.g*1.35),'Groß']];
-    $('#xPL').textContent=d.m?'Anzahl':'Portion';$('#xQ').innerHTML=o.map(([g,t])=>`<button type="button" class="chip" data-g="${g}">${t}${d.m?'':` <span class="mute">${g} g</span>`}</button>`).join('');
-    $('#xGL span').textContent=d.m?'Anzahl':'Menge (g)';$('#xG').value=d.m?1:d.g;
-    $('#xI').textContent=d.m?`Angaben von ${d.m}`:'Grober Richtwert, ± ein Drittel.';fill()};
-  suggest($('#xN'),q=>sugTop(gerichte(),q,d=>[d.q,d.a,d.w]).map(d=>({v:d.name,s:d.m?d.m:`ca. ${d.g} g · ${d.cat}`,r:Math.round(d.n[0]*gFac(d,d.m?1:d.g))+' kcal',o:d})),x=>choose(x.o));
+    const r10=v=>Math.round(v/10)*10,o=d.c?[[1,'1×'],[2,'2×'],[3,'3×']]:d.m?[[100,'100 g'],[200,'200 g'],[300,'300 g']]:[[r10(d.g*.7),'Klein'],[d.g,'Normal'],[r10(d.g*1.35),'Groß']];
+    $('#xPL').textContent=d.c?'Anzahl':d.m?'Menge':'Portion';$('#xQ').innerHTML=o.map(([g,t])=>`<button type="button" class="chip" data-g="${g}">${t}${d.m?'':` <span class="mute">${g} g</span>`}</button>`).join('');
+    $('#xGL span').textContent=d.c?'Anzahl':'Menge (g)';$('#xG').value=d.c?1:d.g;
+    $('#xI').textContent=d.c?`Angaben von ${d.m}`:d.m?`Angaben von ${d.m} je 100 g – Menge bitte schätzen.`:'Grober Richtwert, ± ein Drittel.';fill()};
+  suggest($('#xN'),q=>sugTop(gerichte(),q,d=>[d.q,d.a,d.w]).map(d=>({v:d.name,s:d.c?d.m:d.m?d.m+' · je 100 g':`ca. ${d.g} g · ${d.cat}`,r:Math.round(d.n[0]*gFac(d,d.c?1:d.g))+(d.m&&!d.c?' kcal/100 g':' kcal'),o:d})),x=>choose(x.o));
   $('#xN').addEventListener('input',()=>{if(sel&&!$('#xN').value.startsWith(sel.name))drop()});
   $('#xQ').onclick=e=>{const b=e.target.closest('[data-g]');if(b){$('#xG').value=b.dataset.g;fill()}};
   $('#xG').oninput=()=>{if(sel)fill()};for(const[s]of F)$(s).oninput=()=>{edited=true};
@@ -882,7 +882,7 @@ function freeDlg(u){
     const n=NZERO(),m=pNum($('#xG').value)||0;
     if(sel){const f=gFac(sel,m);GCOL.forEach((c,i)=>{if(i>3)n[NI[c]]=(sel.n[i]||0)*f});n[NI.na]=n[NI.salt]*400}
     n[NI.kcal]=k;n[NI.p]=pNum($('#xP').value)||0;n[NI.ch]=pNum($('#xC').value)||0;n[NI.f]=pNum($('#xF').value)||0;
-    const desc=!sel?'frei eingetragen':(sel.m?`${fmtNum(m)}× ${sel.m}`:`ca. ${Math.round(m)} g`)+(edited?' · angepasst':sel.m?'':' · Richtwert');
+    const desc=!sel?'frei eingetragen':(sel.c?`${fmtNum(m)}× ${sel.m}`:`ca. ${Math.round(m)} g`)+(edited?' · angepasst':sel.c?'':sel.m?' · '+sel.m:' · Richtwert');
     addEntry(u.id,{kind:'free',name,desc,amt:1,n});closeD();toast(name+' eingetragen')};
 }
 // Menge wählen: ein Tipp auf eine Menge trägt sofort ein (mit Vorrat: abziehen, öffnen, Kühlschrank)
