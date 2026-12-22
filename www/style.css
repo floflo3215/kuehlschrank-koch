@@ -847,3 +847,7 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .spst{display:flex;align-items:center;gap:4px;flex:none}.spst .mini{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;font-size:18px}.spq{min-width:62px;text-align:center;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
 .spfrom{display:block;margin-top:6px;color:var(--mute)}.spr.unk .spfrom{color:var(--red)}
 #micBtn .ic,#sMic .ic,#spMic .ic{width:22px;height:22px}
+/* Dein Geschmack */
+.tsopen{width:100%;margin-top:12px;justify-content:center}.tsr{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--line)}.tsr b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsb{width:44px;height:44px;min-height:44px;padding:0;background:transparent;color:var(--mute);border-radius:12px;display:grid;place-items:center}.tsb .ic{width:22px;height:22px;transform:rotate(180deg)}.tsb.up .ic{transform:none}
+.tsb[aria-pressed=true]{background:var(--redbg);color:var(--red)}.tsb.up[aria-pressed=true]{background:var(--greenbg);color:var(--green)}

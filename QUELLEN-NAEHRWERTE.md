@@ -50,6 +50,9 @@ Lizenz: CC BY 4.0 (Creative Commons Namensnennung 4.0 International). Bezug: htt
 | pfirsich | F203100 Pfirsich roh |
 | granatapfel | F506100 Granatapfel roh |
 | apfelmus | Y843143 Apfelmus |
+| blauschimmel | Gorgonzola mind. 48 % Fett i. Tr. |
+| halloumi | M524500 Halloumi Grillkäse |
+| ricotta | M741600 Ricotta mind. 45 % Fett i. Tr. |
 | eier | E111100 Hühnerei roh |
 | butter | Q630000 Süßrahmbutter |
 | gouda | M402600 Gouda 48 % Fett i. Tr. |

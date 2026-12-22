@@ -188,6 +188,9 @@ const C3=[
 ['rotkohl','Rotkohl',['rotkohl','rotkraut','blaukraut'],28,1.6,4,0.2,14,'gemuese',700,'Stk'],
 ['rosenkohl','Rosenkohl',['rosenkohl','kohlsprossen'],40,4.5,2,0.3,5,'gemuese',500,'Pck'],
 ['griess','Grieß',['griess','weichweizengriess','hartweizengriess','weizengriess','dinkelgriess'],355,11,74,0.9,365,'trocken',500,'Pck'],
+['blauschimmel','Blauschimmelkäse',['gorgonzola','gorgonzola pdo','blauschimmelkaese','edelpilzkaese','roquefort','stilton','blue stilton','white stilton','bleu d auvergne','cambozola','bavaria blu','bergader'],329,18.6,0,28,21,'kaese',150,'Pck'],
+['halloumi','Halloumi (Grillkäse)',['halloumi','grillkaese','zypriotische kaesesorten'],315,21.5,0.1,25,60,'kaese',200,'Pck'],
+['ricotta','Ricotta',['ricotta'],159,8.6,3.4,12.3,14,'kaese',250,'Pck'],
 ['polenta','Polenta (Maisgrieß)',['polenta','maisgriess'],330,8.7,63,2.8,365,'trocken',500,'Pck']
 ];
 const NEUA=new Set(C3.flatMap(c=>c[2]));

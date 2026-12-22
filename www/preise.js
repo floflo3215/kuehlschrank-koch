@@ -24,5 +24,5 @@ const PRICE={
  marzipan:[9.45,'kg'],fleischersatz:[9.0,'kg'],fertigsauce:[6.0,'kg'],pfannkuchen:[8.0,'kg'],suessstoff:[7.3,'kg'],sushi:[20,'kg'],algen:[60,'kg'],proteinpulver:[20,'kg'],
  babynahrung:[5.0,'kg'],spargel:[10,'kg'],nonfood:[0,'kg'],
  maultaschen:[6.36,'kg'],tortellini:[4.23,'kg'],mango:[4.0,'kg'],ananas:[4.0,'kg'],granatapfel:[4.0,'kg'],kirschen:[4.0,'kg'],pfirsich:[4.15,'kg'],pflaumen:[4.0,'kg'],apfelmus:[2.36,'kg'],
- lachs:[18.98,'kg'],thunfisch:[8.6,'kg'],garnelen:[19.4,'kg'],fischstaebchen:[5.54,'kg'],erbsen:[2.39,'kg'],sauerkraut:[1.78,'kg'],rotkohl:[2.23,'kg'],rosenkohl:[3.0,'kg'],griess:[1.5,'kg'],polenta:[2.0,'kg']
+ lachs:[18.98,'kg'],thunfisch:[8.6,'kg'],garnelen:[19.4,'kg'],fischstaebchen:[5.54,'kg'],erbsen:[2.39,'kg'],sauerkraut:[1.78,'kg'],rotkohl:[2.23,'kg'],rosenkohl:[3.0,'kg'],griess:[1.5,'kg'],polenta:[2.0,'kg'],blauschimmel:[14.95,'kg'],halloumi:[12.0,'kg'],ricotta:[6.0,'kg']
 };
