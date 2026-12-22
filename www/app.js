@@ -23,12 +23,11 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 // ================= Android (Capacitor) =================
 const CAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 const plug=n=>CAP?(Capacitor.Plugins[n]||Capacitor.registerPlugin(n)):null;
-const FS=plug('Filesystem'),APP=plug('App'),UPD=plug('KKUpdate'),SPEECH=plug('KKSpeech'),WIDGET=plug('KKWidget');
+const FS=plug('Filesystem'),APP=plug('App'),UPD=plug('KKUpdate'),WIDGET=plug('KKWidget');
 
 // ================= Symbole =================
 const IC={
   thumb:'<path d="M7 10.5V20H4v-9.500zM7 10.500l4-7a2 2 0 0 1 2.500 2.300L12.800 9.500H18a2 2 0 0 1 2 2.400l-1.200 6.500a2 2 0 0 1-2 1.600H7"/>',
-  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
  chart:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',
  pot:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',
  kuehl:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',
@@ -542,6 +541,7 @@ function planScore(r,vs,om,used){let sc=0;const req=r.ings.filter(x=>!x.opt),why
     else if(om[x.id]||om[id]){const o=om[x.id]||om[id],v=saving(o);sc+=2.5+(v?Math.min(v.p,50)/25:0);why.of.push(o)}
     else sc-=2.2}
   if(r.min<=30)sc+=0.6;sc+=rateAdj(r)/30;
+  const tg=tasteOf(r);sc+=(why.st.length?Math.max(0,tg):tg)/5; // Geschmack; Abneigung zählt nicht, wenn das Rezept etwas vor dem Ablaufen rettet
   const pm=perMeal();if(pm){const c=rPrice(r).e;if(c>pm)sc-=3+(c-pm)/pm*6;sc+=nutriFit(r)*2.2;why.cost=c}
   const mp=req.map(x=>x.id).find(i=>MAINP.includes(i));if(mp&&used.p[mp])sc-=3*used.p[mp];
   const b=BASES.find(x=>x[2](r));if(b&&used.b[b[0]])sc-=1.5*used.b[b[0]];
@@ -560,7 +560,7 @@ function buildPlan(start,n,keep,avoid){
 function makePlan(start,n){const keep={};if(plan&&plan.start===start)for(const x of plan.days)if(x.lock)keep[x.d]=x.rid;
   plan={start,n,port:planP(),days:buildPlan(start,n,keep),made:today()};store('kk-plan',plan);renderAngebote()}
 function swapDay(d){const keep={};for(const x of plan.days)if(x.d!==d)keep[x.d]=x.rid;
-  const old=plan.days.find(x=>x.d===d).rid;const nd=buildPlan(plan.start,plan.n,keep,old);      // das bisherige Rezept ist ausgeschlossen
+  const old=plan.days.find(x=>x.d===d).rid;tasteEv(old,'s');const nd=buildPlan(plan.start,plan.n,keep,old);      // das bisherige Rezept ist ausgeschlossen
   plan.days=nd.map(x=>({...x,lock:(plan.days.find(y=>y.d===x.d)||{}).lock&&x.d!==d}));store('kk-plan',plan);renderAngebote()}
 // Was für den Plan fehlt (Vorrat wird der Reihe nach verbraucht) – mit günstigstem Angebot
 function planNeeds(){if(!plan)return[];const vs={},need={};for(const i of items)if(i.ing)vs[i.ing]=(vs[i.ing]||0)+toG(i);
@@ -1815,173 +1815,6 @@ async function startScan(onCode,msg){
   }catch(err){if(run===scanRun)$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
 }
 $('#scanBtn').onclick=()=>startScan(lookup);
-// ================= Per Sprache eintragen =================
-// Gesprochenes in Einträge zerlegen: „Milch 2 Liter, Hackfleisch bis Freitag, Erbsen eingefroren“ – mit Menge, Haltbarkeit, Lagerort
-// und Absicht (in den Vorrat, auf die Liste oder verbraucht). Erst anzeigen und korrigieren, dann übernehmen.
-const SPN={null:0,ein:1,eins:1,eine:1,einen:1,einem:1,einer:1,zwei:2,zwo:2,drei:3,vier:4,fuenf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwoelf:12,dreizehn:13,vierzehn:14,fuenfzehn:15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19};
-const SPT={zwanzig:20,dreissig:30,vierzig:40,fuenfzig:50,sechzig:60,siebzig:70,achtzig:80,neunzig:90};
-// Zahlwort -> Zahl (auch „einundzwanzig“, „fünfhundert“, „anderthalb“); sonst null
-function spNum(w){if(!w)return null;if(/^\d+([.,]\d+)?$/.test(w))return parseFloat(w.replace(',','.'));if(/^\d+\/\d+$/.test(w)){const[a,b]=w.split('/');return+b?a/b:null}
-  if(w==='anderthalb'||w==='eineinhalb'||w==='einhalb')return 1.5;if(/^(halb|halbe|halber|halbes|halben)$/.test(w))return .5;if(w==='dutzend')return 12;
-  let m=w.match(/^(.*?)tausend(.*)$/);if(m){const a=m[1]?spNum(m[1]):1,b=m[2]?spNum(m[2]):0;return a!=null&&b!=null?a*1000+b:null}
-  m=w.match(/^(.*?)hundert(.*)$/);if(m){const a=m[1]?spNum(m[1]):1,b=m[2]?spNum(m[2].replace(/^und/,'')):0;return a!=null&&b!=null?a*100+b:null}
-  if(w in SPN)return SPN[w];if(w in SPT)return SPT[w];m=w.match(/^(.+)und(.+)$/);if(m&&SPN[m[1]]&&SPT[m[2]])return SPN[m[1]]+SPT[m[2]];return null}
-const SPU={l:'l',liter:'l',ltr:'l',ml:'ml',milliliter:'ml',kg:'kg',kilo:'kg',kilos:'kg',kilogramm:'kg',g:'g',gr:'g',gramm:'g',pfund:'g500',
-  packung:'Pck',packungen:'Pck',pack:'Pck',packs:'Pck',paeckchen:'Pck',paket:'Pck',pakete:'Pck',pckg:'Pck',pck:'Pck',beutel:'Beutel',tuete:'Beutel',tueten:'Beutel',netz:'Pck',netze:'Pck',schale:'Pck',schalen:'Pck',rolle:'Pck',rollen:'Pck',
-  dose:'Dose',dosen:'Dose',buechse:'Dose',buechsen:'Dose',flasche:'Flasche',flaschen:'Flasche',glas:'Glas',glaeser:'Glas',becher:'Becher',
-  stueck:'Stk',stk:'Stk',kopf:'Stk',koepfe:'Stk',tafel:'Stk',tafeln:'Stk',bund:'Bund',buende:'Bund',scheibe:'Scheibe',scheiben:'Scheibe',zehe:'Stk',zehen:'Stk',
-  kasten:'Kasten',kaesten:'Kasten',kiste:'Kasten',kisten:'Kasten',sixpack:'six'};
-// Wörter, die nichts zum Produkt beitragen
-const SPF=new Set('ich wir du er sie man hab habe haben hat hatte hast bitte mal dann also so ok okay aehm aeh aehh hm hmm aeh ja nein gerade jetzt heute noch auch nur schon da sind ist war waren wurde die der das den dem des meine mein meinen unsere unser etwas bisschen neue neuen neues gekauft eingekauft mitgebracht besorgt geholt dazu fuer zum zur'.split(' '));
-const SPSEP=new Set(['und','sowie','plus','ausserdem','dazu','weiter','sonst']);
-const SPMON={januar:1,jaenner:1,februar:2,maerz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
-const SPWD={sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6,sonnabend:6};
-const SPLOC=[[/\b(in|ins|im|in den|in die|in das|zum|zur)\s+(tiefkuehl\w*|gefrier\w*|froster|truhe|eisfach)\b|\b(eingefroren|einfrieren|tiefgekuehlt|gefroren)\b/,'tk'],
-  [/\b(in|ins|im|in den|in die|in das)\s+(kuehlschrank|kuehlschrankfach)\b/,'kuehl'],[/\b(in|ins|im|in den|in die|in das)\s+(speisekammer|vorratsschrank|keller|kammer|schrank|regal)\b/,'kammer']];
-const SPMODE=[['use',/\b(verbraucht|aufgebraucht|leer|alle|weg|gegessen|aufgegessen|getrunken|ausgetrunken|weggeworfen|wegwerfen|weggeschmissen|abgelaufen|verdorben|schlecht|hinueber|kaputt|matschig|schimmelt|schimmelig|verschimmelt|gekocht|austragen)\b/],
-  ['shop',/\b(keine?n?\s+(?:\w+\s+){1,3}mehr|nicht mehr da|einkaufsliste|einkaufszettel|auf die liste|auf den zettel|einkaufen|kaufen|besorgen|brauche|brauchen|braucht|benoetige|benoetigen|fehlt|fehlen|holen|mitbringen)\b/],
-  ['stock',/\b(gekauft|eingekauft|mitgebracht|in den vorrat|eintragen|eingeraeumt)\b/]];
-const spDate=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1?ds(x):null};
-const spNext=(m,d)=>{const t=new Date();t.setHours(0,0,0,0);let y=t.getFullYear();if(new Date(y,m-1,d)<t)y++;return spDate(y,m,d)};
-// Haltbarkeit aus dem Text holen; ersetzt sie durch ein Zeichen, das im Satz an der Stelle bleibt
-function spDates(s,out){const put=d=>{if(!d)return' ';out.push(d);return' \u00a7d'+(out.length-1)+' '};
-  const pre='(?:(?:haltbar|mhd|mindestens haltbar|laeuft|ist haltbar)\\s+)?(?:bis\\s+)?(?:zum\\s+|am\\s+|den\\s+)?';
-  s=s.replace(new RegExp(pre+'(\\d{1,2})\\.\\s?(\\d{1,2})\\.?(?:\\s?(\\d{4}|\\d{2})\\b)?(?:\\s+ab\\b)?','g'),(_,d,m,y)=>put(y?spDate(y.length===2?2000+ +y:+y,+m,+d):spNext(+m,+d)));
-  s=s.replace(new RegExp(pre+'(\\d{1,2})\\.?\\s+('+Object.keys(SPMON).join('|')+')(?:\\s+(\\d{4}))?(?:\\s+ab\\b)?','g'),(_,d,m,y)=>put(y?spDate(+y,SPMON[m],+d):spNext(SPMON[m],+d)));
-  s=s.replace(new RegExp(pre+'(?:naechsten?\\s+)?('+Object.keys(SPWD).join('|')+')(?:\\s+ab\\b)?','g'),(_,w)=>{const t=new Date(),n=(SPWD[w]-t.getDay()+7)%7||7;return put(addDays(n))});
-  s=s.replace(new RegExp(pre+'(uebermorgen|morgen|heute)(?:\\s+ab\\b)?','g'),(_,w)=>put(addDays(w==='heute'?0:w==='morgen'?1:2)));
-  s=s.replace(/(?:(?:haltbar|laeuft|mhd)\s+)?(?:noch\s+)?in\s+(\d+|\w+)\s+(tagen|tag|wochen|woche)(?:\s+ab\b)?/g,(m0,n,u)=>{const v=spNum(n);return v==null?m0:put(addDays(Math.round(v*(u[0]==='w'?7:1))))});
-  s=s.replace(/(?:bis\s+)?(?:naechste|kommende)\s+woche|ende der woche/g,()=>put(addDays(7)));
-  return s.replace(/\b(haltbar|mhd)\b/g,' ')}
-// Mehrere Wörter sind ein Produkt, wenn sie zusammen passen und nicht zwei verschiedene Produkte sind
-// („Kidney Bohnen“, „Gouda Käse“, „Tomaten Mark“ zusammen; „Butter Milch“ sind zwei)
-// Exakter Treffer in den Suchwörtern eines Produkts
-let spEx=null;const exactId=t=>{if(!spEx){spEx=new Map();for(const k of Object.values(K))for(const a of k.al)if(!spEx.has(a))spEx.set(a,k.id)}return spEx.get(nameKey(t))||null};
-// Hörfehler der Erkennung („Gauda“, „Mozarella“): ein Buchstabe anders, ab 8 Buchstaben zwei
-const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
-function spNear(t){const k=nameKey(t);if(k.length<4||k.includes(' '))return null;exactId('');const lim=k.length>=8?2:1;let best=null,ba='',bd=9;for(const[a,id]of spEx){if(a.includes(' ')||a[0]!==k[0]&&lim<2)continue;const d=lev(k,a);if(d<bd){bd=d;best=id;ba=a}}if(bd>lim)return null;spNear.fix.set(k,ba);return best}
-spNear.fix=new Map();
-// Schreibweise aus den Suchwörtern zurück in lesbare Form („gouda“ -> „Gouda“, „mozzarella“)
-const spPretty=a=>a.charAt(0).toUpperCase()+a.slice(1).replace(/ae/g,'ä').replace(/oe/g,'ö').replace(/ue(?!r)/g,'ü');
-const spId=t=>{const m=matchInfo(t);return m.score>=.75?m.id:spNear(t)};
-function spSplit(W){const n=W.length,best=Array(n+1).fill(null);best[0]={c:0,segs:[]};
-  const one=(i,j)=>{if(j-i===1)return spId(W[i]);const seg=W.slice(i,j).join(' '),pe=exactId(seg),ce=exactId(W.slice(i,j).join(''));if(pe){const m=matchInfo(seg);return m.score>=.75?m.id:pe}
-    // „Kidney Bohnen“: zusammengeschrieben bekannt und das erste Wort meint dasselbe -> ein Produkt
-    if(ce&&(exactId(W[i])||spId(W[i]))===ce)return ce;
-    // kleingeschriebenes Beiwort vorn („passierte Tomaten“, „rote Zwiebeln“) gehört zum Produkt
-    if(spLow.has(W[i])){const id=spId(seg);if(id)return id}
-    for(let s=i+1;s<j;s++){const a=exactId(W.slice(i,s).join(' ')),b=exactId(W.slice(s,j).join(' '));if(a&&b&&a!==b)return null}
-    if(ce)return ce;const id=spId(seg);if(!id)return null;
-    for(let s=i+1;s<j;s++){const a=spId(W.slice(i,s).join(' ')),b=spId(W.slice(s,j).join(' '));if(a&&b&&a!==b)return null}return id};
-  for(let i=0;i<n;i++){if(!best[i])continue;for(let j=i+1;j<=Math.min(n,i+3);j++){const id=one(i,j),c=best[i].c+(id?1:3*(j-i));if(!best[j]||c<best[j].c)best[j]={c,segs:[...best[i].segs,{w:W.slice(i,j),id}]}}}
-  const out=[];for(const s of best[n].segs){if(!s.id)spSplit.unk+=s.w.length;const p=out[out.length-1];if(!s.id&&p)p.w.push(...s.w);else if(s.id&&p&&!p.id){p.w.push(...s.w);p.id=s.id}else out.push({w:[...s.w],id:s.id})}return out}
-// Hauptfunktion: Text -> {mode, items:[{name, ing, amt, unit, exp, loc}], unk}
-let spLow=new Set();
-function speechParse(text,opt){opt=opt||{};spSplit.unk=0;const rw=String(text||'').split(/[\s,;.!?]+/).filter(Boolean);spLow=new Set(/[A-ZÄÖÜ]/.test(text||'')?rw.filter(w=>/^[a-zäöüß]/.test(w)).map(w=>norm(w).replace(/[^a-z0-9]/g,'')):[]);let s=' '+norm(String(text||''))+' ';const dates=[];
-  s=s.replace(/(\d)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d),(\d)/g,'$1\u00b8$2');
-  let mode=null;for(const[m,re]of SPMODE)if(re.test(s)){mode=m;break}
-  s=s.replace(/\bkeine?[nm]?\b|\bmehr\b(?=\s|$)|\bnicht mehr da\b/g,' ').replace(/\bfuer\s+(?:den|die|das|einen|eine|ein|unseren|unsere|unser|meinen|meine|mein)?\s*(?!morgen|uebermorgen|heute)[a-z]+/g,' ');
-  s=s.replace(/\b(auf die (einkaufs)?liste|auf den (einkaufs)?zettel|in den vorrat)\b/g,' , ');
-  if(mode!=='shop')s=spDates(s,dates);else s=s.replace(/\b(bis|fuer)\s+(morgen|uebermorgen|heute)\b/g,' ');
-  SPLOC.forEach(([re,l],k)=>{s=s.replace(new RegExp(re.source,'g'),' \u00a7l'+l+' ')});
-  s=s.replace(new RegExp('\\b('+SPMODE.map(x=>x[1].source.replace(/^\\b\(|\)\\b$/g,'')).join('|')+')\\b','g'),' ').replace(/\b(\d+|\w+)\s+(mal|x)\b/g,'$1').replace(/\bein\s+bisschen\b|\bein\s+paar\b/g,' paar ');
-  const raw=String(text||'').replace(/(\d)([A-Za-zÄÖÜäöüß])/g,'$1 $2'),rawW=raw.split(/[\s,;.!?]+/).filter(Boolean),RW=new Map(rawW.map(w=>[norm(w).replace(/[^a-z0-9]/g,''),w]));
-  const toks=s.replace(/[,;!?]|\.(?!\d)/g,' , ').split(/\s+/).filter(Boolean).map(w=>w.replace('\u00b8',','));
-  const items=[];let hard=0,unk=0,segStart=0,fwdLoc=null,fwdD=null,curWords=[],q=null;
-  // Wörter im Abschnitt werden zu Produkten; eine Menge davor gehört zum ersten, eine Menge danach zum letzten ohne Menge
-  const flushWords=()=>{if(!curWords.length)return;for(const g of spSplit(curWords)){const name=g.w.map(w=>RW.get(w)||w).join(' ');
-      items.push({name:name.charAt(0).toUpperCase()+name.slice(1),ing:g.id,amt:null,unit:null,exp:fwdD,loc:fwdLoc,k:items.length});fwdD=null;if(!g.id)unk+=g.w.length}
-    if(q&&items.length){const it=items[items.length-curWordsN()];if(it){it.amt=q.amt;it.unit=q.unit}q=null}curWords=[]};
-  let firstIdx=0;const curWordsN=()=>items.length-firstIdx;
-  const startWords=()=>{if(!curWords.length)firstIdx=items.length};
-  const takeQ=(amt,unit)=>{if(curWords.length){flushWords()}const prev=items[items.length-1];
-    if(prev&&prev.amt==null&&!q&&prev.k>=segStart){/* nachgestellt, wird verworfen, falls ein Produkt folgt */q={amt,unit,back:prev};return}q={amt,unit}};
-  for(let i=0;i<toks.length;i++){const w=toks[i];
-    if(w===','){flushWords();hard=items.length}
-    if(w===','||SPSEP.has(w)){if(q&&q.back&&q.back.amt==null&&!curWords.length){q.back.amt=q.amt;q.back.unit=q.unit;q=null}flushWords();segStart=items.length;continue}
-    if(w.startsWith('\u00a7d')){flushWords();const d=dates[+w.slice(2)],t=items.slice(segStart).filter(x=>!x.exp);const it=t.length?t[t.length-1]:null;if(it)it.exp=d;else fwdD=d;continue}
-    if(w.startsWith('\u00a7l')){if(q&&q.back&&q.back.amt==null){q.back.amt=q.amt;q.back.unit=q.unit;q=null}flushWords();const l=w.slice(2),before=items.slice(hard).filter(x=>!x.loc);if(before.length&&items.length)before.forEach(x=>x.loc=l);else fwdLoc=l;continue}
-    if(SPF.has(w))continue;
-    let n=spNum(w);const nx=toks[i+1]||'';
-    if(n!=null){
-      if(/^(ein|eine|einen|einem|einer)$/.test(w)){const v=spNum(nx);if(v===.5||nx==='dutzend'){i++;n=v}else if(!SPU[nx]&&!spId(nx)&&!/^\d/.test(nx)){continue}}
-      if(w==='paar'){continue}
-      let unit=null,j=i+1;
-      if(/^(halb|halbe|halbes|halben)$/.test(toks[j]||'')&&n>=1&&n%1===0){n+=.5;j++}
-      if(toks[j]==='dutzend'){n*=12;j++}
-      if(SPU[toks[j]]){unit=SPU[toks[j]];j++}
-      if(unit==='g500'){unit='g';n*=500}else if(unit==='six'){unit='Flasche';n*=6}
-      i=j-1;takeQ(n,unit);continue}
-    if(w==='paar'){continue}
-    if(SPU[w]&&!spId(w)){takeQ(1,SPU[w]==='g500'?'g':SPU[w]);if(SPU[w]==='g500')q.amt=500;continue}
-    if(q&&q.back){q={amt:q.amt,unit:q.unit}} // es folgt ein Produkt: Menge gehört nach vorn
-    startWords();curWords.push(w)}
-  if(q&&q.back&&q.back.amt==null&&!curWords.length){q.back.amt=q.amt;q.back.unit=q.unit;q=null}
-  flushWords();
-  for(const it of items){delete it.k;if(it.amt!=null)it.amt=Math.round(it.amt*1000)/1000;
-    if(it.ing&&matchInfo(it.name).score<.75){it.near=true;const ws=it.name.split(' ').map(w=>{const k=nameKey(w),f=spNear.fix.get(k);return f&&!exactId(w)?spPretty(f):w});it.name=ws.join(' ')}}
-  return{mode:mode||opt.mode||'stock',items:items.filter(x=>x.name),unk:spSplit.unk,text:String(text||''),auto:!!mode}}
-// Mehrere Vorschläge der Spracherkennung: den nehmen, in dem am meisten erkannt wird
-function speechBest(alts,opt){let best=null,bs=-1e9;for(const t of alts||[]){const r=speechParse(t,opt),sc=r.items.reduce((a,x)=>a+(x.ing?(x.near?1.5:2):-1),0)-r.unk*.5;if(sc>bs+1e-9){bs=sc;best=r}}return best||speechParse('',opt)}
-// Beim Austragen: welcher Eintrag im Vorrat gemeint ist (eigener Name schlägt Zutat; sonst das, was zuerst abläuft)
-function speechStock(o){const ws=nameKey(o.name).split(' ').filter(w=>w.length>=3);let best=null,bs=0;
-  for(const i of items){if(isNF(i.ing))continue;const nk=nameKey(i.name);let sc=(o.ing&&i.ing===o.ing?2:0)+(ws.length&&ws.every(w=>nk.includes(w))?3:0);if(!sc)continue;sc+=i.opened?.5:0;sc-=Math.min(left(i.exp),999)/10000;if(sc>bs){bs=sc;best=i}}return bs>=2?best:null}
-// Menge für den Vorrat: Angabe umrechnen, sonst übliche Packung
-function spStock(o){const ing=o.ing,du=ing?defUnit(ing):'Stk';let amt=o.amt,unit=o.unit;
-  if(unit==='Kasten'){amt=(amt||1)*20;unit='Flasche'}
-  if(unit==='l'){amt*=1000;unit='ml'}else if(unit==='kg'){amt*=1000;unit='g'}
-  if(unit&&unit!=='g'&&unit!=='ml'&&unit!=='Stk'){const n=amt||1;if(ing&&(du==='g'||du==='ml')){amt=n*pw(ing);unit=du}else{amt=n;unit=UNITS.includes(unit)?unit:'Stk'}}
-  if(!unit){if(amt&&ing&&(du==='g'||du==='ml')){amt=amt*pw(ing);unit=du}else{unit=du;amt=amt||(du==='g'||du==='ml'?pw(ing||'')||100:1)}}
-  const p=ing?toPref(ing,amt,unit):{amt,unit};return{amt:roundU(p.amt,p.unit),unit:p.unit}}
-const spQ=o=>o.amt?{amt:o.amt,unit:!o.unit||o.unit==='Stk'?'Stk':o.unit}:null;
-// Spracherkennung: Android (bis zu 5 Vorschläge, Produktnamen als Hinweis), sonst Browser
-async function hear(){
-  if(SPEECH){const hint=[...new Set([...items.map(i=>cleanName(i.name)),...Object.values(K).filter(k=>IN_RECIPES.has(k.id)).map(k=>shortN(k.id).split('/')[0])])].slice(0,150);
-    const r=await SPEECH.listen({prompt:'Was möchtest du eintragen?',hints:hint});return(r&&r.matches)||[]}
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
-  return new Promise(res=>{const s=new SR();s.lang='de-DE';s.interimResults=false;s.maxAlternatives=5;let t=[];
-    s.onresult=e=>{const r=[...e.results];t=r.length?[...r[r.length-1]].map(x=>r.slice(0,-1).map(y=>y[0].transcript+' ').join('')+x.transcript):[]};s.onend=()=>res(t);s.onerror=()=>res([]);setTimeout(()=>{try{s.abort()}catch(e){}res(t)},15000);s.start()})}
-const SPM=[['stock','Vorrat','kuehl'],['shop','Einkaufsliste','cart'],['use','Verbraucht','trash']];
-async function voiceDlg(dest,text){let mode=dest||(curV==='ein'?'shop':'stock'),touched=!!dest&&text==null&&false,L=[],ttext=text||'';
-  openD(`<h2>Per Sprache eintragen</h2><div class="seg3" role="group" aria-label="Wohin">${SPM.map(([m,t,ic])=>`<button class="segb" data-spm="${m}" aria-pressed="false">${icon(ic,'sm')}${t}</button>`).join('')}</div>
-    <div class="addrow"><input id="spT" autocomplete="off" placeholder="z. B. Milch 2 Liter, Hackfleisch bis Freitag" value="${esc(ttext)}"><button class="pri ibtn" id="spMic" aria-label="Sprechen">${icon('mic')}</button></div>
-    <div id="spS" class="note" aria-live="polite"></div><div id="spL" class="spl"></div><div class="row"><button class="pri" id="spGo"></button></div>`);
-  const draw=()=>{$$('[data-spm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.spm===mode));
-    const go=$('#spGo'),n=L.length;go.disabled=!L.some(o=>mode!=='use'||speechStock(o));go.innerHTML=icon(SPM.find(x=>x[0]===mode)[2],'sm')+' '+(mode==='stock'?'In den Vorrat':mode==='shop'?'Auf die Liste':'Austragen')+(n>1?' ('+n+')':'');
-    $('#spL').innerHTML=L.map((o,k)=>{const st=mode==='stock'?spStock(o):null,from=mode==='use'?speechStock(o):null,qq=st||spQ(o);
-      const qt=mode==='use'&&!o.amt?'alles':qq?fmtAmt(qq.amt,qq.unit):'Menge offen';
-      return`<div class="spr${o.ing?'':' unk'}${mode==='use'&&!from?' unk':''}" data-k="${k}"><div class="sph"><b>${esc(o.name)}</b><button class="x" data-spx="${k}" aria-label="${esc(o.name)} entfernen">${icon('x')}</button></div>
-        <div class="spc"><span class="spst"><button class="sec mini" data-pm="-1" aria-label="weniger">−</button><span class="spq">${esc(qt)}</span><button class="sec mini" data-pm="1" aria-label="mehr">+</button></span>
-        <select data-f="ing" aria-label="Zutat für ${esc(o.name)}">${catOpts(o.ing,'Zutat wählen')}</select></div>
-        ${mode==='stock'?`<div class="spc"><select data-f="loc" aria-label="Lagerort">${locOpts(o.loc||(o.ing?locOf(o.ing,o.name):'kammer'))}</select><input type="date" data-f="exp" aria-label="Haltbar bis" value="${o.exp||(o.ing?defExp(o.ing,o.loc||locOf(o.ing,o.name),o.name):'')}"></div>`:''}
-        ${mode==='use'?`<small class="spfrom">${from?'aus „'+esc(from.name)+'“, noch '+esc(fmtAmt(from.amt,from.unit)):'nicht im Vorrat'}</small>`:''}</div>`}).join('')||`<p class="note">Sag einfach, was du hast oder brauchst.</p>`};
-  const parse=(alts,append)=>{const r=Array.isArray(alts)?speechBest(alts,{mode}):speechParse(alts,{mode});if(r.auto&&!touched)mode=r.mode;L=append?[...L,...r.items]:r.items;draw();return r};
-  const fixNum=o=>{if(o.amt==null){const s=mode==='stock'?spStock(o):{amt:1,unit:o.unit||'Stk'};o.amt=s.amt;o.unit=s.unit}};
-  $('#spL').addEventListener('click',e=>{const b=e.target.closest('[data-spx],[data-pm]');if(!b)return;const k=+b.closest('[data-k]').dataset.k,o=L[k];
-    if(b.dataset.spx!=null){L.splice(k,1);draw();return}
-    fixNum(o);const st=stepOf(o.unit==='l'?'ml':o.unit==='kg'?'g':o.unit),u=o.unit==='l'||o.unit==='kg'?st/1000:st;o.amt=Math.max(u,Math.round((o.amt+(+b.dataset.pm)*(o.unit==='l'?.5:o.unit==='kg'?.25:u))*1000)/1000);draw()});
-  $('#spL').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const o=L[+e.target.closest('[data-k]').dataset.k];
-    if(f==='ing'){o.ing=e.target.value||null;if(o.ing)learn(o.name,{ing:o.ing});else learn(o.name,{ing:null})}else if(f==='loc')o.loc=e.target.value;else if(f==='exp')o.exp=e.target.value||null;
-    if(f!=='exp')draw()});
-  $$('[data-spm]').forEach(b=>b.onclick=()=>{mode=b.dataset.spm;touched=true;draw()});
-  $('#spT').oninput=()=>{parse($('#spT').value)};
-  const listen=async append=>{const S=$('#spS');S.textContent='Hör zu …';let a=null;try{a=await hear()}catch(e){a=null}if(!$('#spT'))return;
-    if(!a||!a.length){S.textContent=a===null?'Spracheingabe geht hier nicht. Tippen oder das Mikrofon der Tastatur nutzen.':'Nichts verstanden. Nochmal versuchen.';if(a===null)$('#spT').focus();return}
-    const r=parse(a,append);S.textContent='';const x=$('#spT');x.value=append&&x.value.trim()?x.value.trim()+', '+r.text:r.text};
-  $('#spMic').onclick=()=>listen(true);
-  $('#spGo').onclick=()=>{if(!L.length)return;const undo=snapshot();
-    if(mode==='shop'){const n=addShop(L.map(o=>({name:o.name,ing:o.ing,q:spQ(o)})));closeD();toast(n+(n===1?' Eintrag':' Einträge')+' auf der Liste',undo);return}
-    if(mode==='use'){let n=0,gone=0;for(const o of L){const it=speechStock(o);if(!it)continue;n++;
-        if(!o.amt){items=items.filter(x=>x!==it);gone++;continue}
-        const g=o.unit==='l'?o.amt*1000:o.unit==='kg'?o.amt*1000:o.unit==='g'||o.unit==='ml'?o.amt:o.amt*unitG(o.unit&&o.unit!=='Stk'?o.unit:'Stk',it.ing),have=toG(it);
-        if(g>=have-.5){items=items.filter(x=>x!==it);gone++;const rest=g-have;if(rest>1&&it.ing)gone+=consume(it.ing,rest)}else{it.amt=Math.round((it.amt-fromG(g,it.unit,it.ing))*1000)/1000;markOpen(it)}}
-      save();closeD();renderAll();toast(n?(n===1?'1 Eintrag':n+' Einträge')+' ausgetragen'+(gone?', '+gone+' leer':''):'Nichts davon im Vorrat',n?undo:null);return}
-    for(const o of L){const q=spStock(o),loc=o.loc||(o.ing?locOf(o.ing,o.name):'kammer');items.push({id:uid(),name:o.name,ing:o.ing,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:o.exp||defExp(o.ing,loc,o.name),added:today()})}
-    save();closeD();renderAll();toast(L.length+(L.length===1?' Eintrag':' Einträge')+' im Vorrat',undo)};
-  if(text!=null&&text!=='')parse(text);else draw();
-  if(text==null)listen(false)}
-const parseSpeech=t=>speechParse(t).items;
-$('#micBtn').onclick=()=>voiceDlg('stock');$('#sMic').onclick=()=>voiceDlg('shop');
 // ================= Widget auf dem Startbildschirm =================
 // Empfehlung des Tages (wie oben in den Rezepten) und die Einträge, die zuerst ablaufen. Die Tage rechnet das Widget selbst.
 let wsT=0;
@@ -2519,7 +2352,7 @@ function show(v){if(v==='mrk'||v==='rez'||v==='kue'||v==='chk'||v==='ein')VIEWS[
   const si=secOf(v);if(si>=0){lastSub[si]=v;if(si!==secI){const d=(si-secI+NSEC)%NSEC;rot-=(d===NSEC-1?-1:d)*STEP;secI=si}}
   closeBub();placeDial();renderSub();scrollTo(0,0);document.dispatchEvent(new Event('kk-view'))}
 const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
-const step=d=>{buzz();show(lastSub[(secI+d+NSEC)%NSEC])};
+const step=d=>{buzz();show(lastSub[((secI+d)%NSEC+NSEC)%NSEC])};
 // Blasen mit Unterpunkten
 function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return false;b.classList.add('hide');b.setAttribute('aria-hidden','true');b.innerHTML='';placeDial();return true}
 function subInfo(v){const c=counts();const food=items.filter(i=>!isNF(i.ing)).length,soon=c.expRed+c.expOrange,open=shop.filter(s=>!s.done).length;
@@ -3049,5 +2882,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,tasteDlg,tasteLists,get tasteSet(){return tasteSet},set tasteSet(v){tasteSet=v;tasteC=null},widgetData,parseSpeech,spStock,voiceDlg,speechParse,speechBest,speechStock,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,tasteDlg,tasteLists,get tasteSet(){return tasteSet},set tasteSet(v){tasteSet=v;tasteC=null},widgetData,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }

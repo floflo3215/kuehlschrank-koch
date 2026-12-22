@@ -56,13 +56,6 @@
         </provider>
     </application>
 
-    <!-- Spracheingabe: Spracherkennung von Android finden (ab Android 11 nötig) -->
-    <queries>
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-        </intent>
-    </queries>
-
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
