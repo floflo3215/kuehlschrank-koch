@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kkw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/kk_widget_bg"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:id="@+id/kkw_rec"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/kkw_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="Heute"
+            android:textColor="@color/kkw_acc"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/kkw_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="Was koche ich heute?"
+            android:textColor="@color/kkw_ink"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/kkw_meta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="Antippen für Vorschläge"
+            android:textColor="@color/kkw_mute"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/kkw_soon"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:maxLines="1"
+        android:text="Läuft bald ab"
+        android:textColor="@color/kkw_mute"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/kkw_none"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:text="Nichts läuft bald ab"
+        android:textColor="@color/kkw_ink"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <LinearLayout android:id="@+id/kkw_row1" style="@style/KKWRow">
+        <TextView android:id="@+id/kkw_name1" style="@style/KKWName" />
+        <TextView android:id="@+id/kkw_days1" style="@style/KKWDays" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kkw_row2" style="@style/KKWRow">
+        <TextView android:id="@+id/kkw_name2" style="@style/KKWName" />
+        <TextView android:id="@+id/kkw_days2" style="@style/KKWDays" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kkw_row3" style="@style/KKWRow">
+        <TextView android:id="@+id/kkw_name3" style="@style/KKWName" />
+        <TextView android:id="@+id/kkw_days3" style="@style/KKWDays" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kkw_row4" style="@style/KKWRow">
+        <TextView android:id="@+id/kkw_name4" style="@style/KKWName" />
+        <TextView android:id="@+id/kkw_days4" style="@style/KKWDays" />
+    </LinearLayout>
+</LinearLayout>

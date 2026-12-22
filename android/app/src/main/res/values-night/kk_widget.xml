@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kkw_bg">#13232C</color>
+    <color name="kkw_ink">#E6F0F5</color>
+    <color name="kkw_mute">#93ABB8</color>
+    <color name="kkw_acc">#FF7A66</color>
+</resources>

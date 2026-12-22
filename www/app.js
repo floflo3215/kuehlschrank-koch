@@ -23,10 +23,11 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 // ================= Android (Capacitor) =================
 const CAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform();
 const plug=n=>CAP?(Capacitor.Plugins[n]||Capacitor.registerPlugin(n)):null;
-const FS=plug('Filesystem'),APP=plug('App'),UPD=plug('KKUpdate');
+const FS=plug('Filesystem'),APP=plug('App'),UPD=plug('KKUpdate'),SPEECH=plug('KKSpeech'),WIDGET=plug('KKWidget');
 
 // ================= Symbole =================
 const IC={
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
  chart:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',
  pot:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',
  kuehl:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',
@@ -170,7 +171,7 @@ migSuess();migDrinks();
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock',pins:'kk-pins',saved:'kk-saved'};
+const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersScan:'kk-offers-scan',toStock:'kk-tostock',pins:'kk-pins',saved:'kk-saved',taste:'kk-taste'};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -209,7 +210,7 @@ function migFein(){let n=0;const f=(o,k,nm)=>{const v=fein(o[k],nm);if(v!==o[k])
   for(const k in learned)if(learned[k]&&typeof learned[k]==='object')f(learned[k],'ing',k);
   const O=load('kk-recipes',[]);let m=n;for(const r of O)for(const x of r.ings||[])if(x.id&&x.n)f(x,'id',x.n);if(n>m)store('kk-recipes',O)
   if(n){store(LSK.items,items);store(LSK.shop,shop);store(LSK.learned,learned)}return n}
-function save(){store(LSK.items,items);store(LSK.staples,staples);store(LSK.shop,shop);store(LSK.hist,hist);store(LSK.bons,bons);autoBackup()}
+function save(){if(typeof widgetSync==='function')widgetSync();store(LSK.items,items);store(LSK.staples,staples);store(LSK.shop,shop);store(LSK.hist,hist);store(LSK.bons,bons);autoBackup()}
 // Kaufverlauf: wie oft wurde etwas in den letzten 60 Tagen gekauft?
 function recordBuy(list){const d=today();for(const o of list)if(o.ing)hist.push({ing:o.ing,d});if(hist.length>1500)hist=hist.slice(-1500)}
 function buyCount(ing,days=60){const lim=addDays(-days);return hist.filter(h=>h.ing===ing&&h.d>=lim).length}
@@ -229,7 +230,7 @@ function restore(j){
   if(Array.isArray(d.spend)){store('kk-spend',d.spend);spend=d.spend}
   if(d.budget!==undefined){store('kk-budget',d.budget);budget=d.budget}
   if(d.settings&&typeof d.settings==='object')for(const k in SETK)if(d.settings[k]!==undefined)store(SETK[k],d.settings[k]);
-  users=load('kk-users',[]);noOff=load('kk-nooff',[]);noC=null;
+  users=load('kk-users',[]);noOff=load('kk-nooff',[]);noC=null;taste=load('kk-taste',[]);tasteC=null;
   if(migFein()){own=load('kk-recipes',[]);syncOwn()}
   save();saveP();store(LSK.learned,learned);store(LSK.srv,portions);
 }
@@ -783,7 +784,7 @@ function weekHtml(u,G){
   const bal=sum-need;
   return`<div class="wk">${vals.map(v=>`<button class="wd ${v.d===hDate?'cur':''}" data-wd="${v.d}"><div class="wb"><i style="height:${v.k/mx*100}%" class="${v.k>G.kcal*1.05?'red':v.has?'green':''}"></i><s style="bottom:${G.kcal/mx*100}%"></s></div><span>${pd(v.d).toLocaleDateString('de-DE',{weekday:'short'})}</span></button>`).join('')}</div>
   <p class="note">${logged.length?`Diese Woche (${logged.length} ${logged.length===1?'Tag':'Tage'} eingetragen): ${Math.round(sum).toLocaleString('de-DE')} von ${goal.toLocaleString('de-DE')} kcal Ziel. Gegenüber dem Bedarf ${bal<=0?'ein Defizit':'ein Überschuss'} von ${Math.abs(Math.round(bal)).toLocaleString('de-DE')} kcal ≈ ${(Math.abs(bal)/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg ${bal<=0?'weniger':'mehr'}.`:'Diese Woche ist noch nichts eingetragen.'}</p>`}
-function addEntry(u,e){e.id=Math.random().toString(36).slice(2,9);if(!e.t){const d=new Date();e.t=hDate===today()?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'';}
+function addEntry(u,e){if(e.rid&&e.kind==='recipe')tasteEv(e.rid,'k');e.id=Math.random().toString(36).slice(2,9);if(!e.t){const d=new Date();e.t=hDate===today()?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'';}
   dlog[u]=dlog[u]||{};(dlog[u][hDate]=dlog[u][hDate]||[]).push(e);saveH();renderHeute()}
 function bindHeute(u,G){
   $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderHeute()};
@@ -1395,7 +1396,7 @@ $('#ownAdd').onclick=()=>ownDlg(null);
 $('#ownF').onclick=()=>{fOwn=!fOwn;renderRez()};
 syncOwn();
 
-function openR(id,P){
+function openR(id,P){tasteEv(id,'o');
   const r0=R.find(r=>r.id===id),r=viewR(r0)||r0;P=P||portions;const e=evalR(r,P),f=P/r.srv;
   const rows=r.ings.map(x=>{
     const S=src(x.id,r),need=gx(x,f),g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
@@ -1445,7 +1446,7 @@ function cookDlg(r,P,after){
   const box=$('#dlgIn');
   box.oninput=e=>{const k=e.target.dataset.c;if(k==null)return;const o=rows[k],v=pNum(e.target.value)||0;$(`[data-after="${k}"]`).textContent=fmtAmt(Math.max(0,o.stock-v),o.u)};
   box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{const k=b.dataset.all,o=rows[k],inp=box.querySelector(`[data-c="${k}"]`);inp.value=String(Math.round(o.stock*100)/100).replace('.',',');inp.dispatchEvent(new Event('input',{bubbles:true}))});
-  $('#ckGo').onclick=()=>{
+  $('#ckGo').onclick=()=>{tasteEv(r.id,'k');
     const undo=snapshot();let gone=0;justOpened=[];
     rows.forEach((o,k)=>{const v=pNum(box.querySelector(`[data-c="${k}"]`).value)||0;if(v>0)gone+=consume(o.id,v*unitG(o.u,o.id),o.vr)});
     const op=justOpened.length?` · jetzt offen: ${justOpened.join(', ')}`:'';
@@ -1492,9 +1493,31 @@ function dayRnd(id){let h=2166136261;for(const c of today()+id){h^=c.charCodeAt(
 // gestern Gezeigtes pausiert einen Tag, außer es braucht etwas auf, das bald abläuft
 const dayAdj=e=>dayRnd(e.r.id)*30-(!e.urg&&shownD.prev.includes(e.r.id)?100:0);
 const DAYCAP=[6,8,8];                   // so viele je Gruppe (alles da / 1 fehlt / mehr fehlt), Rest hinter „weitere anzeigen“
+// ---- Geschmack: lernt still aus Weiterblättern, Öffnen und Kochen/Essen ----
+// Ereignis [Rezept-ID, Art, Tag seit 1970]; ältere zählen weniger (halbes Gewicht nach 45 Tagen). Nicht nur das Rezept,
+// auch seine Hauptzutaten bekommen etwas ab: wer Fisch oft weiterblättert, sieht auch andere Fischgerichte seltener.
+const TW={s:-.6,o:1.5,k:4},T_BASIC=new Set(['zwiebel','knoblauch','oel','gewuerz','butter','mehl','zucker','bruehe','salz','kraeuter','zitrone','essig','senf','sahne','milch','passiert','fruehlingszwiebel']);
+let taste=load('kk-taste',[]).filter(x=>Array.isArray(x)&&x.length===3),tasteC=null;
+const dayNo=()=>Math.floor(new Date(today()+'T12:00').getTime()/864e5);
+const mainIngs=r=>r.ings.filter(x=>!x.opt&&!T_BASIC.has(x.id)).map(x=>x.id);
+function tasteEv(id,k){if(!R.some(r=>r.id===id))return;const t=dayNo();
+  if((k==='o'||k==='k')&&taste.some(x=>x[0]===id&&x[1]===k&&x[2]===t))return; // einmal am Tag genügt
+  taste.push([id,k,t]);if(taste.length>800)taste=taste.slice(-800);tasteC=null;store('kk-taste',taste)}
+function tasteUnskip(id){const t=dayNo();for(let i=taste.length-1;i>=0;i--)if(taste[i][0]===id&&taste[i][1]==='s'&&taste[i][2]===t){taste.splice(i,1);tasteC=null;store('kk-taste',taste);return}}
+function tasteMap(){const t=dayNo(),key=t+':'+taste.length;if(tasteC&&tasteC.key===key)return tasteC;const rr={},ia={},n={};
+  for(const[id,k,d]of taste){const r=R.find(x=>x.id===id);if(!r)continue;const w=TW[k]*Math.pow(.5,Math.max(0,t-d)/45);rr[id]=(rr[id]||0)+w;
+    const m=mainIngs(r);for(const i of m){ia[i]=(ia[i]||0)+w/m.length;n[i]=(n[i]||0)+1}}
+  // Mittel je Zutat (mit Vorsicht bei wenigen Ereignissen), dann relativ zum Durchschnitt: wer alles gleich behandelt, verschiebt nichts
+  let s=0,c=0;for(const i in ia){ia[i]/=n[i]+3;s+=ia[i]*n[i];c+=n[i]}const base=c?Math.max(0,s/c):0;for(const i in ia)ia[i]-=base;
+  let rs=0,rc=0;for(const id in rr){rs+=rr[id];rc++}const rb=rc>20?Math.max(0,rs/rc):0;for(const id in rr)rr[id]-=rb;return tasteC={key,rr,ia}}
+// Zuschlag für die Reihenfolge, höchstens etwa ±30 (Vorrat und Ablaufdatum bleiben wichtiger)
+// Typische Zutaten zählen mehr als Allerweltszutaten (Kartoffeln, Eier stecken in sehr vielen Rezepten)
+let tIdf=null;const idf=i=>{if(!tIdf){tIdf={};const df={};for(const r of R)for(const x of new Set(mainIngs(r)))df[x]=(df[x]||0)+1;for(const x in df)tIdf[x]=Math.log(R.length/df[x])}return tIdf[i]||1};
+function tasteOf(r){if(!taste.length)return 0;const T=tasteMap(),m=mainIngs(r),wt=m.reduce((s,i)=>s+idf(i),0),a=wt?m.reduce((s,i)=>s+(T.ia[i]||0)*idf(i),0)/wt:0;
+  return 10*Math.tanh((T.rr[r.id]||0)/3)+20*Math.tanh(a/.25)}
 function dayScore(e,gap){const k=e.r.id+(gap&&gap.low?gap.low.k:'');let v=nutC.m.get(k);
   if(v==null){v=nutriFit(e.r)*8;if(gap&&gap.low){const n=nOfRecipe(e.r,1)[NI[gap.low.k]]||0;v+=Math.min(1,n/(gap.low.goal/3))*45}nutC.m.set(k,v)}
-  return e.score+v+dayAdj(e)}
+  return e.score+v+dayAdj(e)+tasteOf(e.r)}
 function noteShown(ids){const s=new Set(shownD.ids),n=s.size;for(const i of ids)s.add(i);if(s.size!==n&&s.size<=80){shownD.ids=[...s];store('kk-shown',shownD)}}
 // Plätze: h = Rezepte, durch die an dieser Stelle geblättert wurde, i = das sichtbare
 const slId=s=>s.h[s.i],slOf=id=>(slots||[]).find(s=>slId(s)===id),slHtml=s=>{const e=slP.E.get(slId(s));return s.t?topCard(e,slP.wann):rCard(e)};
@@ -1505,9 +1528,9 @@ const slHead=g=>slots.some(s=>s.g===g&&Math.min(missN(slP.E.get(slId(s))),2)>g)?
 function slPick(s,not){const used=new Set(slots.flatMap(x=>x.h));if(not)used.add(not);const g=e=>Math.min(missN(e),2),L=[...(s.t?slP.top:slP.full.filter(e=>g(e)===s.g)),...slP.full].filter(e=>!used.has(e.r.id));
   const e=L.find(e=>!isSkip(e.r.id))||L[0];return e?e.r.id:null}
 const slPeek=(s,dir,not)=>s.h[s.i+dir]||slPick(s,not);
-function slStep(s,dir,id){const old=slId(s);daySync();
+function slStep(s,dir,id){const old=slId(s);daySync();tasteEv(old,'s');tasteUnskip(id);
   if(s.h[s.i+dir]===id)s.i+=dir;else if(dir>0){s.h.push(id);s.i++}else s.h.unshift(id);
-  skipD.ids=[...skipD.ids.filter(x=>x!==id&&x!==old),old];store('kk-skip',skipD);if(!mealAll)noteShown([id]);
+  skipD.ids=[...skipD.ids.filter(x=>x!==id&&x!==old),old];store('kk-skip',skipD);if(!mealAll)noteShown([id]);if(s.t)widgetSync();
   const w=RL.querySelector('.rw[data-r="'+old+'"]:not([data-pinned])');if(w)w.outerHTML=slHtml(s);
   const h=RL.querySelector('.rgh[data-g="'+s.g+'"]');if(h)h.textContent=slHead(s.g);
   const m=$('#rMore');if(m){const c=new Set(slots.map(slId)),n=slP.full.filter(e=>!c.has(e.r.id)&&!isSkip(e.r.id)&&missN(e)<=fMiss).length;m.textContent=n+' weitere anzeigen';m.classList.toggle('hide',!n)}}
@@ -1773,6 +1796,75 @@ async function startScan(onCode,msg){
   }catch(err){if(run===scanRun)$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
 }
 $('#scanBtn').onclick=()=>startScan(lookup);
+// ================= Per Sprache eintragen =================
+// „2 Liter Milch 6 Eier und Hackfleisch“ -> drei Einträge mit Menge. Erst anzeigen, dann in den Vorrat oder auf die Liste.
+const NUMW={ein:1,eine:1,einen:1,einem:1,einer:1,eins:1,zwei:2,drei:3,vier:4,fuenf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwoelf:12,zwanzig:20,dreissig:30,fuenfzig:50,hundert:100,halb:.5,halbe:.5,halber:.5,halbes:.5,halben:.5,anderthalb:1.5,eineinhalb:1.5,paar:2};
+const SPU={l:'l',liter:'l',ml:'ml',milliliter:'ml',kg:'kg',kilo:'kg',kilogramm:'kg',g:'g',gramm:'g',pfund:'g500',packung:'Pck',packungen:'Pck',pack:'Pck',packs:'Pck',paket:'Pck',pakete:'Pck',
+  dose:'Dose',dosen:'Dose',flasche:'Flasche',flaschen:'Flasche',glas:'Glas',glaeser:'Glas',becher:'Becher',stueck:'Stk',stk:'Stk',bund:'Bund',beutel:'Pck',tuete:'Pck',tueten:'Pck',netz:'Pck',schale:'Pck',kasten:'Kasten'};
+const spWord=w=>norm(w).replace(/[^a-z0-9.,/]/g,'');
+// Mehrere Wörter sind ein Produkt, wenn sie nicht in zwei verschiedene Produkte zerfallen („rote Zwiebeln“, „Gouda Käse“)
+const spOk=t=>{const m=matchInfo(t);return m.score>=.75?m.id:null};
+function spSplit(W){const n=W.length,best=Array(n+1).fill(null);best[0]={c:0,segs:[]};
+  for(let i=0;i<n;i++){if(!best[i])continue;for(let j=i+1;j<=Math.min(n,i+3);j++){const seg=W.slice(i,j).join(' '),id=spOk(seg);
+    if(j-i>1&&id){const k=nameKey(seg),exact=Object.values(K).some(x=>x.al.includes(k));
+      if(!exact)for(let s=i+1;s<j;s++){const a=spOk(W.slice(i,s).join(' ')),b=spOk(W.slice(s,j).join(' '));if(a&&b&&a!==b){j=99;break}}if(j===99)break}
+    const c=best[i].c+(id?1:3*(j-i)),segs=[...best[i].segs,{t:seg,id}];if(!best[j]||c<best[j].c)best[j]={c,segs}}}
+  // Wörter ohne Treffer hängen am Nachbarn („Bio“ Hafermilch)
+  const out=[];for(const s of best[n].segs){const p=out[out.length-1];if(!s.id&&p)p.t+=' '+s.t;else if(s.id&&p&&!p.id){p.t+=' '+s.t;p.id=s.id}else out.push({...s})}return out}
+function parseSpeech(text){const items=[];
+  for(const part of String(text||'').split(/[,;\n]+|\s+(?:und|sowie|plus|außerdem|dazu)\s+/i)){
+    const W=part.trim().split(/\s+/).filter(Boolean);let i=0;
+    while(i<W.length){let amt=null,unit=null,w=spWord(W[i]);
+      const num=/^\d+([.,]\d+)?$/.test(w)?parseFloat(w.replace(',','.')):/^\d+\/\d+$/.test(w)?(+w.split('/')[0])/(+w.split('/')[1]):NUMW[w];
+      if(num!=null&&!(NUMW[w]&&w.startsWith('ein')&&i+1<W.length&&!SPU[spWord(W[i+1])]&&!spOk(W[i+1]))){amt=num;i++;w=spWord(W[i]||'');if(w==='halb'||w==='halbe'){amt+=.5;i++;w=spWord(W[i]||'')}}
+      else if(num!=null&&NUMW[w]){amt=1;i++;w=spWord(W[i]||'');if(NUMW[w]===.5){amt=.5;i++;w=spWord(W[i]||'')}}
+      if(SPU[w]){unit=SPU[w];i++}if(unit==='g500'){unit='g';amt=(amt||1)*500}
+      let j=i;while(j<W.length){const x=spWord(W[j]);if(/^\d/.test(x)||(NUMW[x]&&x!=='ein'&&x!=='eine'&&x!=='paar'))break;j++}
+      const segs=j>i?spSplit(W.slice(i,j)):[];segs.forEach((s,k)=>{const nm=s.t.replace(/^(von|vom|an|einmal)\s+/i,'').trim();if(nm)items.push({name:nm.charAt(0).toUpperCase()+nm.slice(1),ing:s.id||null,amt:k?null:amt,unit:k?null:unit})});i=Math.max(j,i+1)}}
+  return items}
+// Menge für den Vorrat: Angabe umrechnen, sonst übliche Packung
+function spStock(o){const ing=o.ing,du=defUnit(ing);let amt=o.amt,unit=o.unit;
+  if(unit==='l'){amt*=1000;unit='ml'}else if(unit==='kg'){amt*=1000;unit='g'}
+  if(unit&&unit!=='g'&&unit!=='ml'&&unit!=='Stk'){const n=amt||1;if(ing&&(du==='g'||du==='ml')){amt=n*pw(ing);unit=du}else{amt=n;unit=unit==='Kasten'?'Stk':unit}}
+  if(!unit){if(amt&&ing&&(du==='g'||du==='ml')){amt=amt*pw(ing);unit=du}else{unit=du;amt=amt||(du==='g'||du==='ml'?pw(ing||'')||100:1)}}
+  const p=ing?toPref(ing,amt,unit):{amt,unit};return{amt:roundU(p.amt,p.unit),unit:p.unit}}
+const spQ=o=>o.amt?{amt:o.amt,unit:o.unit==='Stk'||!o.unit?'Stk':o.unit}:null;
+async function hear(){
+  if(SPEECH){const r=await SPEECH.listen({prompt:'Was möchtest du eintragen?'});return(r&&r.matches||[])[0]||''}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  return new Promise(res=>{const s=new SR();s.lang='de-DE';s.interimResults=false;let t='';s.onresult=e=>{t=[...e.results].map(x=>x[0].transcript).join(' ')};s.onend=()=>res(t);s.onerror=()=>res('');setTimeout(()=>{try{s.abort()}catch(e){}res(t)},12000);s.start()})}
+async function voiceDlg(dest,text){const listen=text==null;text=text||'';
+  openD(`<h2>Per Sprache eintragen</h2><div class="addrow"><input id="spT" autocomplete="off" placeholder="z. B. 2 Liter Milch, 6 Eier, Hackfleisch" value="${esc(text||'')}"><button class="sec ibtn" id="spMic" aria-label="Nochmal sprechen">${icon('mic')}</button></div>
+    <div id="spL" class="spl"></div><div class="row"><button class="pri" id="spGo"></button><button class="sec" id="spAlt"></button></div>`);
+  let L=[];const go=$('#spGo'),alt=$('#spAlt'),lab=d=>d==='stock'?'In den Vorrat':'Auf die Liste',other=dest==='stock'?'shop':'stock';
+  go.innerHTML=icon(dest==='stock'?'kuehl':'cart','sm')+' '+lab(dest);alt.innerHTML=icon(other==='stock'?'kuehl':'cart','sm')+' '+lab(other);
+  const draw=()=>{L=parseSpeech($('#spT').value);go.disabled=alt.disabled=!L.length;
+    $('#spL').innerHTML=L.length?L.map((o,k)=>{const q=dest==='stock'?spStock(o):spQ(o);return`<div class="spr"><span><b>${esc(o.name)}</b><small>${q?esc(fmtAmt(q.amt,q.unit))+' · ':''}${o.ing?esc(K[o.ing].name):'ohne Zuordnung'}</small></span><button class="x" data-spx="${k}" aria-label="${esc(o.name)} entfernen">${icon('x')}</button></div>`}).join('')
+      :`<p class="note">${text===null&&!$('#spT').value?'Nichts verstanden. Nochmal sprechen, das Mikrofon der Tastatur nutzen oder tippen.':'Sag oder tipp, was du hast.'}</p>`};
+  $('#spT').oninput=draw;draw();
+  $('#spL').onclick=e=>{const b=e.target.closest('[data-spx]');if(!b)return;const k=+b.dataset.spx,o=L[k];$('#spT').value=L.filter((_,i)=>i!==k).map(x=>(x.amt?String(x.amt).replace('.',',')+' '+(x.unit&&x.unit!=='Stk'?x.unit+' ':''):'')+x.name).join(', ');draw()};
+  $('#spMic').onclick=async()=>{const t=await hear().catch(()=>null);if(t){const v=$('#spT').value.trim();$('#spT').value=v?v+', '+t:t;draw()}};
+  const take=d=>{if(!L.length)return;const undo=snapshot();
+    if(d==='shop'){const n=addShop(L.map(o=>({name:o.name,ing:o.ing,q:spQ(o)})));closeD();toast(n+(n===1?' Eintrag':' Einträge')+' auf der Liste',undo);return}
+    for(const o of L){const q=spStock(o),loc=o.ing?locOf(o.ing,o.name):'kammer';items.push({id:uid(),name:o.name,ing:o.ing,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(o.ing,loc,o.name),added:today()})}
+    save();closeD();renderAll();toast(L.length+(L.length===1?' Eintrag':' Einträge')+' im Vorrat',undo)};
+  go.onclick=()=>take(dest);alt.onclick=()=>take(other);
+  const note=$('#spL');
+  if(listen){note.innerHTML='<p class="note">Hör zu …</p>';let t=null;try{t=await hear()}catch(e){t=null}const x=$('#spT');if(!x)return;
+    if(t){x.value=t;draw()}else{text=t;draw();x.focus()}}}
+// ================= Widget auf dem Startbildschirm =================
+// Empfehlung des Tages (wie oben in den Rezepten) und die Einträge, die zuerst ablaufen. Die Tage rechnet das Widget selbst.
+let wsT=0;
+function widgetData(){const M=mealNow(),top=slots&&slP&&slots.find(s=>s.t);let e=top&&slP.E.get(slId(top));
+  if(!e){const all=R.map(viewR).filter(Boolean).map(r=>evalR(r,portions)).filter(x=>x.have.length>0&&mealRank(x.r,M)===0&&!isSkip(x.r.id));e=topRank(all)[0]||all.sort((a,b)=>missN(a)-missN(b)||b.score-a.score)[0]}
+  const w=MEALS[M][2]||'heute',mc=e?missN(e):0;
+  return{label:w.charAt(0).toUpperCase()+w.slice(1),rec:e?{id:e.r.id,name:e.r.name,meta:e.r.min+' Min. · '+(mc?(mc===1?'1 Zutat fehlt':mc+' Zutaten fehlen'):'alles da'),date:today()}:null,
+    items:items.filter(i=>i.exp&&!isNF(i.ing)&&i.loc!=='tk').sort((a,b)=>a.exp.localeCompare(b.exp)).slice(0,12).map(i=>({n:cleanName(i.name),e:i.exp}))}}
+function widgetSync(now){if(!WIDGET)return;clearTimeout(wsT);const go=()=>{try{WIDGET.setData({data:JSON.stringify(widgetData())}).catch(()=>{})}catch(e){}};if(now)go();else wsT=setTimeout(go,1500)}
+window.kkWidgetSync=widgetSync;
+window.kkWidgetOpen=v=>{v=String(v||'');closeD();if(v.startsWith('r:')){const id=v.slice(2);show('rez');if(R.some(r=>r.id===id))openR(id)}else show(v==='kue'?'kue':'rez')};
+setTimeout(()=>widgetSync(true),2500);
+$('#micBtn').onclick=()=>voiceDlg('stock');$('#sMic').onclick=()=>voiceDlg('shop');
 // Barcode: erst die mitgelieferte Produktliste (www/eans/NN.json, offline), dann Open Food Facts online
 // Produktliste in 100 Teilen nach den letzten zwei Ziffern – geladen wird nur der Teil, der gebraucht wird
 const eanDB={};
@@ -2311,15 +2403,19 @@ $('#bub').onclick=e=>{const a=e.target.closest('[data-a]');if(a){closeBub();show
 $('#subnav').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.dataset.v!==curV)show(b.dataset.v)};
 // Drehrad: Tippen und Wischen
 let dSw=null,dSwT=0;
-$('#dial').addEventListener('pointerdown',e=>{dSw={x:e.clientX,y:e.clientY,id:e.pointerId}});
+// Vorrat gedrückt halten: sofort den Barcode-Scanner öffnen
+let dlpT=0;const dlpStop=()=>{clearTimeout(dlpT);dlpT=0};
+$('#dial').addEventListener('pointerdown',e=>{dSw={x:e.clientX,y:e.clientY,id:e.pointerId};dlpStop();const b=e.target.closest('.di');
+  if(b&&!tuck&&SECS[+b.dataset.k%NSEC].id==='vor')dlpT=setTimeout(()=>{dlpT=0;dSw=null;dSwT=Date.now();buzz();closeBub();show('kue');startScan(lookup)},480)});
+$('#dial').addEventListener('contextmenu',e=>e.preventDefault());
 // Beim Wischen dreht das Rad mit dem Finger mit (0,12° je Pixel), beim Loslassen rastet es ein
-$('#dial').addEventListener('pointermove',e=>{if(!dSw||e.pointerId!==dSw.id||tuck)return;const dx=e.clientX-dSw.x;if(Math.abs(dx)<6&&!dSw.mv)return;
+$('#dial').addEventListener('pointermove',e=>{if(dlpT&&dSw&&Math.hypot(e.clientX-dSw.x,e.clientY-dSw.y)>10)dlpStop();if(!dSw||e.pointerId!==dSw.id||tuck)return;const dx=e.clientX-dSw.x;if(Math.abs(dx)<6&&!dSw.mv)return;
   if(!dSw.mv){dSw.mv=true;$('#dial').classList.add('noanim');try{$('#dial').setPointerCapture(e.pointerId)}catch(_){}}
   dOff=Math.max(-STEP*1.2,Math.min(STEP*1.2,dx*0.12));placeDial()});
-$('#dial').addEventListener('pointerup',e=>{if(!dSw||e.pointerId!==dSw.id)return;const dx=e.clientX-dSw.x,dy=e.clientY-dSw.y,mv=dSw.mv;dSw=null;
+$('#dial').addEventListener('pointerup',e=>{dlpStop();if(!dSw||e.pointerId!==dSw.id)return;const dx=e.clientX-dSw.x,dy=e.clientY-dSw.y,mv=dSw.mv;dSw=null;
   $('#dial').classList.remove('noanim');dOff=0;
   if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)){dSwT=Date.now();closeBub();step(dx<0?1:-1)}else{if(mv)dSwT=Date.now();placeDial()}});
-$('#dial').addEventListener('pointercancel',()=>{dSw=null;dOff=0;$('#dial').classList.remove('noanim');placeDial()});
+$('#dial').addEventListener('pointercancel',()=>{dlpStop();dSw=null;dOff=0;$('#dial').classList.remove('noanim');placeDial()});
 $('#dial').onclick=e=>{if(Date.now()-dSwT<350)return;const b=e.target.closest('.di');if(!b)return;
   const th=+b.dataset.k*STEP+rot,n=((th%360)+540)%360-180;
   if(Math.abs(n)<1){if(SECS[secI].subs.length<2)scrollTo({top:0,behavior:'smooth'});else if(!closeBub())openBub()}else step(Math.round(n/STEP))};
@@ -2389,7 +2485,7 @@ function topRank(all){
   const gap=weekGap(),ok=all.filter(e=>e.miss.length===0&&e.low.length===0);
   const so=new Set(ok);
   const per=e=>{const n=nOfRecipe(e.r,1);return gap&&gap.low?n[NI[gap.low.k]]:0};
-  const sc=e=>e.score+(gap&&gap.low?per(e)/gap.low.goal*220:0)+dayAdj(e);
+  const sc=e=>e.score+(gap&&gap.low?per(e)/gap.low.goal*220:0)+dayAdj(e)+tasteOf(e.r);
   const S=new Map(all.map(e=>[e,sc(e)])),o=L=>L.sort((a,b)=>S.get(b)-S.get(a));
   return[...o(ok),...o(all.filter(e=>!so.has(e)&&e.miss.length<=1))]}
 function topCard(best,wann){
@@ -2823,5 +2919,5 @@ if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);re
 loadFeed(false);
 
 // Für Tests im Browser
-window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,widgetData,parseSpeech,spStock,voiceDlg,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }

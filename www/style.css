@@ -837,3 +837,8 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 #toast{width:max-content}
 #toast.ask{flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:min(290px,92vw)}#toast.ask #tTxt{flex:1 1 100%}
 #toast.ask #tUndo{background:transparent;color:inherit;border:1.5px solid currentColor}
+#dial .di{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Spracheingabe */
+.spl{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;max-height:46vh;overflow:auto}.spr{display:flex;align-items:center;gap:8px;padding:8px 4px 8px 12px;border:1px solid var(--line);border-radius:12px}
+.spr>span{flex:1;min-width:0;display:flex;flex-direction:column}.spr small{color:var(--mute)}.spr .x{flex:none}
+#micBtn .ic,#sMic .ic{width:22px;height:22px}

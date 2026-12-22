@@ -16,15 +16,35 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(UpdatePlugin.class);
+        registerPlugin(SpeechPlugin.class);
+        registerPlugin(WidgetPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         handleShare(getIntent());
+        handleWidget(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         handleShare(intent);
+        handleWidget(intent);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // Widget mit dem neuesten Stand versorgen, wenn die App in den Hintergrund geht
+        if (getBridge() != null) getBridge().getWebView().evaluateJavascript("window.kkWidgetSync&&window.kkWidgetSync(true)", null);
+    }
+
+    // Tipp aufs Widget: Rezept oder Ansicht öffnen
+    private void handleWidget(Intent intent) {
+        if (intent == null) return;
+        String what = intent.getStringExtra("kkOpen");
+        if (what == null) return;
+        intent.removeExtra("kkOpen");
+        deliver("kkWidgetOpen", what, 0);
     }
 
     // Geteilten Einkaufszettel (Text) oder Kassenbon (PDF/Foto) an die Web-App weiterreichen
