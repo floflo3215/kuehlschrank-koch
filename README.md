@@ -37,7 +37,7 @@ Vier Bereiche auf einem Drehrad unten: **Rezepte**, **Vorrat** (Bestand, Check),
 - **Top für heute** (Rezepte): richtet sich nach der Nährwert-Lücke der letzten 7 Tage (zuerst Eiweiß und Ballaststoffe) und nach dem, was bald abläuft.
 - **Kochmodus**: Schritt für Schritt, Bildschirm bleibt an, Timer aus dem Rezepttext; „Fertig“ trägt den Verbrauch aus, danach: wer hat gegessen, Reste übrig?
 - **Reste** landen als Portionen mit 3 Tagen Haltbarkeit im Kühlschrank und stehen oben in den Vorschlägen.
-- **Weggeworfen**: Beim Austragen fragt die App „Aufgebraucht“ oder „Weggeworfen“; Statistik unter Vorrat › Check, Wert aus Bon-Preisen.
+- **Weggeworfen**: Beim Austragen fragt die App „Aufgebraucht“ oder „Weggeworfen“; Summe unter Vorrat › Check, Einzelheiten in der Monatsübersicht, Wert aus Bon-Preisen.
 - **Preise**: Preise vom Kassenbon werden je Zutat gemerkt; die Einkaufsliste (nach Gängen sortiert) zeigt letzten Preis und passende Angebote.
 - **Tag › Woche / Ziele**: Wochenverlauf mit Durchschnitt, Gewichtsverlauf mit Zielgewicht.
 - **Suche über alles**: Lupe oben – Vorrat, Rezepte und Einkaufsliste auf einmal.
