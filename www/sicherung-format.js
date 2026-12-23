@@ -48,7 +48,7 @@ const BK_AUFBAU={
  bons:['Fingerabdrücke eingelesener Kassenbons, um doppeltes Einlesen zu erkennen (höchstens 60).','intern',{d:'eingelesen am',k:'Liste der Artikel-Schlüssel'}],
  users:['Personen für die Tagesübersicht.','Tag › Heute › Profil',{
   id:'Kennung',name:'Name',sex:'m oder w',age:'Alter in Jahren',cm:'Größe in cm',kg:'Gewicht in kg',pal:'Aktivität (PAL, 1,4 bis 2,0)',sport:'zusätzlich Sport (true/false, +0,3 PAL)',
-  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)',wlog:'Gewichtsverlauf: Liste {d: Datum, kg: Gewicht}',zielKg:'Zielgewicht in kg (optional)',no:'isst nicht: Liste aus „g:Gruppe“ (z. B. g:ei, g:kokos), „i:Zutat-ID“ oder „t:eigenes Stichwort“'}],
+  plan:'Ziel: kcal pro Tag weniger (positiv = abnehmen, negativ = zunehmen, 0 = halten)',wlog:'Gewichtsverlauf: Liste {d: Datum, kg: Gewicht}',kgOhne:'frühere Gewichte ohne bekanntes Datum: Liste in kg (optional)',zielKg:'Zielgewicht in kg (optional)',no:'isst nicht: Liste aus „g:Gruppe“ (z. B. g:ei, g:kokos), „i:Zutat-ID“ oder „t:eigenes Stichwort“'}],
  dlog:['Ernährungstagebuch: dlog[Personen-ID][JJJJ-MM-TT] = Liste der Einträge des Tages.','Tag › Heute',{
   id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept), drink (Getränk) oder free (frei eingetragen, z. B. Restaurant)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink, immer 1 bei free',
   ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],

@@ -790,7 +790,7 @@ function drinkFrom(u,it,ml){const d=drinkOf(it),undo=snapshot(),old=clone(dlog);
   if(gone)items=items.filter(i=>i!==it);else{it.amt=roundU(fromG(left_,it.unit,it.ing),it.unit);
     if(d!=='wasser'&&!it.opened){const inf=markOpen(it);if(!inf){it.opened=today();if(it.loc!=='tk')it.loc='kuehl'}}}
   save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});
-  const wasOpen=it.opened===today()&&!gone&&d!=='wasser';toast(gone?`${cleanName(it.name)} ausgetrunken`:wasOpen?`${cleanName(it.name)} offen → Kühlschrank`:`${cleanName(it.name)} −${ml} ml`,()=>{undo();dlog=old;saveH();renderHeute()})}
+  const wasOpen=it.opened===today()&&!gone&&d!=='wasser';toast(gone?`${cleanName(it.name)} ausgetrunken`:wasOpen?`${cleanName(it.name)} offen → Kühlschrank`:`${cleanName(it.name)} −${ml} ml`,()=>{undo();dlog=old;saveH();renderDay()})}
 const nOfDrink=(d,ml)=>NUTR_DRINK[d]?nAdd(NZERO(),NUTR_DRINK[d],ml/100):NZERO();
 const rnd1=v=>Math.round(v*10)/10;
 const DRK=Object.fromEntries(DRINKS.map(d=>[d[0],d]));
@@ -825,37 +825,52 @@ function daySum(u,d){const n=NZERO();let ml=0;for(const e of dayL(u,d)){nAdd(n,e
 const wd=iso=>pd(iso).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
 const weekStart=iso=>{const d=pd(iso),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return ds(d)};
 
+// Personenzeile: auf Heute, Woche und Ziele gleich; Antippen wechselt, der Stift öffnet das Profil der aktiven Person
+const TAGV=['heu','woc','zie'],usersOf=v=>$('#v-'+v+'>.prow');
+function renderUsers(v){const u=curU(),el=usersOf(v);if(!u){el.innerHTML='';return}
+  el.innerHTML=`<div class="pchips" role="group" aria-label="Person">${users.map(x=>`<button class="chip" data-u="${esc(x.id)}" aria-pressed="${x.id===u.id}">${esc(x.name)}</button>`).join('')}</div><button class="sec pib" data-u="+" aria-label="Person hinzufügen">${icon('plus')}</button><button class="sec pib ped" data-u="edit" aria-label="Profil von ${esc(u.name)} bearbeiten">${icon('edit')}</button>`;
+  seeUser(v)}
+// Viele Personen: die aktive ins Bild holen (geht erst, wenn die Seite sichtbar ist)
+function seeUser(v){const c=usersOf(v).firstElementChild,on=c&&c.querySelector('[aria-pressed=true]');if(on&&on.offsetLeft+on.offsetWidth>c.clientWidth)c.scrollLeft=on.offsetLeft-20}
+const noUser=el=>{el.innerHTML='<div class="empty">Für wen soll die App zählen?<br><br><button class="pri" data-unew>Person anlegen</button></div>';el.querySelector('[data-unew]').onclick=()=>userDlg(null)};
+const whoDay=u=>`${esc(u.name)} · ${hDate===today()?'heute':esc(wd(hDate))}`;
+// Offene Tag-Seite neu zeichnen; der Tastaturfokus bleibt auf demselben Knopf
+function renderDay(){const a=document.activeElement,d=a&&a.tagName==='BUTTON'?a.dataset:{},f=a&&a.tagName==='BUTTON'&&(a.id?'#'+a.id:d.u?`[data-u="${d.u}"]`:d.pl?`[data-pl="${d.pl}"]`:'');
+  const v=TAGV.includes(curV)?curV:'heu';if(v==='heu')renderHeute();else renderTag(v);
+  if(f&&!a.isConnected){const b=$('#v-'+v).querySelector(f);if(b)b.focus({preventScroll:true})}}
+// Neuer Kalendertag: zurück auf heute – nie, solange ein Fenster offen ist (Einträge landen sonst am falschen Tag)
+let hDay=today();
+function dayCheck(){if(hDay===today()||!$('#dlg').classList.contains('hide'))return;hDay=hDate=wDate=today();if(TAGV.includes(curV))renderDay()}
+new MutationObserver(dayCheck).observe($('#dlg'),{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
+document.addEventListener('kk-view',()=>{if(TAGV.includes(curV))seeUser(curV);else hDay=hDate=wDate=today()});
+
 function renderHeute(){
-  const u=curU(),el=$('#hBody');
-  // Profil-Box: aktive Person mit Ziel, antippen = bearbeiten; weitere Personen und „+“ in derselben Box
-  $('#hUsers').classList.toggle('hide',!users.length);
-  if(u){const G0=goals(u),PL=(PLANS.find(p=>p[0]===(u.plan||0))||PLANS[0])[1];
-    $('#hUsers').innerHTML=`<button class="pbox" data-u="${u.id}" aria-label="Profil von ${esc(u.name)} bearbeiten"><span class="pav">${esc((u.name||'?').trim().charAt(0).toUpperCase())}</span>
-      <span class="ptx"><span class="plb">Profil</span><b>${esc(u.name)}</b><small>${G0.kcal.toLocaleString('de-DE')} kcal am Tag · ${esc(PL)}</small></span>${icon('edit','sm')}</button>
-      <div class="pothers">${users.filter(x=>x.id!==u.id).map(x=>`<button class="chip" data-u="${x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-u="+" aria-label="Person hinzufügen">+ Person</button></div>`}
-  else $('#hUsers').innerHTML='';
-  if(!u){el.innerHTML=`<div class="empty">Für wen soll die App zählen?<br><br><button class="pri" id="hNew">Person anlegen</button></div>`;$('#hNew').onclick=()=>userDlg(null);$('#hDate').innerHTML='';return}
+  const u=curU(),el=$('#hBody');renderUsers('heu');
+  if(!u){noUser(el);$('#hDate').innerHTML='';return}
   const G=goals(u),{n,ml}=daySum(u.id,hDate),L=dayL(u.id,hDate).slice().sort((a,b)=>(a.t||'').localeCompare(b.t||''));
   const isT=hDate===today();
-  $('#hDate').innerHTML=`<button class="sec mini" id="hPrev" aria-label="Tag zurück">‹</button><button class="sec mini dt" id="hPick">${isT?'Heute, ':''}${esc(wd(hDate))}</button><button class="sec mini" id="hNext" aria-label="Tag vor" ${isT?'disabled':''}>›</button>${isT?'':'<button class="sec mini" id="hToday">Heute</button>'}<input type="date" id="hDateIn" value="${hDate}" max="${today()}" class="vh">`;
+  $('#hDate').innerHTML=`<button class="sec mini" id="hPrev" aria-label="Tag zurück">‹</button><button class="sec mini dt" id="hPick">${isT?'Heute, ':''}${esc(wd(hDate))}</button><button class="sec mini" id="hNext" aria-label="Tag vor" ${isT?'disabled':''}>›</button>${isT?'':'<button class="sec mini" id="hToday">Heute</button>'}<input type="date" id="hDateIn" value="${hDate}" max="${today()}" class="vh" tabindex="-1" aria-label="Datum wählen">`;
   const kc=n[NI.kcal],rest=G.kcal-kc,cls=kc>G.kcal*1.05?'red':kc>G.kcal*0.9?'green':'';
   const macro=[['Eiweiß',n[NI.p],G.p,'g','min'],['Kohlenhydrate',n[NI.ch],G.ch,'g','ca'],['Fett',n[NI.f],G.f,'g','ca'],['Ballaststoffe',n[NI.fib],G.fib,'g','min'],['Zucker',n[NI.sugar],G.sugar,'g','max'],['Ges. Fettsäuren',n[NI.sfa],G.sfa,'g','max'],['Salz',n[NI.salt],G.salt,'g','max']];
   const mc=(v,g,k)=>k==='max'?(v>g?'red':v>g*0.8?'orange':'green'):k==='min'?(v>=g?'green':v>=g*0.6?'orange':''):(v>g*1.15?'orange':v>=g*0.7?'green':'');
   const DN={wasser:'Wasser',kaffee:'Kaffee',kaffee_milch:'Milchkaffee',schwarztee:'Schwarztee',kraeutertee:'Kräutertee',apfelschorle:'Schorle',orangensaft:'O-Saft',cola_zero:'Cola light',pils:'Bier'};
-  const drinkBtns=Object.keys(DN).map(id=>`<button class="chip" data-dr="${id}" aria-label="${esc(DRK[id][1])}, ${DRK[id][2]} ml">${DN[id]}<span class="mute">${DRK[id][2]} ml</span></button>`).join('');
+  const dSt=drinkStock().slice(0,3),dHas=new Set(dSt.map(drinkOf)),dCnt=drinkCnt(u.id),dIds=DRINKS.map(d=>d[0]),dDef=Object.keys(DN);
+  const dTop=dIds.filter(id=>!dHas.has(id)&&(DN[id]||dCnt[id])).sort((a,b)=>(dCnt[b]||0)-(dCnt[a]||0)||(dDef.indexOf(a)+1||99)-(dDef.indexOf(b)+1||99)).slice(0,6).sort((a,b)=>dIds.indexOf(a)-dIds.indexOf(b));
+  const drinkBtns=dTop.map(id=>`<button class="chip" data-dr="${id}" aria-label="${esc(DRK[id][1])}, ${DRK[id][2]} ml">${esc(DN[id]||DRK[id][1])}<span class="mute">${DRK[id][2]} ml</span></button>`).join('');
   el.innerHTML=`
   <div class="hcard">
     <div class="hk"><div><b>${fmtN(kc)}</b><span> / ${G.kcal.toLocaleString('de-DE')} kcal</span></div><div class="hrest ${rest<0?'over':''}">${rest>=0?'noch '+Math.round(rest).toLocaleString('de-DE'):Math.round(-rest).toLocaleString('de-DE')+' drüber'}</div></div>
     ${bar(kc,G.kcal,cls)}
   </div>
   <div class="row2 hadd"><button class="pri big" id="hAdd">${icon('plus')} Essen</button><button class="sec big" id="hFree">${icon('pot')} Restaurant</button></div>
+  ${L.length?'<h3>Eingetragen</h3>':''}<div class="hlist">${L.length?L.map(e=>`<div class="he"><span class="hn">${esc(e.name)}<small>${esc([e.t,e.desc].filter(Boolean).join(' · '))}</small></span><span class="hkc">${Math.round(e.n[NI.kcal])} kcal</span><button class="sec mini" data-hx="${e.id}" aria-label="Eintrag löschen">×</button></div>`).join(''):''}</div>
   <div class="hcard">
     <div class="hk"><div><b>${(ml/1000).toLocaleString('de-DE',{maximumFractionDigits:2})}</b><span> / 1,5 l</span></div><button class="sec mini" id="hDrinkMore">Mehr …</button></div>
     ${bar(ml,G.drink,ml>=G.drink?'green':'blue')}
-    ${(()=>{const S=drinkStock().slice(0,8);return S.length?`<div class="lbl">Aus dem Vorrat</div><div class="chips wrapc hdr hstock">${S.map(it=>{const d=drinkOf(it),ml=DRK[d][2];return`<button class="chip${it.opened?' opn':''}" data-ds="${it.id}">${esc(cleanName(it.name))}<span class="mute">${ml} ml · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</span></button>`}).join('')}</div><div class="lbl">Sonstiges</div>`:''})()}
+    ${(()=>{const S=dSt;return S.length?`<div class="lbl">Aus dem Vorrat</div><div class="chips wrapc hdr hstock">${S.map(it=>{const d=drinkOf(it),ml=DRK[d][2];return`<button class="chip${it.opened?' opn':''}" data-ds="${it.id}">${esc(cleanName(it.name))}<span class="mute">${ml} ml · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</span></button>`}).join('')}</div><div class="lbl">Sonstiges</div>`:''})()}
     <div class="chips wrapc hdr">${drinkBtns}</div>
   </div>
-  ${L.length?'<h3>Eingetragen</h3>':''}<div class="hlist">${L.length?L.map(e=>`<div class="he"><span class="hn">${esc(e.name)}<small>${esc([e.t,e.desc].filter(Boolean).join(' · '))}</small></span><span class="hkc">${Math.round(e.n[NI.kcal])} kcal</span><button class="sec mini" data-hx="${e.id}" aria-label="Eintrag löschen">×</button></div>`).join(''):''}</div>
   <h3>Nährstoffe</h3>
   <div class="hmac">${macro.map(([t,v,g,u2,k])=>`<div class="hm"><span>${t}</span><b>${fmtN(v)} ${u2}</b><span class="mute">${k==='max'?'max. ':k==='min'?'mind. ':'ca. '}${g} ${u2}</span>${bar(v,g,mc(v,g,k))}</div>`).join('')}</div>
   <details class="hmic"><summary>Vitamine & Mineralstoffe</summary>
@@ -865,6 +880,7 @@ function renderHeute(){
   <p class="note src">Quellen: BLS 4.0, Max Rubner-Institut (CC BY 4.0) · DGE. Ersetzt keine Ernährungsberatung.</p>`;
   bindHeute(u,G);
 }
+const drinkCnt=id=>{const c={},T=today(),lim=addDays(-60),D=dlog[id]||{};for(const d in D)if(d<T&&d>=lim)for(const e of D[d])if(e.kind==='drink'&&DRK[e.drink])c[e.drink]=(c[e.drink]||0)+1;return c};
 function weekHtml(u,G){
   const ws=weekStart(hDate),days=[...Array(7)].map((_,i)=>shiftD(ws,i));
   const vals=days.map(d=>({d,k:daySum(u.id,d).n[NI.kcal],has:dayL(u.id,d).length>0}));
@@ -874,40 +890,40 @@ function weekHtml(u,G){
   return`<div class="wk">${vals.map(v=>`<button class="wd ${v.d===hDate?'cur':''}" data-wd="${v.d}"><div class="wb"><i style="height:${v.k/mx*100}%" class="${v.k>G.kcal*1.05?'red':v.has?'green':''}"></i><s style="bottom:${G.kcal/mx*100}%"></s></div><span>${pd(v.d).toLocaleDateString('de-DE',{weekday:'short'})}</span></button>`).join('')}</div>
   <p class="note">${logged.length?`Diese Woche (${logged.length} ${logged.length===1?'Tag':'Tage'} eingetragen): ${Math.round(sum).toLocaleString('de-DE')} von ${goal.toLocaleString('de-DE')} kcal Ziel. Gegenüber dem Bedarf ${bal<=0?'ein Defizit':'ein Überschuss'} von ${Math.abs(Math.round(bal)).toLocaleString('de-DE')} kcal ≈ ${(Math.abs(bal)/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg ${bal<=0?'weniger':'mehr'}.`:'Diese Woche ist noch nichts eingetragen.'}</p>`}
 function addEntry(u,e){if(e.rid&&e.kind==='recipe')tasteEv(e.rid,'k');e.id=Math.random().toString(36).slice(2,9);if(!e.t){const d=new Date();e.t=hDate===today()?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'';}
-  dlog[u]=dlog[u]||{};(dlog[u][hDate]=dlog[u][hDate]||[]).push(e);saveH();renderHeute()}
+  dlog[u]=dlog[u]||{};(dlog[u][hDate]=dlog[u][hDate]||[]).push(e);saveH();renderDay()}
 function bindHeute(u,G){
-  $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderHeute()};
-  $('#hNext').onclick=()=>{if(hDate<today()){hDate=shiftD(hDate,1);renderHeute()}};
-  const tb=$('#hToday');if(tb)tb.onclick=()=>{hDate=today();renderHeute()};
+  $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderDay()};
+  $('#hNext').onclick=()=>{if(hDate<today()){hDate=shiftD(hDate,1);renderDay()}};
+  const tb=$('#hToday');if(tb)tb.onclick=()=>{hDate=today();renderDay()};
   $('#hPick').onclick=()=>{const i=$('#hDateIn');i.showPicker?i.showPicker():i.click()};
-  $('#hDateIn').onchange=e=>{if(e.target.value&&e.target.value<=today()){hDate=e.target.value;renderHeute()}};
+  $('#hDateIn').onchange=e=>{if(e.target.value&&e.target.value<=today()){hDate=e.target.value;renderDay()}};
   // Allgemeines Getränk antippen: liegt so etwas im Vorrat (z. B. O-Saft), wird es von dort genommen
-  $$('#hBody [data-dr]').forEach(b=>b.onclick=()=>{const d=DRK[b.dataset.dr],st=drinkStock().find(it=>drinkOf(it)===d[0]);sipDlg(u,d[0],st);return;addEntry(u.id,{kind:'drink',name:d[1],desc:d[2]+' ml',amt:d[2],drink:d[0],n:nOfDrink(d[0],d[2])});toast(d[1]+' eingetragen')});
+  $$('#hBody [data-dr]').forEach(b=>b.onclick=()=>pickDrink(u,b.dataset));
   $('#hDrinkMore').onclick=()=>drinkDlg(u);
-  $$('#hBody [data-ds]').forEach(b=>b.onclick=()=>{const it=items.find(i=>i.id===b.dataset.ds);if(it)sipDlg(u,drinkOf(it),it)});
+  $$('#hBody [data-ds]').forEach(b=>b.onclick=()=>pickDrink(u,b.dataset));
   $('#hAdd').onclick=()=>foodDlg(u);$('#hFree').onclick=()=>freeDlg(u);
-  $$('#hBody [data-hx]').forEach(b=>b.onclick=()=>{const L=dayL(u.id,hDate),i=L.findIndex(e=>e.id===b.dataset.hx);if(i<0)return;const old=L.splice(i,1)[0];saveH();renderHeute();
-    toast(old.name+' gelöscht',()=>{(dlog[u.id][hDate]=dlog[u.id][hDate]||[]).push(old);saveH();renderHeute()})});
-  $$('#hBody [data-wd]').forEach(b=>b.onclick=()=>{if(b.dataset.wd<=today()){hDate=b.dataset.wd;renderHeute()}});
+  $$('#hBody [data-hx]').forEach(b=>b.onclick=()=>{const dd=hDate,L=dayL(u.id,dd),i=L.findIndex(e=>e.id===b.dataset.hx);if(i<0)return;const old=L.splice(i,1)[0];saveH();renderDay();
+    toast(old.name+' gelöscht',()=>{dlog[u.id]=dlog[u.id]||{};(dlog[u.id][dd]=dlog[u.id][dd]||[]).push(old);saveH();renderDay()})});
+  $$('#hBody [data-wd]').forEach(b=>b.onclick=()=>{if(b.dataset.wd<=today()){hDate=b.dataset.wd;renderDay()}});
 }
-$('#hUsers').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;if(b.dataset.u==='+')return userDlg(null);if(b.dataset.u===hUid&&curU())return userDlg(curU());hUid=b.dataset.u;saveH();renderHeute()};
+TAGV.forEach(v=>usersOf(v).onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;const k=b.dataset.u;if(k==='+')return userDlg(null);if(k==='edit')return userDlg(curU());hUid=k;saveH();renderDay()});
 
 function userDlg(u){
   const n=!u;u=u||{name:'',sex:'w',age:30,cm:170,kg:70,pal:1.4,sport:false,plan:0};
   openD(`<h2>${n?'Person anlegen':'Profil: '+esc(u.name)}</h2>
   <label class="fl">Name<input id="uN" value="${esc(u.name)}" placeholder="z. B. Florian"></label>
   <div class="lbl">Geschlecht</div><div class="chips" id="uS"><button class="chip" data-s="w" aria-pressed="${u.sex==='w'}">weiblich</button><button class="chip" data-s="m" aria-pressed="${u.sex==='m'}">männlich</button></div>
-  <div class="grid3"><label class="fl">Alter<input id="uA" type="number" inputmode="numeric" min="18" max="100" value="${u.age}"></label><label class="fl">Größe (cm)<input id="uC" type="number" inputmode="numeric" min="120" max="230" value="${u.cm}"></label><label class="fl">Gewicht (kg)<input id="uK" type="number" inputmode="decimal" min="30" max="300" step="0.1" value="${u.kg}"></label></div>
+  <div class="grid${n?3:2}"><label class="fl">Alter<input id="uA" type="number" inputmode="numeric" min="18" max="100" value="${u.age}"></label><label class="fl">Größe (cm)<input id="uC" type="number" inputmode="numeric" min="120" max="230" value="${u.cm}"></label>${n?`<label class="fl">Gewicht (kg)<input id="uK" type="number" inputmode="decimal" min="30" max="300" step="0.1" value="${u.kg}"></label>`:''}</div>
   <div class="lbl">Aktivität im Alltag</div><div class="opts" id="uP">${PALS.map(([v,t,d])=>`<button class="opt" data-p="${v}" aria-pressed="${u.pal===v}"><b>${t}</b><small>PAL ${String(v).replace('.',',')} · ${d}</small></button>`).join('')}</div>
   <label class="tg"><input type="checkbox" id="uSp" ${u.sport?'checked':''}> Sport 4–5× pro Woche, je 30–60 Min. (+0,3 PAL)</label>
   <div class="lbl">Isst nicht</div><div class="chips wrapc" id="uNoL"></div>
   <label class="fl">Lebensmittel hinzufügen<input id="uNo" placeholder="z. B. Ei, Kokos, Koriander" enterkeyhint="done"></label>
   <p class="note">Kein Allergieschutz – bei Allergien selbst die Zutatenliste prüfen.</p>
-  <div class="lbl">Plan</div><div class="opts" id="uPl">${PLANS.map(([v,t])=>`<button class="opt" data-pl="${v}" aria-pressed="${(u.plan||0)===v}"><b>${t}</b></button>`).join('')}</div>
+  ${n?`<div class="lbl">Ziel</div><div class="opts" id="uPl">${PLANS.map(([v,t])=>`<button class="opt" data-pl="${v}" aria-pressed="${(u.plan||0)===v}"><b>${t}</b></button>`).join('')}</div>`:''}
   <div class="hcard" id="uCalc"></div>
   <div class="row"><button class="pri" id="uSave">${n?'Anlegen':'Speichern'}</button>${n?'':'<button class="sec" id="uDel">Person löschen</button>'}<button class="sec" data-close>Abbrechen</button></div>`);
   let sex=u.sex,pal=u.pal,plan=u.plan||0,no=[...(u.no||[])];
-  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:pNum($('#uK').value)||70,pal,sport:$('#uSp').checked,plan,no});
+  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:n?pNum($('#uK').value)||70:u.kg,pal,sport:$('#uSp').checked,plan,no});
   const calc=()=>{const x=cur(),G=goals(x),bmi=bmiOf(x);
     $('#uCalc').innerHTML=`<p><b>Grundumsatz:</b> ${G.bmr.toLocaleString('de-DE')} kcal · <b>Bedarf:</b> ${G.tee.toLocaleString('de-DE')} kcal (PAL ${String(G.pal.toFixed(1)).replace('.',',')})</p>
     <p><b>Tagesziel:</b> ${G.kcal.toLocaleString('de-DE')} kcal · <b>Woche:</b> ${(G.kcal*7).toLocaleString('de-DE')} kcal${G.plan?` · etwa ${(Math.abs(G.tee-G.kcal)*7/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg pro Woche ${G.plan>0?'weniger':'mehr'}`:''}</p>
@@ -916,10 +932,10 @@ function userDlg(u){
     ${G.tee-plan<G.bmr&&plan>0?'<p class="warnline">Das Ziel würde unter den Grundumsatz fallen – die App setzt es deshalb auf den Grundumsatz.</p>':''}
     <p class="note">Berechnung nach den Richtwerten der Deutschen Gesellschaft für Ernährung (DGE). ${x.age<25||x.age>=65?'Für dein Alter weichen einzelne DGE-Werte leicht ab.':''}</p>`};
   calc();
-  ['#uN','#uA','#uC','#uK','#uSp'].forEach(s=>$(s).oninput=calc);$('#uSp').onchange=calc;
+  ['#uN','#uA','#uC','#uK','#uSp'].forEach(s=>{if($(s))$(s).oninput=calc});$('#uSp').onchange=calc;
   $('#uS').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sex=b.dataset.s;$$('#uS .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===sex));calc()};
   $('#uP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=+b.dataset.p;$$('#uP .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.p===pal));calc()};
-  $('#uPl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;plan=+b.dataset.pl;$$('#uPl .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pl===plan));calc()};
+  if(n)$('#uPl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;plan=+b.dataset.pl;$$('#uPl .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pl===plan));calc()};
   const drawNo=()=>{$('#uNoL').innerHTML=no.map(k=>`<button type="button" class="chip nochip" data-n="${esc(k)}" aria-label="${esc(noName(k))} entfernen">${esc(noName(k))} ${icon('x','sm')}</button>`).join('')+NO_QUICK.filter(g=>!no.includes('g:'+g)).map(g=>`<button type="button" class="chip dim" data-a="g:${g}">+ ${esc(NO_GRP[g].n)}</button>`).join('')};
   const addNo=k=>{if(k&&!no.includes(k))no.push(k);drawNo()};drawNo();
   $('#uNoL').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a)addNo(b.dataset.a);else{no=no.filter(k=>k!==b.dataset.n);drawNo()}};
@@ -927,16 +943,16 @@ function userDlg(u){
   suggest($('#uNo'),q=>[...sugTop(NO_OPTS,q,o=>[o.q,o.a,o.k[0]==='g'?-1:0],7).map(o=>({v:o.n,s:o.s,o})),...(noExact(q)?[]:[{v:$('#uNo').value.trim(),t:'„'+$('#uNo').value.trim()+'“',s:'als eigenes Stichwort',o:null}])],x=>addNo(x.o?x.o.k:noKey(x.v)),false);
   $('#uNo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();typedNo()}};
   $('#uSave').onclick=()=>{typedNo();const x=cur();if(!x.name){toast('Bitte einen Namen eingeben');return}
-    if(n){x.id=Math.random().toString(36).slice(2,9);users.push(x);hUid=x.id}else users[users.findIndex(y=>y.id===u.id)]=x;
-    saveH();closeD();noChanged();renderHeute();toast(n?x.name+' angelegt':'Profil gespeichert')};
+    if(n){x.id=Math.random().toString(36).slice(2,9);x.wlog=[{d:today(),kg:x.kg}];users.push(x);hUid=x.id}else users[users.findIndex(y=>y.id===u.id)]=x;
+    saveH();closeD();noChanged();renderDay();toast(n?x.name+' angelegt':'Profil gespeichert')};
   const del=$('#uDel');if(del)del.onclick=()=>{openD(`<h2>${esc(u.name)} löschen?</h2><p>Das Profil und das komplette Tagebuch dieser Person werden entfernt. Das lässt sich nicht rückgängig machen.</p><div class="row"><button class="pri danger" id="uDelOk">Endgültig löschen</button><button class="sec" data-close>Abbrechen</button></div>`);
-    $('#uDelOk').onclick=()=>{users=users.filter(y=>y.id!==u.id);delete dlog[u.id];for(const k in rate)if(rate[k].s)delete rate[k].s[u.id];saveRate();if(hUid===u.id)hUid=users[0]?users[0].id:null;saveH();closeD();noChanged();renderHeute();toast('Profil gelöscht')}};
+    $('#uDelOk').onclick=()=>{users=users.filter(y=>y.id!==u.id);delete dlog[u.id];for(const k in rate)if(rate[k].s)delete rate[k].s[u.id];saveRate();if(hUid===u.id)hUid=users[0]?users[0].id:null;saveH();closeD();noChanged();renderDay();toast('Profil gelöscht')}};
 }
 // Essen eintragen: Lebensmittel (Katalog), aus dem Vorrat (wird abgezogen) oder Rezept
 function foodDlg(u,pre){
   const opts=Object.values(K).filter(k=>NUTR[k.id]&&k.cat!=='nonfood').sort((a,b)=>a.name.localeCompare(b.name,'de'));
   const stock=items.filter(i=>i.ing&&NUTR[i.ing]&&catOf(i.ing)!=='nonfood').sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  openD(`<h2>Essen eintragen</h2><p class="note">${esc(u.name)} · ${hDate===today()?'heute':esc(wd(hDate))}</p>
+  openD(`<h2>Essen eintragen</h2><p class="note">${whoDay(u)}</p>
   <div class="chips" id="fSrc"><button class="chip" data-m="rez" aria-pressed="${pre==='rez'}">Rezept</button><button class="chip" data-m="vor" aria-pressed="${pre==='vor'}">Vorrat</button><button class="chip" data-m="leb" aria-pressed="${!pre||pre==='leb'}">Lebensmittel</button></div>
   <div id="fBody"></div>`);
   const mode=m=>{$$('#fSrc .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===m));const B=$('#fBody');
@@ -983,7 +999,8 @@ function gerichte(){if(GER)return GER;GER=[];const top=new Set(GTOP);
   row(GBLS,7);return GER}
 const gFac=(d,m)=>d.c?m:m/100;                       // m = Anzahl bei Ketten mit Portionsangabe (c), sonst Gramm
 function freeDlg(u){
-  openD(`<h2>Restaurant</h2>  <label class="fl">Was<input id="xN" placeholder="z. B. Döner, Kantinenessen"></label>
+  openD(`<h2>Restaurant</h2><p class="note">${whoDay(u)}</p>
+  <label class="fl">Was<input id="xN" placeholder="z. B. Döner, Kantinenessen"></label>
   <div id="xPort" class="hide"><div class="lbl" id="xPL"></div><div class="chips" id="xQ"></div><label class="fl" id="xGL"><span></span><input id="xG" type="number" inputmode="decimal" min="0"></label></div>
   <div class="grid2"><label class="fl">kcal<input id="xK" type="number" inputmode="numeric"></label><label class="fl">Eiweiß (g)<input id="xP" type="number" inputmode="decimal"></label><label class="fl">Kohlenhydrate (g)<input id="xC" type="number" inputmode="decimal"></label><label class="fl">Fett (g)<input id="xF" type="number" inputmode="decimal"></label></div>
   <p class="note" id="xI"></p>
@@ -1010,27 +1027,22 @@ function freeDlg(u){
 }
 // Menge wählen: ein Tipp auf eine Menge trägt sofort ein (mit Vorrat: abziehen, öffnen, Kühlschrank)
 function sipDlg(u,d,it){const D=DRK[d],def=D[2],rest=it?Math.round(toG(it)):null;
-  const Q=[...new Set([100,150,200,250,330,500,def])].sort((a,b)=>a-b);
-  openD(`<h2>${esc(it?cleanName(it.name):D[1])}</h2>${it?`<p class="note">Aus dem Vorrat · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</p>`:''}
+  const Q=[...new Set([100,150,200,250,330,500,750,1000,def])].sort((a,b)=>a-b);
+  openD(`<h2>${esc(it?cleanName(it.name):D[1])}</h2><p class="note">${whoDay(u)}</p>${it?`<p class="note">Aus dem Vorrat · noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</p>`:''}
   <div class="sipq">${Q.map(v=>`<button class="${v===def?'pri':'sec'}" data-sip="${v}">${v} ml</button>`).join('')}${rest&&rest>0?`<button class="sec" data-sip="${rest}">Alles (${esc(fmtAmt(rest,'ml'))})</button>`:''}</div>
   <label class="fl">Andere Menge (ml)<input id="sM" type="number" inputmode="numeric" placeholder="${def}"></label>
+  <p class="note" id="sI" aria-live="polite"></p>
   <div class="row"><button class="pri" id="sOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
+  const info=()=>{const ml=pNum($('#sM').value)||def;$('#sI').textContent=`${fmtN(ml)} ml: ${Math.round(nOfDrink(d,ml)[NI.kcal])} kcal${NUTR_DRINK[d]&&NUTR_DRINK[d][NI.alc]?' · enthält Alkohol':''}`};$('#sM').oninput=info;info();
   const go=ml=>{if(!(ml>0))return;closeD();if(it&&items.includes(it))drinkFrom(u,it,ml);else{addEntry(u.id,{kind:'drink',name:D[1],desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});toast(D[1]+' eingetragen')}};
   $$('[data-sip]').forEach(b=>b.onclick=()=>go(+b.dataset.sip));$('#sOk').onclick=()=>go(pNum($('#sM').value)||def)}
-function drinkDlg(u){
-  openD(`<h2>Getränk eintragen</h2>
-  <label class="fl">Getränk<select id="dS">${drinkStock().length?`<optgroup label="Aus dem Vorrat">${drinkStock().map(it=>`<option value="v:${it.id}">${esc(cleanName(it.name))} (noch ${esc(fmtAmt(it.amt,it.unit))})</option>`).join('')}</optgroup><optgroup label="Sonstiges">`:''}${DRINKS.map(d=>`<option value="${d[0]}">${esc(d[1])}</option>`).join('')}${drinkStock().length?'</optgroup>':''}</select></label>
-  <label class="fl">Menge (ml)<input id="dM" type="number" inputmode="numeric" value="250"></label>
-  <div class="chips wrapc" id="dQ">${[150,200,250,330,500,750,1000].map(v=>`<button class="chip" data-ml="${v}">${v} ml</button>`).join('')}</div>
-  <p class="note" id="dI"></p>
-  <div class="row"><button class="pri" id="dOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
-  const dv=()=>{const v=$('#dS').value;if(v.startsWith('v:')){const it=items.find(i=>i.id===v.slice(2));return it?drinkOf(it):'wasser'}return v};
-  const info=()=>{const d=dv(),ml=pNum($('#dM').value)||0;$('#dI').textContent=`${Math.round(nOfDrink(d,ml)[NI.kcal])} kcal${NUTR_DRINK[d][NI.alc]?' · enthält Alkohol':''}`};
-  $('#dS').onchange=()=>{$('#dM').value=DRK[dv()][2];info()};if($('#dS').value.startsWith('v:'))$('#dM').value=DRK[dv()][2];$('#dM').oninput=info;$('#dQ').onclick=e=>{const b=e.target.closest('[data-ml]');if(b){$('#dM').value=b.dataset.ml;info()}};info();
-  $('#dOk').onclick=()=>{const v=$('#dS').value,d=DRK[dv()],ml=pNum($('#dM').value);if(!ml){toast('Menge angeben');return}
-    {const it=v.startsWith('v:')?items.find(i=>i.id===v.slice(2)):drinkStock().find(x=>drinkOf(x)===v);if(it){closeD();drinkFrom(u,it,ml);return}}
-    addEntry(u.id,{kind:'drink',name:d[1],desc:ml+' ml',amt:ml,drink:d[0],n:nOfDrink(d[0],ml)});closeD();toast(d[1]+' eingetragen')};
-}
+// Getränk gewählt (Kachel oder Auswahl): liegt so etwas im Vorrat (z. B. O-Saft), wird es von dort genommen; weiter mit der Menge
+function pickDrink(u,{ds:id,dr:d}){const it=id?items.find(i=>i.id===id):drinkStock().find(x=>drinkOf(x)===d);if(id&&!it)return;sipDlg(u,it?drinkOf(it):d,it)}
+function drinkDlg(u){const S=drinkStock();
+  openD(`<h2>Getränk</h2><p class="note">${whoDay(u)}</p>
+  ${S.length?`<div class="lbl">Aus dem Vorrat</div><div class="chips wrapc hdr hstock">${S.map(it=>`<button class="chip${it.opened?' opn':''}" data-ds="${it.id}">${esc(cleanName(it.name))}<span class="mute">noch ${esc(fmtAmt(it.amt,it.unit))}${it.opened?' · offen':''}</span></button>`).join('')}</div><div class="lbl">Sonstiges</div>`:''}
+  <div class="chips wrapc hdr">${DRINKS.map(d=>`<button class="chip" data-dr="${d[0]}">${esc(d[1])}<span class="mute">${d[2]} ml</span></button>`).join('')}</div>`);
+  $$('#dlgIn [data-ds],#dlgIn [data-dr]').forEach(b=>b.onclick=()=>pickDrink(u,b.dataset))}
 // Aus dem Rezept heraus: „Gegessen eintragen“
 function eatDlg(r,P){
   if(!users.length){toast('Lege zuerst unter „Heute“ eine Person an');show('heu');renderHeute();return}
@@ -1043,7 +1055,7 @@ function eatDlg(r,P){
       const e={kind:'recipe',name:r.name,desc:String(p).replace('.',',')+' Portion(en)',amt:p,rid:r.id,n:nOfRecipe(r,p),id:Math.random().toString(36).slice(2,9)};
       const d=new Date();e.t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
       dlog[b.dataset.eu]=dlog[b.dataset.eu]||{};(dlog[b.dataset.eu][today()]=dlog[b.dataset.eu][today()]||[]).push(e);c++}
-    hDate=d0;saveH();closeD();renderHeute();toast(c?`Für ${c} ${c===1?'Person':'Personen'} eingetragen`:'Niemand ausgewählt')};
+    hDate=d0;saveH();closeD();renderDay();toast(c?`Für ${c} ${c===1?'Person':'Personen'} eingetragen`:'Niemand ausgewählt')};
 }
 
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-close]'))closeD()});
@@ -2845,7 +2857,7 @@ function priceHint(s,om){const k=s.ing||match(s.name),lp=lastPrice(k)||lastPrice
 // ================= Tag › Woche und Ziele =================
 let wDate=today();
 function renderTag(v){const el=$(v==='woc'?'#wBody':'#zBody');if(!el)return;const u=curU();
-  if(!u){el.innerHTML=`<div class="empty">Lege unter „Heute“ zuerst eine Person an.<br><br><button class="pri" data-go="heu">Zu Heute</button></div>`;el.querySelector('[data-go]').onclick=()=>show('heu');return}
+  renderUsers(v);if(!u){noUser(el);return}
   const G=goals(u);if(v==='woc')renderWoche(el,u,G);else renderZiele(el,u,G)}
 function renderWoche(el,u,G){
   const ws=weekStart(wDate),days=[...Array(7)].map((_,i)=>shiftD(ws,i)),isCur=ws===weekStart(today());
@@ -2857,19 +2869,31 @@ function renderWoche(el,u,G){
   const mc=(v,g,k)=>k==='max'?(v>g?'red':v>g*0.8?'orange':'green'):k==='min'?(v>=g?'green':v>=g*0.6?'orange':''):(v>g*1.15?'orange':v>=g*0.7?'green':'');
   const sum=logged.reduce((a,v)=>a+v.n[NI.kcal],0),bal=sum-G.tee*logged.length;
   const gap=isCur?weekGap():null;
-  el.innerHTML=`<div class="hdate"><button class="sec mini" id="wPrev" aria-label="Woche zurück">‹</button><button class="sec mini dt">KW ${kw} · ${dDE(ws)}–${dDE(shiftD(ws,6))}</button><button class="sec mini" id="wNext" aria-label="Woche vor" ${isCur?'disabled':''}>›</button></div>
+  el.innerHTML=`<div class="hdate"><button class="sec mini" id="wPrev" aria-label="Woche zurück">‹</button><button class="sec mini dt">KW ${kw} · ${dDE(ws)}–${dDE(shiftD(ws,6))}</button><button class="sec mini" id="wNext" aria-label="Woche vor" ${isCur?'disabled':''}>›</button>${isCur?'':'<button class="sec mini" id="wToday">Heute</button>'}</div>
   <div class="hcard"><div class="wk">${vals.map(v=>`<button class="wd ${v.d===today()?'cur':''}" data-wd="${v.d}"><div class="wb"><i style="height:${v.n[NI.kcal]/mx*100}%" class="${v.n[NI.kcal]>G.kcal*1.05?'red':v.has?'green':''}"></i><s style="bottom:${G.kcal/mx*100}%"></s></div><span>${pd(v.d).toLocaleDateString('de-DE',{weekday:'short'})}</span></button>`).join('')}</div>
   <p class="note">${logged.length?`<b>${bal<=0?'−':'+'}${Math.abs(Math.round(bal)).toLocaleString('de-DE')} kcal</b> zum Bedarf ≈ ${(Math.abs(bal)/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg ${bal<=0?'weniger':'mehr'}`:'Noch nichts eingetragen'}</p></div>
   ${logged.length?`<h3>Durchschnitt pro Tag</h3><div class="hmac">${rows.map(([t,v,g,u2,k])=>`<div class="hm"><span>${t}</span><b>${fmtN(v)} ${u2}</b><span class="mute">${k==='max'?'max. ':k==='min'?'mind. ':'ca. '}${Math.round(g)} ${u2}</span>${bar(v,g,mc(v,g,k))}</div>`).join('')}</div>`:''}
   ${gap&&gap.low?`<div class="gapnote">${icon('star','sm')} <span>Es fehlt <b>${esc(gap.low.name)}</b> (${Math.round(gap.low.ratio*100)} %)</span> <button class="sec mini" data-go="rez">Passendes Rezept</button></div>`:''}`;
-  $('#wPrev').onclick=()=>{wDate=shiftD(ws,-7);renderWoche(el,u,G)};$('#wNext').onclick=()=>{if(!isCur){wDate=shiftD(ws,7);renderWoche(el,u,G)}};
+  $('#wPrev').onclick=()=>{wDate=shiftD(ws,-7);renderDay()};$('#wNext').onclick=()=>{if(!isCur){wDate=shiftD(ws,7);renderDay()}};if($('#wToday'))$('#wToday').onclick=()=>{wDate=today();renderDay()};
   el.querySelectorAll('[data-wd]').forEach(b=>b.onclick=()=>{if(b.dataset.wd<=today()){hDate=b.dataset.wd;show('heu')}});
   const go=el.querySelector('[data-go]');if(go)go.onclick=()=>show(go.dataset.go)}
+// Person ändern, speichern, neu zeichnen, rückgängig machbar
+function patchU(id,p,msg){const i=users.findIndex(x=>x.id===id);if(i<0)return;const old=clone(users[i]);Object.assign(users[i],p);saveH();renderDay();
+  toast(msg,()=>{const k=users.findIndex(x=>x.id===id);if(k<0)return;users[k]=old;saveH();renderDay()})}
+// Gewicht: gerechnet wird immer mit u.kg. Steht es nicht im Verlauf (früher im Profil geändert), ist sein Tag unbekannt:
+// beim Überschreiben wandert es ohne Datum nach u.kgOhne, statt verloren zu gehen oder ein erfundenes Datum zu bekommen
+const wLast=u=>(u.wlog||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();
+const kgLoose=u=>{const l=wLast(u);return u.kg>0&&(!l||l.kg!==u.kg)};
+const kgKeep=u=>kgLoose(u)&&!(u.kgOhne||[]).includes(u.kg)?{kgOhne:[...(u.kgOhne||[]),u.kg]}:{};
+const weighIn=(u,v,keep=true)=>patchU(u.id,{...(keep?kgKeep(u):{}),wlog:(u.wlog||[]).filter(x=>x.d!==today()).concat({d:today(),kg:v}),kg:v},`${fmtNum(v)} kg eingetragen`);
 function renderZiele(el,u,G){
-  const L=(u.wlog||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)),PL=(PLANS.find(p=>p[0]===(u.plan||0))||PLANS[0])[1];
+  // Angefangene Eingaben überstehen das Neuzeichnen
+  const dr=el.dataset.u===u.id?['#zKg','#zGoal'].map(s=>{const i=$(s);return i&&i.value!==i.defaultValue?i.value:null}):[];el.dataset.u=u.id;
+  const L=(u.wlog||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)),plan=u.plan||0,loose=kgLoose(u),old=(u.kgOhne||[]);
   const first=L[0],last=L[L.length-1],diff=first&&last&&L.length>1?last.kg-first.kg:null;
-  const goalKg=u.zielKg||null,toGo=goalKg&&last?last.kg-goalKg:null;
-  const perWeek=G.plan?G.plan*7/7000:0,weeks=toGo&&perWeek&&Math.sign(toGo)===Math.sign(perWeek)?Math.abs(toGo/perWeek):null;
+  const goalKg=u.zielKg||null,toGo=goalKg?u.kg-goalKg:null,thin=goalKg&&bmiOf({...u,kg:goalKg})<18.5;
+  const perWeek=(G.tee-G.kcal)*7/7000,weeks=toGo&&perWeek&&Math.sign(toGo)===Math.sign(perWeek)?Math.abs(toGo/perWeek):null;
+  const de=v=>v.toLocaleString('de-DE'),dir=plan>0?'ab':plan<0?'zu':'';
   // kleines Liniendiagramm
   let svg='';if(L.length>1){const W=340,H=140,P=24,ks=L.map(x=>x.kg).concat(goalKg?[goalKg]:[]),lo=Math.min(...ks)-0.5,hi=Math.max(...ks)+0.5,t0=pd(L[0].d)-0,t1=Math.max(pd(last.d)-0,t0+864e5);
     const X=d=>P+(pd(d)-t0)/(t1-t0)*(W-2*P),Y=kg=>H-P-(kg-lo)/(hi-lo)*(H-2*P);
@@ -2877,18 +2901,27 @@ function renderZiele(el,u,G){
       ${goalKg?`<line x1="${P}" x2="${W-P}" y1="${Y(goalKg)}" y2="${Y(goalKg)}" class="gl"/><text x="${W-P}" y="${Y(goalKg)-5}" text-anchor="end" class="gt">Ziel ${fmtNum(goalKg)} kg</text>`:''}
       <polyline points="${L.map(x=>X(x.d)+','+Y(x.kg)).join(' ')}" class="ln"/>${L.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.kg)}" r="3.5" class="pt"/>`).join('')}
       <text x="${P}" y="${H-6}" class="gt">${dDE(L[0].d)}</text><text x="${W-P}" y="${H-6}" text-anchor="end" class="gt">${dDE(last.d)}</text></svg>`}
-  el.innerHTML=`<div class="hcard"><div class="hk"><div><b>${last?fmtNum(last.kg):fmtNum(u.kg)}</b><span> kg${last?' · '+dDE(last.d):''}</span></div>${diff!=null?`<div class="hrest ${diff>0&&(u.plan||0)>0?'over':''}">${diff>0?'+':''}${fmtNum(diff)} kg seit ${dDE(first.d)}</div>`:''}</div>
+  el.innerHTML=`<div class="hcard"><div class="hk"><div><b>${fmtNum(u.kg)}</b><span> kg${loose?'':' · '+dDE(last.d)}</span></div>${diff!=null&&!loose?`<div class="hrest ${diff>0&&plan>0?'over':''}">${diff>0?'+':''}${fmtNum(diff)} kg seit ${dDE(first.d)}</div>`:''}</div>
+    ${loose&&last?`<div class="zdiff"><p>Gerechnet wird mit <b>${fmtNum(u.kg)} kg</b> (Profil).<br>Letzter Eintrag ${dDE(last.d)}: <b>${fmtNum(last.kg)} kg</b><br>Was stimmt?</p><div class="zdb"><button class="sec" id="zUseP">${fmtNum(u.kg)} kg heute</button><button class="sec" id="zUseL">${fmtNum(last.kg)} kg</button></div></div>`:''}
     ${svg||''}
-    <div class="wgin"><input id="zKg" inputmode="decimal" placeholder="Gewicht heute" aria-label="Gewicht heute in kg"><span>kg</span><button class="pri" id="zSave">Eintragen</button></div></div>
-  <div class="hcard"><div class="lbl">Dein Ziel</div><p><b>${esc(PL)}</b> · ${G.kcal.toLocaleString('de-DE')} kcal am Tag<br><span class="note">Bedarf ${G.tee.toLocaleString('de-DE')} · Grundumsatz ${G.bmr.toLocaleString('de-DE')} kcal</span></p>
-    <div class="wgin"><input id="zGoal" inputmode="decimal" placeholder="Zielgewicht" value="${goalKg?fmtNum(goalKg):''}" aria-label="Zielgewicht in kg"><span>kg</span><button class="sec" id="zGoalS">Speichern</button></div>
-    ${toGo!=null?`<p class="note">${Math.abs(toGo)<0.3?'Ziel erreicht – super!':`Noch ${fmtNum(Math.abs(toGo))} kg ${toGo>0?'runter':'rauf'}.`}${weeks?` Etwa ${Math.ceil(weeks)} Wochen (bis ca. ${dDE(addDays(Math.ceil(weeks*7)))}).`:toGo&&Math.abs(toGo)>=0.3&&!perWeek?' Passe dafür dein Ziel im Profil an.':''}</p>`:''}
-    <button class="sec mini" id="zProf">Profil & Ziel ändern</button></div>
-  <p class="note">1–2 kg Schwankung am Tag sind normal.</p>`;
-  $('#zSave').onclick=()=>{const v=pNum($('#zKg').value);if(!v||v<25||v>350){toast('Bitte ein Gewicht in kg eingeben');return}
-    u.wlog=(u.wlog||[]).filter(x=>x.d!==today()).concat({d:today(),kg:v});u.kg=v;saveH();renderZiele(el,u,goals(u));renderHeute();toast('Gewicht eingetragen – Tagesziel neu berechnet')};
-  $('#zGoalS').onclick=()=>{const v=pNum($('#zGoal').value);u.zielKg=v&&v>=25&&v<=350?v:null;saveH();renderZiele(el,u,G);toast(u.zielKg?'Zielgewicht gespeichert':'Zielgewicht entfernt')};
-  $('#zProf').onclick=()=>userDlg(u)}
+    <div class="wgin"><input id="zKg" inputmode="decimal" placeholder="Heute" aria-label="Gewicht heute in kg"><span>kg</span><button class="pri" id="zSave">Eintragen</button></div>
+    ${L.length+old.length>1?`<details class="wl" ${$('#zLog')&&$('#zLog').open?'open':''} id="zLog"><summary>Alle Einträge (${L.length+old.length})</summary>${L.slice().reverse().map(x=>`<div class="wr"><span>${pd(x.d).toLocaleDateString('de-DE')}</span><b>${fmtNum(x.kg)} kg</b></div>`).join('')}${old.map(k=>`<div class="wr"><span>ohne Datum</span><b>${fmtNum(k)} kg</b></div>`).join('')}</details>`:''}
+    <p class="note">1–2 kg Schwankung am Tag sind normal.</p></div>
+  <div class="hcard"><div class="lbl">Ziel</div><div class="zseg" role="group" aria-label="Ziel">${[['ab',500,'Abnehmen'],['',0,'Halten'],['zu',-300,'Zunehmen']].map(([k,v,t])=>`<button class="sec" data-pl="${k===dir?plan:v}" aria-pressed="${k===dir}">${t}</button>`).join('')}</div>
+    ${dir==='ab'?`<div class="lbl">Weniger pro Tag</div><div class="zseg" role="group" aria-label="Weniger pro Tag">${PLANS.filter(p=>p[0]>0).map(([v])=>`<button class="sec" data-pl="${v}" aria-pressed="${v===plan}">−${v} kcal</button>`).join('')}</div>`:''}
+    <div class="zrow">${[[de(G.kcal),'Tagesziel'],[de(G.tee),'Bedarf'],[de(G.bmr),'Grundumsatz']].map(([v,t])=>`<div><b>${v} <i>kcal</i></b><small>${t}</small></div>`).join('')}</div>
+    ${perWeek?`<p class="note">Etwa ${Math.abs(perWeek).toLocaleString('de-DE',{maximumFractionDigits:2})} kg pro Woche ${perWeek>0?'weniger':'mehr'}</p>`:''}
+    ${plan>0&&bmiOf(u)<18.5?'<p class="warnline">BMI unter 18,5: Die App rechnet hier ohne Defizit. Sprich eine Gewichtsabnahme bitte mit einer Ärztin oder einem Arzt ab.</p>':G.plan>0&&G.tee-plan<G.bmr?'<p class="warnline">Das Ziel würde unter den Grundumsatz fallen – die App setzt es deshalb auf den Grundumsatz.</p>':''}
+    <label class="lbl" for="zGoal">Zielgewicht</label><div class="wgin"><input id="zGoal" inputmode="decimal" placeholder="keins" value="${goalKg?fmtNum(goalKg):''}"><span>kg</span><button class="sec" id="zGoalS">Speichern</button></div>
+    ${toGo!=null?`<p class="note">${Math.abs(toGo)<0.3?'Ziel erreicht – super!':`Noch ${fmtNum(Math.round(Math.abs(toGo)*10)/10)} kg ${toGo>0?'runter':'rauf'}.${weeks?` Etwa ${Math.ceil(weeks)} Wochen (bis ca. ${dDE(addDays(Math.ceil(weeks*7)))}).`:thin?'':` Dafür oben „${toGo>0?'Abnehmen':'Zunehmen'}“ wählen.`}`}</p>`:''}
+    ${thin?'<p class="warnline">Dieses Zielgewicht liegt unter BMI 18,5 (Untergewicht).</p>':''}
+    <p class="note">Berechnet nach den Richtwerten der DGE.</p></div>`;
+  ['#zKg','#zGoal'].forEach((s,k)=>{if(dr[k]!=null)$(s).value=dr[k]});
+  $('#zSave').onclick=()=>{const v=pNum($('#zKg').value);if(!v||v<25||v>350){toast('Bitte ein Gewicht in kg eingeben');return}$('#zKg').value='';weighIn(u,v)};
+  $('#zGoalS').onclick=()=>{const v=pNum($('#zGoal').value),k=v&&v>=25&&v<=350?v:null;if(k==null&&$('#zGoal').value.trim()){toast('Bitte ein Gewicht in kg eingeben');return}$('#zGoal').value=$('#zGoal').defaultValue;patchU(u.id,{zielKg:k},k?'Zielgewicht gespeichert':'Zielgewicht entfernt')};
+  if($('#zUseP'))$('#zUseP').onclick=()=>weighIn(u,u.kg,false);
+  if($('#zUseL'))$('#zUseL').onclick=()=>patchU(u.id,{...kgKeep(u),kg:last.kg},`Gerechnet wird mit ${fmtNum(last.kg)} kg`);
+  el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{const p=+b.dataset.pl;if(p!==plan)patchU(u.id,{plan:p},(PLANS.find(x=>x[0]===p)||PLANS[0])[1])})}
 
 // ================= Suche über alles =================
 function gSearch(){
@@ -2980,7 +3013,7 @@ function updDlg(url,tag,notes){
   };
 }
 checkUpdate(true);
-if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);renderAll();loadFeed(false)}});
+if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);dayCheck();renderAll();loadFeed(false)}});
 loadFeed(false);
 
 // Für Tests im Browser
