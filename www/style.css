@@ -855,3 +855,15 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .bxi{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .bxi input{width:22px;height:22px;min-height:0;accent-color:var(--green);flex:none}
 .lgrp>summary b{overflow-wrap:anywhere}
+
+/* ===== Bedienung: REZEPTE ===== */
+/* Ende REZEPTE */
+
+/* ===== Bedienung: VORRAT ===== */
+/* Ende VORRAT */
+
+/* ===== Bedienung: EINKAUF ===== */
+/* Ende EINKAUF */
+
+/* ===== Bedienung: TAG ===== */
+/* Ende TAG */
