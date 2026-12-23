@@ -900,3 +900,7 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .zdiff{background:var(--orangebg);border-radius:12px;padding:10px 12px;margin-top:10px}.zdiff p{margin:0 0 8px}.zdb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.zdb button{padding:0 6px}
 #uS .chip,#uNoL .chip,#fSrc .chip,#fGq .chip,#xQ .chip{min-height:44px}
 /* Ende TAG */
+
+/* Symbole und Angebote im Rezept */
+.ofl{display:block;font-size:13px;font-weight:600;color:var(--green)}.dtag.oft{background:var(--greenbg);color:var(--green)}
+.rprice s{color:var(--mute);font-weight:400}.ilist li>.fi{width:30px;height:30px}

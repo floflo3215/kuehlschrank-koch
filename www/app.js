@@ -294,7 +294,7 @@ if(typeof APP!=='undefined'&&APP&&APP.getInfo)APP.getInfo().then(i=>{appVer=i.ve
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 // Plan, Angebote und Einstellungen nach dem Laden einer Sicherung neu aus dem Speicher lesen
 function setReload(){plan=load('kk-plan',null);scanned=load('kk-offers-scan',[]);aSel=load('kk-offers-store','Netto');toStock=load('kk-tostock',false);
-  fDiets=[].concat(load('kk-diet',[])).filter(x=>x!=='alle'&&DIETS.some(y=>y[0]===x));fGF=load('kk-gf',false);fBase=load('kk-base',[]).filter(b=>BASES.some(x=>x[0]===b));fTime=load('kk-time',0);
+  fDiets=[].concat(load('kk-diet',[])).filter(x=>x!=='alle'&&DIETS.some(y=>y[0]===x));fGF=load('kk-gf',false);
   noOff=load('kk-nooff',[]);noC=null;pinL=load('kk-pins',[]).filter(x=>typeof x==='string');savL=load('kk-saved',[]).filter(x=>typeof x==='string');
   taste=load('kk-taste',[]).filter(x=>Array.isArray(x)&&x.length===3);tasteSet=load('kk-tasteset',{})||{};tasteC=null}
 function restore(j){
@@ -1284,7 +1284,7 @@ function ingChip(x,P,r){
 const cardIngs=r=>[...r.ings.map(x=>ingChip(x,portions,r)),...(r.extra||[]).map(x=>xChips({extra:[x]}))].filter(Boolean).map((h,i)=>[h.includes('ig miss')?0:h.includes('<i>wenig</i>')?1:2,i,h]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]).join('');
 // Infozeile der Karte: passt in eine Zeile, vegetarisch/vegan als Blatt
 const cardDiet=r=>dietTag(r).replace('<span class="dtag veg">vegetarisch</span>',`<span class="leaf" role="img" aria-label="vegetarisch">${icon('leaf','sm')}</span>`).replace('<span class="dtag vegan">vegan</span>',`<span class="leaf">${icon('leaf','sm')}vegan</span>`);
-const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}`:''};
+const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}${ofTag(p)}`:''};
 const missN=e=>e.miss.length+e.xm+e.low.length;
 const xChips=r=>(r.extra||[]).map(x=>hasX(x)?`<span class="ig ok">${esc(x.n)}</span>`:x.opt?'':`<span class="ig miss">${esc(x.n)}</span>`).join('');
 // Karte für Liste und „Gespeichert“
@@ -1533,9 +1533,10 @@ function openR(id,P){tasteEv(id,'o');
   const rows=r.ings.map(x=>{
     const S=src(x.id,r),need=gx(x,f),g=S.g,c=g<=0?(x.opt?'none':'red'):g<need*.9&&!x.opt?'orange':'green';
     const kq=kitch({...x,id:x.id},f,r),own1=S.sub?[qTxt(x,f),shortN(x.id),'']:kq,pcs=own1[2]?` <span class="mute">${esc(own1[2])}</span>`:'';
-    return`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${esc(own1[0])}</b> ${esc(own1[1])}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.alt?' <span class="mute">→ '+esc(x.alt)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}</span>
-      <span class="li-s t-${c}">${S.inc?'im '+esc(cleanName(S.vName))+' ✓':g>0?(S.sub?esc(S.vr?cleanName(S.vName):K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
-    +(r.extra||[]).map(x=>`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${qLab(qS(x,f),x.q.unit)}</b> ${esc(x.n)}${x.opt?' <span class="mute">optional</span>':''}</span><span class="li-s t-${hasX(x)?'green':'red'}">${hasX(x)?'da ✓':x.opt?'':'fehlt'}</span></li>`).join('');
+    const ak=ofFor(x.id),fk=fKey(x.id,own1[1]);
+    return`<li class="${x.opt?'liopt':''}">${fk?fi(fk):'<i class="fi"></i>'}<span class="li-n"><b>${esc(own1[0])}</b> ${esc(own1[1])}${x.from?' <span class="mute">statt '+esc(K[x.from].name)+'</span>':''}${x.alt?' <span class="mute">→ '+esc(x.alt)+'</span>':''}${x.gf?' <span class="mute">→ '+esc(x.gf)+'</span>':''}${pcs}${x.opt?' <span class="mute">optional</span>':''}${ak?`<small class="ofl">${esc(ak.o.markt||'Angebot')} ${eur(ak.o.preis)}${ak.o.menge?' · '+esc(ak.o.menge):''}${ak.o.info?' · '+esc(ak.o.info):''}</small>`:''}</span>
+      <span class="li-s t-${c}">${S.inc?'im '+esc(cleanName(S.vName))+' ✓':g>0?(S.sub?esc(S.vr?cleanName(S.vName):K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><i class="fi"></i><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
+    +(r.extra||[]).map(x=>`<li class="${x.opt?'liopt':''}">${fKey(null,x.n)?fi(fKey(null,x.n)):'<i class="fi"></i>'}<span class="li-n"><b>${qLab(qS(x,f),x.q.unit)}</b> ${esc(x.n)}${x.opt?' <span class="mute">optional</span>':''}</span><span class="li-s t-${hasX(x)?'green':'red'}">${hasX(x)?'da ✓':x.opt?'':'fehlt'}</span></li>`).join('');
   const missing=[...r.ings.filter(x=>!x.opt&&src(x.id,r).g<gx(x,f)*.9),...missX(r)];
   openD(`<h2>${esc(r.name)}</h2>
   <div class="meta">${icon('clock','sm')} ${r.min} Min. ${BREAKFAST_R.has(r.name)?'<span>·</span> Frühstück':''}${dietTag(r)}</div>
@@ -1543,7 +1544,7 @@ function openR(id,P){tasteEv(id,'o');
   <div class="stepper big">${icon('users')}<button class="sec" id="dpM" aria-label="weniger Portionen">−</button><b id="dpN">${P}</b><button class="sec" id="dpP" aria-label="mehr Portionen">+</button></div>
   <div class="nut"><div><b>${e.kcal}</b><span>kcal</span></div><div><b>${e.p} g</b><span>Eiweiß</span></div><div><b>${e.ch} g</b><span>Kohlenhydr.</span></div><div><b>${e.f} g</b><span>Fett</span></div></div>
   <p class="note ctr">pro Portion${r.extra?', ohne '+esc(r.extra.map(x=>x.n).join(', ')):''}</p>
-  ${(()=>{const pp=rPrice(r),tot=r.ings.filter(x=>!x.opt).reduce((a,x)=>a+gx(x,f)*ppg(x.id).e,0);return pp.e>0?`<p class="rprice">≈ <b>${eur(pp.e)}</b> pro Person · ≈ ${eur(tot)} für ${P} ${P===1?'Portion':'Portionen'}<small>${pp.own>=.5?'überwiegend Preise aus deinen Kassenbons':'Aldi-Regalpreise vom 19.12.2026 – deine Bons machen sie genauer'}</small></p>`:''})()}
+  ${(()=>{const pp=rPrice(r),tot=r.ings.filter(x=>!x.opt).reduce((a,x)=>a+gx(x,f)*(ofFor(x.id)||ppg(x.id)).e,0);return pp.e>0?`<p class="rprice">≈ <b>${eur(pp.e)}</b>${pp.e0-pp.e>=.01?` <s>${eur(pp.e0)}</s>`:''} pro Person · ≈ ${eur(tot)} für ${P} ${P===1?'Portion':'Portionen'}<small>${pp.own>=.5?'überwiegend Preise aus deinen Kassenbons':'Aldi-Regalpreise vom 19.12.2026 – deine Bons machen sie genauer'}</small></p>`:''})()}
   <h3>Zutaten</h3><ul class="ilist">${rows}</ul>
   ${r.drop&&r.drop.length?`<p class="note">${esc(DIET_NAME[r.mode])}: ohne ${r.drop.map(x=>esc(K[x.id].name)).join(', ')}</p>`:''}
   ${noSet().on&&!viewNo(r0)?`<p class="warnline">Passt nicht für ${esc(noSet().who.join(', '))} – kein Ersatz möglich.</p>`:''}
@@ -2841,12 +2842,21 @@ function ppg(id){const L=(prices[id]||[]).filter(x=>x.d>=addDays(-120)&&x.eur>0&
   if(v.length)return{e:v[Math.floor(v.length/2)],own:true};
   const P=typeof PRICE!=='undefined'&&PRICE[id];if(!P)return{e:0.006,own:false,guess:true};
   return{e:P[1]==='Stk'?P[0]/Math.max(1,pw(id)):P[0]/1000,own:false}}
+// Heute gültiges Angebot je Zutat, umgerechnet auf Euro je Gramm/ml (nur wenn die Packungsgröße bekannt ist)
+let ofC={k:'',m:{}};
+function ofNow(){const k=today()+'|'+(feed?feed.stand:'')+'|'+scanned.length;if(ofC.k===k)return ofC;const m={};
+  for(const o of activeOffers()){if(!o.ing||(o.von&&o.von>today())||!(o.preis>0))continue;const z=o.kg?null:sizeOf(o.menge||'')||sizeOf(o.name),g=z?toG({...z,ing:o.ing}):0,e=o.kg?o.kg/1000:g>0?o.preis/g:0;
+    if(e>0&&e<1&&(!m[o.ing]||e<m[o.ing].e))m[o.ing]={e,o}}
+  return ofC={k,m}}
+// Angebot zählt nur, wenn es wirklich unter dem üblichen Preis liegt
+const ofFor=id=>{const a=ofNow().m[id];return a&&a.e<ppg(id).e*.97?a:null};
 // Preis pro Person (nur Pflicht-Zutaten; Salz, Pfeffer, Öl aus dem Vorrat zählen nicht)
 const rpCache=new Map();let priceVer=0;
-function rPrice(r){const k=r.id+'|'+priceVer;if(rpCache.has(k))return rpCache.get(k);let e=0,own=0,n=0;
-  for(const x of r.ings){if(x.opt)continue;const p=ppg(x.id);e+=gx(x,1/r.srv)*p.e;n++;if(p.own)own++}
-  const v={e:Math.round(e*100)/100,own:n?own/n:0};rpCache.set(k,v);return v}
-const rpTag=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ≈ ${eur(p.e)} p. P.`:''};
+function rPrice(r){const k=r.id+'|'+(r.mode||'')+'|'+r.ings.map(x=>x.id).join()+'|'+priceVer+'|'+ofNow().k;if(rpCache.has(k))return rpCache.get(k);let e=0,e0=0,own=0,n=0;const of=[];
+  for(const x of r.ings){if(x.opt)continue;const p=ppg(x.id),a=ofFor(x.id),g=gx(x,1/r.srv);e0+=g*p.e;e+=g*(a?a.e:p.e);if(a)of.push(x.id);n++;if(p.own)own++}
+  const v={e:Math.round(e*100)/100,e0:Math.round(e0*100)/100,of,own:n?own/n:0};rpCache.set(k,v);return v}
+const ofTag=p=>p.of.length?` <span class="dtag oft">${p.of.length} im Angebot</span>`:'';
+const rpTag=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ≈ ${eur(p.e)} p. P.${ofTag(p)}`:''};
 // Budget: Betrag, Zeitraum (Woche/Monat), für wen (alle zusammen/pro Person) und wofür (geplante Gerichte/gesamter Einkauf)
 let budget=load('kk-budget',null);
 function perMeal(){if(!budget||!(budget.amt>0))return null;const wk=budget.per==='monat'?budget.amt*12/52:budget.amt;
