@@ -177,10 +177,14 @@ const boxCnt=n=>n===1?'1 Artikel':n+' Artikel';
 function boxDlg(){
   const F=boxFood();
   openD(`<h2>Schränke</h2>
-  <div class="bxl">${boxes().map(b=>`<button class="bxr" data-bx="${esc(b.id)}"><span class="lic loc-${b.loc}">${icon(b.loc)}</span><span class="bxn"><b>${esc(b.name)}</b><small>${boxCnt(F.filter(i=>boxOf(i).id===b.id).length)}</small></span>${icon('edit','sm')}</button>`).join('')}</div>
+  <div class="bxl">${boxes().map((b,n,A)=>`<div class="bxrow"><button class="bxr" data-bx="${esc(b.id)}"><span class="lic loc-${b.loc}">${icon(b.loc)}</span><span class="bxn"><b>${esc(b.name)}</b><small>${boxCnt(F.filter(i=>boxOf(i).id===b.id).length)}</small></span>${icon('edit','sm')}</button>${A.length>1?[[-1,'nach oben',!n],[1,'nach unten',n===A.length-1]].map(([d,t,x])=>`<button class="bxmove${d<0?' up':''}" data-bm="${esc(b.id)}" data-d="${d}" aria-label="${esc(b.name)} ${t}" ${x?'disabled':''}>${icon('chev')}</button>`).join(''):''}</div>`).join('')}</div>
   <button class="pri big bxadd" id="bxAdd">${icon('plus')} Schrank hinzufügen</button>`);
   $('#bxAdd').onclick=()=>boxEdit(null);
-  $('#dlgIn .bxl').onclick=e=>{const r=e.target.closest('[data-bx]');if(r)boxEdit(boxById(r.dataset.bx))}}
+  $('#dlgIn .bxl').onclick=e=>{const m=e.target.closest('[data-bm]');
+    if(m){const B=boxes(),k=B.findIndex(b=>b.id===m.dataset.bm),d=+m.dataset.d,D=$('#dlgIn'),y=D.scrollTop;if(k<0||!B[k+d])return;
+      B.splice(k+d,0,B.splice(k,1)[0]);boxSave();save();renderAll();boxDlg();D.scrollTop=y;
+      const F=[...D.querySelectorAll('[data-bm]')].filter(x=>x.dataset.bm===m.dataset.bm&&!x.disabled);(F.find(x=>+x.dataset.d===d)||F[0]).focus({preventScroll:true});return}
+    const r=e.target.closest('[data-bx]');if(r)boxEdit(boxById(r.dataset.bx))}}
 
 function boxEdit(b){
   let art=b?b.loc:'kammer';
@@ -1363,7 +1367,7 @@ function fSet(k,v){
   else if(k==='base')fBase=!v?[]:fBase.includes(v)?fBase.filter(x=>x!==v):[...fBase,v];
   renderRez()}
 // Nach Budget sortieren geht erst mit gespeichertem Budget; beim Abbrechen bleibt die alte Sortierung
-function fBudget(){budgetDlg();const b=$('#bOk'),f=b.onclick;b.onclick=e=>{f.call(b,e);if(budget){fSort='budget';renderRez()}}}
+function fBudget(){budgetDlg(()=>{if(budget){fSort='budget';renderRez()}})}
 function fReset(meal){fIng=null;fOwn=false;fMiss=9;fTime=0;fBase=[];fStar=0;fWho='';if(meal)fMeal='alle';renderRez()}
 let fHitN=0;
 function drawFlt(n){fHitN=n;const N=fNow(),b=$('#fN');b.textContent=N.length;b.classList.toggle('hide',!N.length);$('#fBtn').setAttribute('aria-label',N.length?`Filter, ${N.length} aktiv`:'Filter');
@@ -1711,7 +1715,7 @@ RL.addEventListener('pointerup',rEnd);RL.addEventListener('pointercancel',rEnd);
 RL.addEventListener('keydown',e=>{const c=e.target.closest('.rw>.rc'),dir=e.key==='ArrowRight'||e.key==='Delete'?1:e.key==='ArrowLeft'?-1:0;if(!dir||!c||!rSug||c.parentElement.dataset.pinned)return;e.preventDefault();
   const n=skipRec(c.dataset.r,dir),w=n&&RL.querySelector('.rw[data-r="'+n+'"] .rc');if(w)w.focus()});
 // ================= Vorrat =================
-let curLoc='kuehl',vSort='ablauf',vCat='',vQ='';
+let vCat='',vQ='';
 // Suche im Vorrat: sucht immer in allen Lagerorten (Name, Zutat, Kategorie, Ort); alle Wörter müssen passen
 const vHay=i=>nq([i.name,i.ing&&K[i.ing]?K[i.ing].name:'',catName(i.ing),LOCN[i.loc]||'',boxN(i)].join(' '));
 const vHit=(i,ws)=>{const h=vHay(i);return ws.every(w=>h.includes(w))};
@@ -1721,37 +1725,33 @@ function sameNote(i){if(!i.ing)return'';const o=sameItems(i);if(o.length<2)retur
   const u=i.unit,tot=o.reduce((s,x)=>s+fromG(toG(x),u,i.ing),0);return` · ${o.length}× im Vorrat, zusammen ${fmtAmt(roundU(tot,u),u)}`}
 // Schrittweite fürs schnelle Ab-/Zubuchen: 100 g / 100 ml, bei kg/l 0,1, bei Stück, Dose, Packung … 1
 const stepOf=u=>isCount(u)?1:(u==='g'||u==='ml')?100:.1;
-let openSw=null,swHint=false;
+let openSw=null,swHint=!load('kk-swhint',0);   // Wisch-Hinweis, bis einmal gewischt wurde
 function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),st=fmtAmt(stepOf(i.unit),i.unit);
   return`<div class="sw${openSw===i.id?' open':''}" data-id="${i.id}"><div class="swa" aria-hidden="${openSw===i.id?'false':'true'}">
       <button class="swm" data-sa="minus" tabindex="-1"><b>−</b>${esc(st)}</button><button class="swp" data-sa="plus" tabindex="-1"><b>+</b>${esc(st)}</button><button class="swd" data-sa="del" tabindex="-1">${icon('trash')}Löschen</button></div>
     <button class="it ${c}" data-id="${i.id}">
       <i class="dot fl-${c}"></i>
       <span class="itx"><span class="n">${esc(i.name)}</span>
-        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${vQ||vCat?' · '+esc(boxN(i)):''}${i.ing||i.rest?'':' · <b class="open">nicht in Rezepten</b>'}${i.opened?' · <b class="open">offen</b>':''}${esc(sameNote(i))}</span>
+        <span class="d">${fmtAmt(i.amt,i.unit)}${i.amt0>i.amt?' von '+fmtAmt(i.amt0,i.unit):''}${(vQ.trim()||vCat)&&isNF(i.ing)?' · '+esc(boxN(i)):''}${i.ing||i.rest?'':' · <b class="open">nicht in Rezepten</b>'}${i.opened?' · <b class="open">offen</b>':''}${esc(sameNote(i))}</span>
         <span class="bar"><i class="${fillCls(fr)}" style="width:${Math.round(fr*100)}%"></i></span></span>
       <span class="pill ${c}">${leftShort(d,i.exp)}</span></button></div>`}
 function renderVorrat(){
-  const food=items.filter(i=>!isNF(i.ing));
-  $('#segLoc').innerHTML=[...LOCS,{id:'alle',name:'Alle'}].map(l=>{const n=l.id==='alle'?food.length:food.filter(i=>i.loc===l.id).length;
-    return`<button class="seg loc-${l.id}" data-l="${l.id}" aria-pressed="${curLoc===l.id}">${l.id!=='alle'?icon(l.id):''}<span>${l.lab||l.name}</span><b>${n}</b></button>`}).join('');
   renderVCat();
-  const ws=nq(vQ).split(' ').filter(Boolean);
-  $('#segLoc').classList.toggle('dim',!!(ws.length||vCat));
-  if(ws.length||vCat){const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-    const H=items.filter(i=>vHit(i,ws)&&(!vCat||catOf(i.ing)===vCat)).sort(vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp);
-    $('#kList').innerHTML=H.length?`<p class="note">${vCat?esc(VCATN[vCat])+': ':''}${H.length===1?'1 Treffer':H.length+' Treffer'}</p>`+H.map(itemRow).join('')
-      :vCat&&!ws.length?`<div class="empty">Gerade kein ${esc(VCATN[vCat])} im Vorrat.</div>`:`<div class="empty">„${esc(vQ.trim())}“ ist nicht da.<div class="row"><button class="sec" id="vQshop">${icon('cart','sm')} Auf die Liste</button></div></div>`;
-    return}
-  // Angepinnte, ausklappbare Gruppen: eine je Schrank (Abschnitt „Schränke“)
-  const NFL=items.filter(i=>isNF(i.ing));
-  const byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
-  const sorter=vSort==='name'?(a,b)=>a.name.localeCompare(b.name,'de'):vSort==='kat'?(a,b)=>(catName(a.ing)||'~').localeCompare(catName(b.ing)||'~','de')||byExp(a,b):byExp;
-  const nfBox=NFL.length?`<details class="nfbox" ${nfOpenV?'open':''} id="vNF"><summary>Nicht essbar <b>${NFL.length}</b></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
-  $('#kList').innerHTML=unitAsk()+(swHint&&food.length&&boxes().some(g=>vOpen[g.id])?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'')+boxes().map(g=>{
-    const L=food.filter(i=>boxOf(i).id===g.id).sort(sorter),soon=L.filter(i=>left(i.exp)<=3).length,open=!!vOpen[g.id];
-    return`<details class="lgrp" data-g="${esc(g.id)}" ${open?'open':''}><summary><span class="lic loc-${g.loc}">${icon(g.loc)}</span><b>${esc(g.name)}</b><span class="gc">${L.length}</span>${soon?`<span class="gs">${soon} bald</span>`:''}</summary>
-      ${L.length?(vSort==='kat'?L.map((i,k)=>{const c=catName(i.ing)||'Ohne Zuordnung',p=k?catName(L[k-1].ing)||'Ohne Zuordnung':null;return(c!==p?`<div class="aisle">${esc(c)}</div>`:'')+itemRow(i)}).join(''):L.map(itemRow).join('')):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox;
+  const ws=nq(vQ).split(' ').filter(Boolean),hit=!!(ws.length||vCat),byExp=(a,b)=>left(a.exp)-left(b.exp)||a.name.localeCompare(b.name,'de');
+  let H=items,near=false;
+  if(hit){H=items.filter(i=>vHit(i,ws)&&(!vCat||catOf(i.ing)===vCat));
+    // Nichts wörtlich gefunden („Tomaten“ statt „Tomate“): was die App als dieselbe Zutat kennt
+    if(!H.length&&ws.length){const m=match(vQ);if(m)H=items.filter(i=>i.ing===m);near=H.length>0}}
+  const shopB=`<div class="row"><button class="sec" id="vQshop">${icon('cart','sm')} Auf die Liste</button></div>`;
+  if(hit&&!H.length){$('#kList').innerHTML=`<div class="empty">„${esc(vQ.trim())}“ ist nicht da.${shopB}</div>`;return}
+  // Eine ausklappbare Gruppe je Schrank. Bei Suche oder Kategorie nur Schränke mit Treffern, alle offen
+  const NFL=H.filter(i=>isNF(i.ing)),food=H.filter(i=>!isNF(i.ing)),hint=swHint?'<p class="note swhint">← Wischen: Menge ändern, löschen</p>':'';
+  const nfBox=NFL.length?`<details class="nfbox" ${hit||nfOpenV?'open':''} ${hit?'':'id="vNF"'}><summary>Nicht essbar <b>${NFL.length}</b></summary>${NFL.sort((a,b)=>a.name.localeCompare(b.name,'de')).map(itemRow).join('')}</details>`:'';
+  $('#kList').innerHTML=(hit?`<p class="note" role="status">${near?`Ähnlich wie „${esc(vQ.trim())}“`:H.length===1?'1 Treffer':H.length+' Treffer'}</p>`:unitAsk())+boxes().map(g=>{
+    const L=food.filter(i=>boxOf(i).id===g.id).sort(byExp),old=L.filter(i=>left(i.exp)<0).length,soon=L.filter(i=>left(i.exp)<=3).length-old;
+    if(hit&&!L.length)return'';
+    return`<details class="lgrp" ${hit?'open':`data-g="${esc(g.id)}" ${vOpen[g.id]?'open':''}`}><summary><span class="lic loc-${g.loc}">${icon(g.loc)}</span><span class="gt"><b>${esc(g.name)}</b><span class="gc">${L.length}</span>${old?`<span class="gs old">${old} abgelaufen</span>`:''}${soon?`<span class="gs">${soon} bald</span>`:''}</span></summary>
+      ${L.length?hint+L.map(itemRow).join(''):`<p class="note gempty">Leer.</p>`}</details>`}).join('')+nfBox+(near?shopB:'');
 }
 // Auf-/zugeklappt gilt nur, solange die App offen ist: bleibt beim Wechsel der Reiter, nach dem Schließen ist alles eingeklappt
 const vOpen={};localStorage.removeItem('kk-vopen');
@@ -1760,8 +1760,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)foldAll()})
 $('#kList').addEventListener('toggle',e=>{const g=e.target.closest&&e.target.dataset&&e.target.dataset.g;if(g&&e.target.classList.contains('lgrp')){vOpen[g]=e.target.open}},true);
 let nfOpenV=false,nfOpenB=false;
 $('#kList').addEventListener('toggle',e=>{if(e.target.id==='vNF')nfOpenV=e.target.open},true);
-$('#segLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){curLoc=b.dataset.l;if(vQ){vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}renderVorrat()}};
-let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;$('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
+let vqT=null;$('#vQ').oninput=e=>{vQ=e.target.value;if(vQ.trim())vCat='';   // Suche gilt immer für den ganzen Vorrat
+  $('#vQx').classList.toggle('hide',!vQ);openSw=null;clearTimeout(vqT);vqT=setTimeout(renderVorrat,120)};
 $('#vQ').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('#vQx').onclick=()=>{vQ='';$('#vQ').value='';$('#vQx').classList.add('hide');renderVorrat()};
 // Ungewöhnlich große Stückzahlen (z. B. „700 Flaschen“) nicht still ändern, sondern einmal nachfragen
@@ -1786,7 +1786,7 @@ function closeSw(){if(!openSw)return false;const el=$(`.sw[data-id="${openSw}"]`
 function swAct(id,act){const i=items.find(x=>x.id===id);if(!i)return;const undo=snapshot();
   if(act==='del'){openSw=null;if(typeof goneDlg==='function'){goneDlg(i);return}items=items.filter(x=>x.id!==id);save();renderAll();toast(i.name+' gelöscht',undo);return}
   const st=stepOf(i.unit),v=Math.round((i.amt+(act==='plus'?st:-st))*1000)/1000;
-  if(v<=0){items=items.filter(x=>x.id!==id);openSw=null;save();renderAll();toast(i.name+' aufgebraucht – ausgetragen',undo);return}
+  if(v<=0){openSw=null;goneDlg(i);return}
   const inf=act==='minus'?markOpen(i):null;
   i.amt=v;if(v>i.amt0)i.amt0=v;save();renderAll();toast(`${i.name}: noch ${fmtAmt(v,i.unit)}`+(inf?` · offen, ${leftTxt(left(i.exp))}`:''),undo)}
 $('#kList').addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.it');if(!it||e.button>0)return;const sw=it.parentElement;
@@ -1802,7 +1802,7 @@ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
   const open=e.type==='pointerup'&&Math.abs(v)>.3&&Math.abs(d.dx)>16?v<0:d.base?d.dx<40:d.dx<-40;swEnd=Date.now();
   d.sw.classList.toggle('open',open);d.sw.querySelector('.swa').setAttribute('aria-hidden',open?'false':'true');
   openSw=open?d.sw.dataset.id:(openSw===d.sw.dataset.id?null:openSw);
-  if(open&&swHint){swHint=false;try{localStorage.setItem('kk-swhint','1')}catch(_){}const h=$('.swhint');if(h)h.remove()}};
+  if(open&&swHint){swHint=false;try{localStorage.setItem('kk-swhint','1')}catch(_){}$$('.swhint').forEach(h=>h.remove())}};
 $('#kList').addEventListener('pointerup',endDrag);$('#kList').addEventListener('pointercancel',endDrag);
 document.addEventListener('pointerdown',e=>{if(openSw&&!e.target.closest('.sw.open'))closeSw()},true);
 $('#addBtn').onclick=()=>editDlg(null);
@@ -1810,34 +1810,38 @@ $('#boxBtn').onclick=boxDlg;
 
 // Bearbeiten / Eintragen: Ort, Rest-Menge, Datum, „Immer im Haus“
 function editDlg(it,pre){
-  const isNew=!it;const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:curLoc==='alle'?'kuehl':curLoc,locTouched:!pre&&curLoc!=='alle'&&curLoc!=='kuehl',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
+  const isNew=!it,OB=isNew&&!(pre&&pre.shopS)&&curV==='kue'&&!vQ.trim()&&!vCat?boxes().filter(b=>vOpen[b.id]):[],P=OB.length===1?OB[0]:null;  // P: der einzige aufgeklappte Schrank
+  const o=it?clone(it):Object.assign({id:uid(),name:'',ing:null,loc:P?P.loc:'kuehl',amt:1,unit:'Stk',exp:'',added:today()},pre||{});
+  if(P&&boxCls(P.loc)===boxCls(o.loc)){o.loc=P.loc;o.box=P.id}
   let prevUnit=o.unit;const pack={amt:o.amt,unit:o.unit};let preOpen=false;
   const isStaple=()=>o.ing&&staples.some(s=>s.ing===o.ing);
-  const OINF=typeof openInfo==='function'?openInfo(o):null;
   const SH=o.shopS||null,VD=o.verdict||null;delete o.shopS;delete o.verdict;let more=false;
+  const nameF=`<label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">`;
   openD(`<h2>${SH?'Gescannt für „'+esc(SH.name)+'“':isNew?'Eintragen':esc(o.name)}</h2>
   ${VD?`<div class="scanres ${VD.cls}"><p>${VD.cls==='ok'?icon('check','sm')+' ':''}${esc(VD.txt)}</p>${VD.n?`<small>Für „${esc(SH.name)}“ schon ${VD.n}× gescannt</small>`:''}</div>`:''}
   ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
   ${o.aldi&&o.aldi.p?`<p class="note aldinote">ALDI-Preis ${eur(o.aldi.p)}${o.aldi.per?' ('+eur(o.aldi.per)+' je '+(o.aldi.u==='Stk'?'Stück':o.aldi.u)+')':''}${o.aldi.aktion?' · Aktion':''} · Stand ${pd(o.aldi.stand).toLocaleDateString('de-DE')}</p>`:''}
-  <label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">
-  <label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select><div id="eVar"></div>
-  <div class="lbl">Ort</div><div class="segs" id="eLoc">${boxes().map(b=>`<button class="seg loc-${b.loc}" data-b="${esc(b.id)}" aria-pressed="${boxOf(o).id===b.id}">${icon(b.loc)}<span>${boxLab(b)}</span></button>`).join('')}</div>
-  <div class="lbl">${isNew?'Menge':'Noch übrig'}</div>
-  <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}" aria-label="Menge"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
+  ${isNew?nameF:''}
+  <label class="lbl" for="eAmt">${isNew?'Menge':'Noch übrig'}</label>
+  <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
   ${isNew&&o.ean?'<div id="eOpenBox" class="hide"></div>':''}
   ${isNew?'':`<div class="quick" id="eQ"><button class="sec" data-q="0">Alles verbraucht</button><button class="sec" data-q=".5">Hälfte davon</button><button class="sec" data-q="step" id="eStep"></button><button class="sec" data-q="plus" id="ePlus"></button><button class="sec" data-q="full">Wieder voll</button></div>
-  <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>`}
-  ${!isNew&&OINF?(o.opened?`<p class="note opennote">Offen seit ${pd(o.opened).toLocaleDateString('de-DE')} · ${esc(OINF.hint)}</p>`
-    :`<button class="sec openbtn" id="eOpen">Geöffnet – hält dann noch ca. ${OINF.days} ${OINF.days===1?'Tag':'Tage'}</button><p class="note">${esc(OINF.hint)}</p>`):''}
-  ${isNew?'':'<div id="eSame"></div>'}
+  <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>
+  <div id="eOpenW"><button class="swt" id="eOpen" role="switch" aria-checked="false" aria-describedby="eOpenN"><span>Geöffnet</span><i></i></button><p class="note" id="eOpenN"></p></div>`}
   <label class="lbl" for="eDate">Haltbar bis</label><input id="eDate" type="date" value="${esc(o.exp||'')}">
-  <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}">+${d}</button>`).join('')}</div>
-  <p class="note" id="eHint"></p>
-  <label class="tog"><input type="checkbox" id="eStaple" ${isStaple()?'checked':''} ${o.ing?'':'disabled'}> <span>Immer im Haus haben</span></label>
-  <div class="row${SH?' hide':''}"><button class="pri" id="${SH?'eSaveX':'eSave'}">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Weggeworfen / leer</button>'}<button class="sec" data-close>Abbrechen</button></div>
+  <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}" aria-label="in ${d} Tagen">+${d}</button>`).join('')}</div>
+  <p class="note" id="eHint" role="status"></p>
+  ${boxes().length>6?`<label class="lbl" for="eLoc">Schrank</label><select id="eLoc">${boxOpts(boxOf(o).id)}</select>`
+    :`<div class="lbl">Schrank</div><div class="segs" id="eLoc" role="group" aria-label="Schrank">${boxes().map(b=>`<button class="seg loc-${b.loc}" data-b="${esc(b.id)}" aria-pressed="${boxOf(o).id===b.id}">${icon(b.loc)}<span>${boxLab(b)}</span></button>`).join('')}</div>`}
+  <p class="note" id="eBoxN" role="status"></p>
+  <label class="tog"><input type="checkbox" id="eStaple" ${isStaple()?'checked':''} ${o.ing?'':'disabled'}> <span>Immer im Haus</span></label>
+  ${isNew?'':'<div id="eSame"></div>'}
+  <details class="bxmv edm" id="eDet" ${o.ing||o.rest||!o.name?'':'open'}><summary><span>${isNew?'Rezept-Zuordnung':'Name & Rezept-Zuordnung'}</span><small id="eIngN"></small></summary>
+  ${isNew?'':nameF}<label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select><div id="eVar"></div></details>
+  <div class="row${SH?' hide':''}"><button class="pri" id="${SH?'eSaveX':'eSave'}">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Austragen</button>'}<button class="sec" data-close>Abbrechen</button></div>
   ${SH?`<div class="row col"><button class="pri" id="eSave">${VD&&VD.cls!=='ok'&&VD.cls!=='mute'?'Trotzdem abhaken':'Abhaken'} & in den Vorrat</button><button class="sec" id="eMore">Abhaken & noch eins scannen</button><button class="sec" id="eTick">Nur abhaken, nicht in den Vorrat</button>${VD&&VD.cls!=='ok'?'<button class="sec" id="eAgain">Anderes Produkt scannen</button>':''}<button class="sec" data-close>Abbrechen</button></div>`:''}`);
   const setIng=(id,fromName)=>{o.ing=id||null;$('#eIng').value=o.ing||'';$('#eStaple').disabled=!o.ing;$('#eStaple').checked=!!isStaple();
-    if(isNew&&o.ing){if(!o.locTouched)setLoc(locOf(o.ing,$('#eName').value),true);if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc,$('#eName').value);
+    if(isNew&&o.ing){if(!o.locTouched)sugBox(locOf(o.ing,$('#eName').value));if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc,$('#eName').value);
       if(!o.amtTouched){const sz=fromName?sizeOf($('#eName').value):null;if(sz){$('#eAmt').value=String(sz.amt).replace('.',',');$('#eUnit').value=sz.unit}
         else if(o.ean){const z=scanSize({},o.ing);$('#eAmt').value=String(z.amt).replace('.',',');$('#eUnit').value=z.unit}
         else{const du=defUnit(o.ing);$('#eUnit').value=du;const a=pNum($('#eAmt').value);if((du==='g'||du==='ml')&&(!a||a<=1))$('#eAmt').value=String(pw(o.ing))}prevUnit=$('#eUnit').value;stepLbl()}}};
@@ -1847,17 +1851,45 @@ function editDlg(it,pre){
     // Stück → Gewicht nur bei kleinen Zahlen umrechnen (1 Pck → 250 g); „120 Stk“ war fast immer 120 g gemeint → Zahl bleibt
     const keep=isCount(prevUnit)&&!isCount(nu)&&cur>20;
     if(cur!=null&&cur>0&&!keep){$('#eAmt').value=String(roundU(fromG(cur*unitG(prevUnit,ing),nu,ing),nu)).replace('.',',')}prevUnit=nu;stepLbl()};
-  function setLoc(l,silent,box){const was=o.loc;o.loc=l;if(box)o.box=box;else if(isNew)delete o.box;o.box=boxOf(o).id;$$('#eLoc .seg').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===o.box));
-    if(l==='tk'&&was!=='tk'&&!silent){const d=left($('#eDate').value);if(d<30){$('#eDate').value=addDays(90);$('#eHint').textContent='Im Tiefkühler hält es länger: Datum auf +90 Tage gesetzt.'}}}
+  // Vorschlag aus dem Namen. Der aufgeklappte Schrank bleibt, solange die Kühlung passt; sonst gewinnt der Name. Sonst bekäme frisches
+  // Hackfleisch 90 Tage, nur weil der Tiefkühler offen war (umgekehrt wäre das Datum nur zu vorsichtig)
+  const sugBox=l=>{const ok=P&&boxCls(P.loc)===boxCls(l);setLoc(ok?P.loc:l,true,ok?P.id:null);$('#eBoxN').textContent=P&&!ok?`Vorschlag nach dem Namen statt „${P.name}“`:''};
+  let tkD=null;
+  function setLoc(l,silent,box){const was=o.loc;o.loc=l;if(box)o.box=box;else if(isNew)delete o.box;o.box=boxOf(o).id;if($('#eLoc').tagName==='SELECT')$('#eLoc').value=o.box;else $$('#eLoc .seg').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===o.box));
+    if(l==='tk'&&was!=='tk'&&!silent){const d=left($('#eDate').value);if(d<30){tkD=$('#eDate').value;$('#eDate').value=addDays(90);$('#eHint').textContent='Im Tiefkühler hält es länger: Datum auf +90 Tage gesetzt.'}}
+    // Doch nicht einfrieren: das lange Datum nicht mitnehmen
+    else if(was==='tk'&&l!=='tk'&&!silent){if(tkD!=null&&$('#eDate').value===addDays(90)){$('#eDate').value=tkD;$('#eHint').textContent=''}
+      else if(isNew&&o.ing&&!o.expTouched)$('#eDate').value=defExp(o.ing,l,$('#eName').value);
+      else if(!isNew)$('#eHint').textContent='Nicht mehr tiefgekühlt: Datum prüfen.';tkD=null}}
   stepLbl();
-  $('#eName').oninput=()=>{const v=$('#eName').value,m=match(v);if(m&&m!==o.ing)setIng(m,true);if(isNew&&!o.locTouched&&isTK(v))setLoc('tk')};
+  $('#eName').oninput=()=>{const v=$('#eName').value,m=match(v);if(m&&m!==o.ing)setIng(m,true);if(isNew&&!o.locTouched&&isTK(v))sugBox('tk');
+    if(isNew&&!detT)$('#eDet').open=!!v.trim()&&!o.ing;drawIng();drawOp()};
+  let detT=false;$('#eDet summary').onclick=()=>{detT=true};
   suggest($('#eName'),sugFood(Object.values(K)));
-  $('#eIng').onchange=()=>{setIng($('#eIng').value,false);drawVar()};
+  $('#eIng').onchange=()=>{setIng($('#eIng').value,false);drawVar();drawIng();drawOp()};
   // Variante (Kräuterquark, Fruchtjoghurt …): Hinweis und Freigabe „wie normale Zutat“
   const drawVar=()=>{const v=varOf($('#eName').value,$('#eIng').value),B=$('#eVar');if(!B)return;const ck=$('#eCookOk');if(ck)o.cookOk=ck.checked;
     B.innerHTML=v?`<p class="note varnote">${v==='herzhaft'?'Gewürzte Sorte':'Gesüßte Sorte'} – Rezepte nehmen sie nur als Ersatz bei ${v==='herzhaft'?'herzhaften':'süßen'} Gerichten.</p><label class="tg"><input type="checkbox" id="eCookOk" ${o.cookOk?'checked':''}> Trotzdem wie normale Zutat verwenden</label>`:''};
   drawVar();$('#eName').addEventListener('input',drawVar);
-  $('#eLoc').onclick=e=>{const b=e.target.closest('.seg');if(b){o.locTouched=o.boxTouched=true;setLoc(boxById(b.dataset.b).loc,false,b.dataset.b)}};
+  const drawIng=()=>{const g=$('#eIng').value,v=varOf($('#eName').value,g);$('#eIngN').textContent=(g?K[g].name:'keine')+(v?v==='herzhaft'?' · gewürzt':' · gesüßt':'')};
+  drawIng();
+  const pickBox=id=>{o.locTouched=o.boxTouched=true;$('#eBoxN').textContent='';setLoc(boxById(id).loc,false,id)};
+  if($('#eLoc').tagName==='SELECT')$('#eLoc').onchange=e=>pickBox(e.target.value);else $('#eLoc').onclick=e=>{const b=e.target.closest('.seg');if(b)pickBox(b.dataset.b)};
+  // Vor „geöffnet“ merken, was im Fenster stand; beim Zurückschalten kommt es wieder, außer man hat es inzwischen selbst geändert
+  let op0=null,opT=false;
+  const opFridge=()=>{if(boxCls(o.loc)==='raum'){o.boxTouched=false;setLoc('kuehl',true)}},opKeep=()=>({exp:$('#eDate').value,loc:o.loc,box:o.box,bt:o.boxTouched,et:o.expTouched}),
+    opBack=b=>{if(b&&!o.boxTouched&&o.box!==b.box){setLoc(b.loc,true,b.box);o.boxTouched=b.bt}};
+  // Schalter „Geöffnet“: rechnet mit markOpen an einer Kopie und zeigt Datum und Schrank im Fenster; gespeichert wird erst mit „Speichern“
+  const drawOp=()=>{const b=$('#eOpen');if(!b)return;const inf=typeof openInfo==='function'?openInfo({name:$('#eName').value,ing:$('#eIng').value||null}):null;
+    $('#eOpenW').classList.toggle('hide',!inf&&!o.opened&&!it.opened);b.setAttribute('aria-checked',!!o.opened);
+    $('#eOpenN').textContent=[o.opened?(it.opened?'Seit '+pd(o.opened).toLocaleDateString('de-DE'):''):it.opened?'Datum prüfen: galt für geöffnet':inf?`Hält offen ca. ${inf.days} ${inf.days===1?'Tag':'Tage'}`:'',inf&&(o.opened||!it.opened)?inf.hint:''].filter(Boolean).join(' · ')};
+  if($('#eOpen'))$('#eOpen').onclick=()=>{opT=true;
+    if(o.opened){delete o.opened;if(op0){if($('#eDate').value===op0.set)$('#eDate').value=op0.exp;opBack(op0);op0=null}}
+    else if(it.opened)o.opened=it.opened;
+    else{const t={...o,name:$('#eName').value,ing:$('#eIng').value||null,exp:$('#eDate').value};if(!markOpen(t))return;
+      op0={...opKeep(),set:t.exp};o.opened=t.opened;$('#eDate').value=t.exp;if(t.loc==='kuehl')opFridge()}
+    drawOp()};
+  drawOp();
   $('#eAmt').oninput=()=>{o.amtTouched=true;chkOpen()};
   // Gescannt, aber weniger als die volle Packung: „Ist schon geöffnet“ mit Auswahl, wie lange es noch hält
   const drawOpen=()=>{const b=$('#eOpenBox');if(!b)return;
@@ -1866,14 +1898,15 @@ function editDlg(it,pre){
     b.innerHTML=preOpen?`<div class="lbl">Geöffnet – wie lange hält es noch?</div><div class="quick" id="eOD">${L.map(d=>`<button class="sec${d===rec?' rec':''}" data-od="${d}" aria-pressed="${o.odays===d}">${d} ${d===1?'Tag':'Tage'}</button>`).join('')}</div>
       ${inf?`<p class="note">Empfehlung: ca. ${rec} ${rec===1?'Tag':'Tage'} · ${esc(inf.hint)}</p>`:''}<p class="note"><button class="link" data-od="x">Doch nicht geöffnet</button></p>`
       :`<button class="sec openbtn" data-od="open">Ist schon geöffnet</button><p class="note">Weniger als die volle Packung (${fmtAmt(pack.amt,pack.unit)})</p>`};
+  const notOpen=()=>{preOpen=false;delete o.opened;delete o.odays;$('#eDate').value=op0.exp;o.expTouched=op0.et;opBack(op0);op0=null};
   const setOD=d=>{o.odays=d;$('#eDate').value=addDays(d);o.expTouched=true};
   const chkOpen=()=>{const b=$('#eOpenBox');if(!b)return;const a=pNum($('#eAmt').value);
     const less=a!=null&&a>0&&$('#eUnit').value===pack.unit&&a<pack.amt-1e-9;
-    if(!less&&preOpen){preOpen=false;delete o.opened;delete o.odays;$('#eDate').value=o.exp0||'';drawOpen()}
+    if(!less&&preOpen){notOpen();drawOpen()}
     if(less&&!b.innerHTML)drawOpen();b.classList.toggle('hide',!less)};
-  if($('#eOpenBox')){o.exp0=$('#eDate').value;$('#eOpenBox').onclick=e=>{const t=e.target.closest('[data-od]');if(!t)return;const v=t.dataset.od;
-    if(v==='open'){preOpen=true;o.opened=today();if(o.loc!=='tk')setLoc('kuehl');const inf=typeof openInfo==='function'?openInfo({...o,ing:$('#eIng').value||o.ing}):null;setOD(inf?inf.days:3)}
-    else if(v==='x'){preOpen=false;delete o.opened;delete o.odays;$('#eDate').value=o.exp0||''}
+  if($('#eOpenBox')){$('#eOpenBox').onclick=e=>{const t=e.target.closest('[data-od]');if(!t)return;const v=t.dataset.od;
+    if(v==='open'){op0=opKeep();preOpen=true;o.opened=today();opFridge();const inf=typeof openInfo==='function'?openInfo({...o,ing:$('#eIng').value||o.ing}):null;setOD(inf?inf.days:3)}
+    else if(v==='x')notOpen()
     else setOD(+v);drawOpen()};
     $('#eUnit').addEventListener('change',chkOpen)}
   $('#eDate').oninput=()=>{o.expTouched=true};
@@ -1883,25 +1916,28 @@ function editDlg(it,pre){
       box.innerHTML=L.length?`<div class="lbl">${L.length+1}× im Vorrat</div><ul class="ilist"><li><span class="li-n"><b>${fmtAmt(it.amt,it.unit)}</b> ${esc(boxN(it))}</span><span class="li-s">dieser</span></li>${L.map(x=>`<li><span class="li-n"><b>${fmtAmt(x.amt,x.unit)}</b> ${esc(boxN(x))}${x.exp?' · '+esc(leftShort(left(x.exp),x.exp)):''}</span><button class="x" data-same="${x.id}" aria-label="Eintrag entfernen">${icon('x')}</button></li>`).join('')}</ul><div class="row"><button class="sec" id="eOnly">Nur diesen behalten</button></div>`:''};
     const rm=ids=>{const undo=snapshot();items=items.filter(x=>!ids.includes(x.id));save();renderAll();draw();toast(ids.length>1?ids.length+' Einträge entfernt':'Eintrag entfernt',()=>{undo();if(box.isConnected)draw()})};
     box.onclick=e=>{const b=e.target.closest('[data-same]');if(b)rm([b.dataset.same]);else if(e.target.closest('#eOnly'))rm(sameItems(it).filter(x=>x.id!==it.id).map(x=>x.id))};draw()}
-  if(!isNew)$('#eQ').onclick=e=>{const q=e.target.dataset.q;if(q==null)return;const cur=pNum($('#eAmt').value)||0;
+  // Austragen, „Alles verbraucht“ und Menge 0: immer dieselbe Frage (aufgebraucht oder weggeworfen)
+  const gone=pre=>{const real=items.find(i=>i.id===o.id);if(real)goneDlg(real,pre,()=>editDlg(real))};
+  if(!isNew)$('#eQ').onclick=e=>{const q=e.target.dataset.q;if(q==null)return;if(q==='0'){gone();return}const cur=pNum($('#eAmt').value)||0;
     const u=$('#eUnit').value,full=fromG(o.amt0*unitG(o.unit,o.ing),u,o.ing),st=isCount(u)?1:(u==='g'||u==='ml')?100:.1;
-    const v=q==='full'?roundU(full,u):q==='step'?Math.max(0,Math.round((cur-st)*100)/100):q==='plus'?Math.round((cur+st)*100)/100:q==='0'?0:roundU(cur*.5,u);$('#eAmt').value=String(v).replace('.',',')};
+    const v=q==='full'?roundU(full,u):q==='step'?Math.max(0,Math.round((cur-st)*100)/100):q==='plus'?Math.round((cur+st)*100)/100:roundU(cur*.5,u);$('#eAmt').value=String(v).replace('.',',')};
   $('#eSave').onclick=()=>{
-    const name=$('#eName').value.trim();if(!name){$('#eName').focus();return}
+    const name=$('#eName').value.trim();if(!name){if(!isNew)$('#eDet').open=true;$('#eName').focus();return}
     const amt=pNum($('#eAmt').value),unit=$('#eUnit').value;
-    const undo=snapshot();
     // „Immer im Haus“
-    const st=$('#eStaple').checked,ing=$('#eIng').value||null;
+    const st=$('#eStaple').checked,ing=$('#eIng').value||null,setSt=()=>{
     if(ing&&st&&!staples.some(s=>s.ing===ing))staples.push(stapleDef(ing));
-    if(ing&&!st)staples=staples.filter(s=>s.ing!==ing);
-    if(!isNew&&(amt==null||amt<=0)){items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(name+' ausgetragen',undo);return}
+    if(ing&&!st)staples=staples.filter(s=>s.ing!==ing)};
+    if(!isNew&&(amt==null||amt<=0)){gone(setSt);return}
+    const undo=snapshot();setSt();
     const rec={...o,name:isNew?cleanName(name):name,ing,unit,amt:amt==null||amt<=0?1:amt,exp:$('#eDate').value};
     delete rec.amtTouched;delete rec.expTouched;delete rec.locTouched;delete rec.boxTouched;delete rec.aldi;if(o.boxTouched)boxLearn(ing,o.box);
     {const v=varOf(rec.name,rec.ing),ck=$('#eCookOk');if(v){rec.var=v;rec.cookOk=!!(ck&&ck.checked)}else{delete rec.var;delete rec.cookOk}}
-    delete rec.odays;delete rec.exp0;if(!isNew&&(rec.amt!==it.amt||rec.unit!==it.unit))rec.unitOk=true;
+    delete rec.odays;if(!isNew&&(rec.amt!==it.amt||rec.unit!==it.unit))rec.unitOk=true;
     rec.amt0=isNew?(o.ean&&rec.unit===pack.unit&&rec.amt<pack.amt?pack.amt:rec.amt):isCount(it.unit)!==isCount(unit)?rec.amt:Math.max(rec.amt,roundU(fromG(o.amt0*unitG(it.unit,it.ing||ing),unit,ing),unit));
     // Weniger übrig als vorher: Packung wurde angebrochen
-    const autoOpen=!isNew&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
+    const autoOpen=!isNew&&!opT&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched?markOpen(rec):null;
+    if(autoOpen&&o.boxTouched){rec.loc=o.loc;rec.box=o.box}   // selbst gewählter Schrank bleibt
     if(isNew&&o.ean){prodCache[o.ean]={...(prodCache[o.ean]||{}),name:rec.name,brand:o.brand||'',ing:rec.ing,mine:{amt:rec.amt0,unit:rec.unit}};saveP()}
     if(isNew&&SH){rec.ls=today();if(SH.pid&&items.some(i=>i.id===SH.pid))(SH.pids=SH.pids||[]).push(rec.id);else SH.pid=rec.id;SH.done=true}
     // Gescanntes ALDI-Produkt: Regalpreis zählt wie ein Bon-Preis für Rezeptpreise und Budget (Aktionspreise nicht)
@@ -1909,13 +1945,11 @@ function editDlg(it,pre){
     if(isNew){items.push(rec);recordBuy([rec])}else items[items.findIndex(i=>i.id===o.id)]=rec;
     if(!isNew&&it.ing!==ing)learn(name,{ing,loc:rec.loc});
     if(SH){save();closeD();renderAll();toast(`${name}: ${fmtAmt(rec.amt,rec.unit)} → ${boxN(rec)} · „${SH.name}“ abgehakt`,undo);if(more)scanFor(SH);return}
-    save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo)};
+    save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen||rec.opened&&!it.opened?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo)};
   if(SH){$('#eMore').onclick=()=>{more=true;$('#eSave').click()};
     $('#eTick').onclick=()=>{const undo=snapshot();SH.done=true;save();closeD();renderAll();toast(`„${SH.name}“ abgehakt`,undo)};
     if($('#eAgain'))$('#eAgain').onclick=()=>{closeD();scanFor(SH)}}
-  if($('#eOpen'))$('#eOpen').onclick=()=>{const real=items.find(i=>i.id===o.id);if(!real)return;const undo=snapshot();
-    const inf=markOpen(real);save();closeD();renderAll();if(inf)toast(openMsg(real,inf),undo)};
-  if(!isNew)$('#eDel').onclick=()=>{if(typeof goneDlg==='function'){const real=items.find(i=>i.id===o.id);if(real){goneDlg(real);return}}const undo=snapshot();items=items.filter(i=>i.id!==o.id);save();closeD();renderAll();toast(o.name+' entfernt',undo)};
+  if(!isNew)$('#eDel').onclick=()=>gone();
   if(isNew&&!o.name)setTimeout(()=>{const x=$('#eName');if(x)x.focus()},50);
   if(isNew&&o.ing&&!o.exp)setIng(o.ing,false);
 }
@@ -2505,7 +2539,7 @@ function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return fal
 function subInfo(v){const c=counts();const food=items.filter(i=>!isNF(i.ing)).length,soon=c.expRed+c.expOrange,open=shop.filter(s=>!s.done).length;
   return{rez:'aus deinem Vorrat',pla:plan&&plan.days&&plan.days.length?dDE(plan.start)+'–'+dDE(shiftD(plan.start,plan.n-1)):'noch keiner',ang:activeOffers().length+' Stück',kue:food===1?'1 Artikel':food+' Artikel',chk:soon?soon+' laufen bald ab':'alles im grünen Bereich',ein:open?open+' offen':'nichts offen',heu:'Essen & Trinken',woc:'Verlauf & Schnitt',zie:'Gewicht & Ziel'}[v]||''}
 function openBub(){const S=SECS[secI],b=$('#bub');
-  const act=S.id==='vor'?`<button class="bact" data-a="scan">${icon('scan')}Bon / Barcode scannen</button>`:S.id==='tag'?'':'';
+  const act=S.id==='vor'?`<button class="bact" data-a="scan">${icon('scan')}Barcode scannen</button>`:S.id==='tag'?'':'';
   b.innerHTML=act+`<div class="brow n${S.subs.length}">${S.subs.map(([v,n])=>`<button class="bb" data-v="${v}" aria-current="${v===tabOf(curV)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SUBIC[v]}</svg><b>${n}</b><small>${esc(subInfo(v))}</small></button>`).join('')}</div>`;
   b.classList.remove('hide');b.setAttribute('aria-hidden','false');placeDial()}
 $('#bub').onclick=e=>{const a=e.target.closest('[data-a]');if(a){closeBub();show('kue');$('#scanBtn').click();return}
@@ -2737,19 +2771,26 @@ let waste=load('kk-waste',[]);
 const saveW=()=>{store('kk-waste',waste);if(typeof autoBackup==='function')autoBackup()};
 function wasteEur(i){if(i.price!=null&&i.amt0>0)return i.price*(i.amt/i.amt0);const lp=lastPrice(i.ing||nameKey(i.name));if(!lp)return null;
   const g=lp.amt&&lp.unit?lp.amt*unitG(lp.unit,i.ing):null,gi=i.amt*unitG(i.unit,i.ing);return g&&gi&&i.ing?lp.eur*Math.min(3,gi/g):lp.eur*(i.amt0>0?i.amt/i.amt0:1)}
-function goneDlg(i){
+// pre: läuft beim Austragen mit (z. B. „Immer im Haus“); back: „Abbrechen“ führt zurück ins Artikel-Fenster
+function goneDlg(i,pre,back){
   const exp=left(i.exp)<0;
   openD(`<h2>${esc(i.name)} austragen</h2><p class="note">Wo ist es gelandet?</p>
   <div class="gone"><button class="sec" id="gEat">${icon('check')}<b>Aufgebraucht</b><small>gegessen oder verkocht</small></button>
   <button class="sec ${exp?'pref':''}" id="gWaste">${icon('trash')}<b>Weggeworfen</b><small>${exp?'war abgelaufen':'schlecht geworden'}</small></button></div>
-  <div class="row"><button class="sec" data-close>Abbrechen</button></div>`);
-  const go=w=>{const undo=snapshot(),w0=waste.slice();items=items.filter(x=>x.id!==i.id);
+  <div class="row"><button class="sec" ${back?'id="gBack"':'data-close'}>Abbrechen</button></div>`);
+  if(back)$('#gBack').onclick=back;
+  const go=w=>{const undo=snapshot(),w0=waste.slice();if(pre)pre();items=items.filter(x=>x.id!==i.id);
     if(w){const e=wasteEur(i);waste.push({d:today(),name:i.name,ing:i.ing||null,amt:i.amt,unit:i.unit,part:i.amt0>0?Math.round(i.amt/i.amt0*100)/100:null,eur:e!=null?Math.round(e*100)/100:null,expired:exp});if(waste.length>2000)waste=waste.slice(-2000);saveW()}
     save();closeD();renderAll();toast(i.name+(w?' als weggeworfen erfasst':' ausgetragen'),()=>{undo();waste=w0;saveW();renderAll()})};
   $('#gEat').onclick=()=>go(false);$('#gWaste').onclick=()=>go(true)}
-function renderWaste(){
-  let box=$('#wasteBox');if(!box)return;
-  const m=today().slice(0,7),pm=shiftD(m+'-01',-1).slice(0,7);
+// Check: nur eine Zahlenzeile, die Einzelheiten stehen in der Monatsübersicht
+function renderWaste(){const box=$('#wasteBox');if(!box)return;
+  const L=waste.filter(w=>w.d.slice(0,7)===today().slice(0,7)),e=L.reduce((a,w)=>a+(w.eur||0),0);
+  box.innerHTML=`<button class="wline" id="wasteGo">${icon('trash')}<span>Weggeworfen <small>${pd(today()).toLocaleDateString('de-DE',{month:'long'})}</small></span><b>${L.length}×${e>0?' · '+eur(e):''}</b>${icon('chev','sm')}</button>`;
+  $('#wasteGo').onclick=()=>show('aus')}
+// Einzelheiten zu Weggeworfenem als HTML (ohne eigene Handler: Aufklappen macht <details>). m: Monat JJJJ-MM, sonst der laufende
+function wasteDetails(m){m=m||today().slice(0,7);
+  const pm=shiftD(m+'-01',-1).slice(0,7);
   const cur=waste.filter(w=>w.d.slice(0,7)===m),prev=waste.filter(w=>w.d.slice(0,7)===pm);
   const sum=L=>L.reduce((a,w)=>a+(w.eur||0),0),known=L=>L.filter(w=>w.eur!=null).length;
   const top={};for(const w of waste.filter(w=>w.d>=addDays(-90))){const k=w.ing?K[w.ing].name:w.name;top[k]=(top[k]||0)+1}
@@ -2759,7 +2800,7 @@ function renderWaste(){
   const byP={};for(const w of cur){const k=w.ing&&K[w.ing]?K[w.ing].name:w.name;const r=byP[k]=byP[k]||{n:0,e:0,k:0};r.n++;if(w.eur!=null){r.e+=w.eur;r.k++}}
   const curL=Object.entries(byP).sort((a,b)=>b[1].n-a[1].n||b[1].e-a[1].e);
   const hints=wasteHints();
-  box.innerHTML=`<h3>Weggeworfen</h3><div class="wcard">${curL.length?`<p class="wsum">Diesen Monat weggeworfen: ${curL.slice(0,4).map(([n,r])=>`<b>${r.n}× ${esc(n)}</b>${r.k?' ≈ '+eur(r.e):''}`).join(', ')}${curL.length>4?' …':''}</p>`:''}
+  return`<h3>Weggeworfen</h3><div class="wcard">${curL.length?`<p class="wsum">Im ${esc(mon)}: ${curL.slice(0,4).map(([n,r])=>`<b>${r.n}× ${esc(n)}</b>${r.k?' ≈ '+eur(r.e):''}`).join(', ')}${curL.length>4?' …':''}</p>`:''}
     ${hints.length?`<div class="whints">${hints.map(h=>`<p>💡 ${h}</p>`).join('')}</div>`:''}
     <div class="wnum"><div><b>${cur.length}</b><span>${cur.length===1?'Sache':'Sachen'} im ${esc(mon)}</span></div><div><b>${known(cur)?eur(sum(cur)):'–'}</b><span>${known(cur)<cur.length&&known(cur)?'mind. ':''}Wert</span></div>
     <div><b>${prev.length}</b><span>im Vormonat${known(prev)?' · '+eur(sum(prev)):''}</span></div></div>
@@ -2997,17 +3038,15 @@ goBack=function(){if(gsOpen()&&!ckOpen()&&$('#dlg').classList.contains('hide')){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(gsOpen()||ckOpen())){e.stopImmediatePropagation();goBack()}},true);
 $('#gsBtn').onclick=gSearch;
 
-// Schnellfilter nach Lebensmittel-Art – häufig genutzte stehen vorne
-const VCATN={obst:'Obst',gemuese:'Gemüse',milch:'Milch & Eier',kaese:'Käse',fleisch:'Fleisch & Wurst',fisch:'Fisch',backwaren:'Brot',feinkost:'Fertiges',trocken:'Nudeln & Reis',aufstrich:'Marmelade & Aufstrich',konserven:'Konserven',saucen:'Saucen & Öl',tk:'Tiefkühl'};
-const vCnt=load('kk-vfcnt',{});let vCatAll=false;
-function renderVCat(){const keys=Object.keys(VCATN),base=keys.slice();
-  keys.sort((a,b)=>(vCnt[b]||0)-(vCnt[a]||0)||base.indexOf(a)-base.indexOf(b));
-  const have=new Set(items.map(i=>catOf(i.ing)));
-  const show=vCatAll?keys:keys.filter((k,n)=>n<6||k===vCat);
-  $('#vCat').innerHTML=show.map(k=>`<button class="chip${have.has(k)?'':' dim'}" data-c="${k}" aria-pressed="${k===vCat}">${VCATN[k]}</button>`).join('')+`<button class="chip more" data-m="1">${vCatAll?'Weniger':'Mehr …'}</button>`}
-$('#vCat').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.m){vCatAll=!vCatAll;renderVCat();return}const c=b.dataset.c;
-  if(vCat===c)vCat='';else{vCat=c;vCnt[c]=(vCnt[c]||0)+1;try{localStorage.setItem('kk-vfcnt',JSON.stringify(vCnt))}catch(_){}}
-  renderVorrat()};
+// Kategorie-Zeile im Vorrat: nur was da ist. Häufig genutzte stehen vorne; sortiert wird beim Start, damit beim Tippen nichts springt
+const VCATN={obst:'Obst',gemuese:'Gemüse',milch:'Milch & Eier',kaese:'Käse',fleisch:'Fleisch & Wurst',fisch:'Fisch',backwaren:'Brot',feinkost:'Fertiges',trocken:'Nudeln & Reis',aufstrich:'Marmelade & Aufstrich',konserven:'Konserven',saucen:'Saucen & Öl',tk:'Tiefkühl',suess:'Süßes',getraenke:'Getränke'};
+const vCnt=load('kk-vfcnt',{}),VCATK=Object.keys(VCATN).sort((a,b)=>(vCnt[b]||0)-(vCnt[a]||0));
+function renderVCat(){const have=new Set(items.map(i=>catOf(i.ing))),L=VCATK.filter(k=>have.has(k)),el=$('#vCat');if(!L.includes(vCat))vCat='';
+  el.classList.toggle('hide',!L.length);
+  el.innerHTML=L.map(k=>`<button class="chip" data-c="${k}" aria-pressed="${k===vCat}">${VCATN[k]}${k===vCat?icon('x','sm'):''}</button>`).join('')}
+$('#vCat').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;
+  if(vCat===c)vCat='';else{vCat=c;vCnt[c]=(vCnt[c]||0)+1;store('kk-vfcnt',vCnt);clearTimeout(vqT);vQ='';$('#vQ').value='';$('#vQx').classList.add('hide')}
+  openSw=null;renderVorrat();const n=$(`#vCat [data-c="${c}"]`);if(n){n.focus({preventScroll:true});n.scrollIntoView({block:'nearest',inline:'nearest'})}};
 function renderAll(){renderStat();if(VIEWS[curV])VIEWS[curV]()}
 renderStat();for(const k in VIEWS)VIEWS[k]();
 

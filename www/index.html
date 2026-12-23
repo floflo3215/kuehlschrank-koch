@@ -43,11 +43,9 @@
     <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <div class="segs scroll hide" id="segLoc"></div>
-  <button class="sec bxopen" id="boxBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 11v2M15 11v2"/></svg> Schränke verwalten</button>
-  
-  <details class="fold sfold" id="vFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody"><div class="lbl">Nur zeigen</div><div class="chips wrap" id="vCat"></div></div></details>
+  <div class="chips" id="vCat" role="group" aria-label="Nur eine Kategorie zeigen"></div>
   <div id="kList"></div>
+  <button class="bxopen bxquiet" id="boxBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 11v2M15 11v2"/></svg> Schränke verwalten</button>
 </section>
 
 <!-- ============ Check (Ampel) ============ -->

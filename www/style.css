@@ -348,8 +348,6 @@ button.logo:active{background:rgba(255,255,255,.22)}
 .dxw{z-index:4}
 #dlgIn .row.botact{margin-top:22px}#dlgIn .row.botact button{flex:1}
 
-/* Vorrat-Suche: Lagerort-Reiter treten zurück, solange gesucht wird */
-#segLoc.dim .seg[aria-pressed="true"]{opacity:.55}
 .empty .row{justify-content:center;margin-top:10px}
 /* Geöffnet */
 .itx .d b.open{color:var(--orange);font-weight:700}
@@ -404,14 +402,6 @@ header h1.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 
 main>section.wrap{padding-top:8px}
 body.hasSub main>section>h2:first-child,body.hasSub .shead>h2{display:none}
 body.hasSub .shead{justify-content:flex-end;min-height:0}
-/* Lagerorte im Vorrat: eine schmale, wischbare Leiste statt zwei Reihen Kacheln */
-#segLoc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 0;padding:0 16px}
-#segLoc::-webkit-scrollbar{display:none}
-#segLoc .seg{flex:none;flex-direction:row;gap:6px;min-height:38px;padding:0 12px;border-radius:99px;font-size:13px;white-space:nowrap}
-#segLoc .seg .ic{width:16px;height:16px}
-#segLoc .seg span{hyphens:none;overflow-wrap:normal}
-#segLoc .seg b{font-size:13px;background:color-mix(in srgb,currentColor 14%,transparent);border-radius:99px;padding:0 7px;min-width:20px}
-#segLoc .seg[aria-pressed=true] b{background:rgba(255,255,255,.22)}
 
 /* Kein Kopfbalken mehr: oben nur Unterpunkte (oder Bereichstitel) und Zahnrad */
 h1.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -452,10 +442,8 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .fold .fbody>.lbl:first-child{margin-top:6px}
 .fold .frow{display:none}
 .fold #fPanel{display:block!important;background:none;border:0;padding:0;margin:0}
-.fold #segLoc{margin:8px -12px 0;padding:0 12px}
 .fold .scanrow{margin-bottom:0}
 
-#segLoc.hide{display:none!important}
 /* Vier angepinnte Lagerort-Gruppen (Vorrat) */
 .lgrp{margin-top:10px}
 .lgrp>summary{list-style:none;position:sticky;top:calc(var(--top) + 62px);z-index:5;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;
@@ -529,7 +517,6 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .sortbtn .ic{width:18px;height:18px}
 .lgrp .aisle{margin:10px 4px 4px}
 .sortbtn{min-width:48px;justify-content:center}
-#vSortL:empty{display:none}
 .sortbtn.on{border-color:var(--acc);color:var(--acc)}
 /* Filter klappen unter der Suchleiste auf (statt eigener Zeile) */
 .fold.sfold{margin-top:6px;border:0;background:none}
@@ -538,14 +525,11 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .fold.sfold .fbody{padding:8px 12px 12px}
 @keyframes sfIn{from{opacity:0;transform:translateY(-6px)}}
 .search{position:relative}
-#vSort{flex-wrap:wrap;overflow:visible}
-#vCat .chip.dim{opacity:.45}
-#vCat{flex-wrap:wrap;overflow:visible;padding-left:0}#vCat .chip.more{border-style:dashed}
 
 /* Einheitliche Größen: Schrift 12/13/14/15/17/20/22 px · Knöpfe 46 normal, 38 kompakt, 54 groß */
 button,.btnl{font-size:15px}
 .big{min-height:48px;font-size:15px}
-.mini,.quick button,#toast button,.hs,.chip,.vsrow .chip,.pothers .chip,#segLoc .seg{min-height:38px;font-size:14px;border-radius:99px}
+.mini,.quick button,#toast button,.hs,.chip,.vsrow .chip,.pothers .chip{min-height:38px;font-size:14px;border-radius:99px}
 .mini,.quick button,#toast button{border-radius:12px}
 .stepper button{min-height:36px;min-width:36px}
 .x{min-width:44px;min-height:44px}
@@ -850,6 +834,27 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 /* Ende REZEPTE */
 
 /* ===== Bedienung: VORRAT ===== */
+/* Bestand: Kategorie-Zeile, Schrankgruppen, „Schränke verwalten“ */
+#vCat{margin:10px -16px 0;padding:2px 16px;scroll-padding:0 16px}#vCat .chip{min-height:44px;gap:6px}#vCat .chip .ic{width:16px;height:16px}
+#vQx{width:44px;height:44px;right:3px}
+#kList .mini,#cList .mini,#cSug .chip{min-height:44px}
+.lgrp>summary .gt{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:6px 0}.lgrp>summary .gs{white-space:nowrap}
+.lgrp>summary .gs.old{color:var(--red);background:var(--redbg)}
+.lgrp .swhint{margin:0 4px 6px}.lgrp[open]~.lgrp[open] .swhint{display:none}
+.bxquiet{background:transparent;color:var(--mute);font-size:14px;font-weight:600}
+/* Schränke-Fenster: Reihenfolge */
+.bxrow{display:flex;align-items:center;border-bottom:1px solid var(--line)}.bxrow:last-child{border-bottom:0}.bxrow .bxr{flex:1;border-bottom:0}
+.bxmove{flex:none;width:44px;height:60px;min-height:44px;padding:0;background:transparent;color:var(--mute);border-radius:12px}.bxmove .ic{width:22px;height:22px;transform:rotate(90deg)}.bxmove.up .ic{transform:rotate(-90deg)}
+.bxmove:disabled{opacity:.25}
+@media (max-width:359px){.bxrow .bxr>.ic{display:none}.bxrow .bxr{gap:8px;padding:8px 4px 8px 10px}}
+/* Artikel-Fenster */
+#eQ button,#eD button,#eOD button{min-height:44px}#eD button{min-width:44px;padding:0 8px}
+#eOpenW .swt{margin-top:14px}#eBoxN:empty,#eHint:empty,#eOpenN:empty{display:none}
+#eVar .tg{display:flex;align-items:center;gap:8px;min-height:44px}
+.edm{padding-bottom:0}.edm[open]{padding-bottom:14px}.edm summary span{flex:none}.edm summary small{flex:1;text-align:right;font-size:13px;font-weight:500;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Check: Weggeworfen als eine Zeile */
+.wline{width:100%;justify-content:flex-start;gap:10px;min-height:50px;margin-top:10px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-align:left;font-weight:600}
+.wline span{flex:1}.wline small{font-size:13px;font-weight:500;color:var(--mute)}.wline .ic{flex:none;color:var(--mute)}
 /* Ende VORRAT */
 
 /* ===== Bedienung: EINKAUF ===== */
