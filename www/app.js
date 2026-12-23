@@ -1840,6 +1840,8 @@ function editDlg(it,pre){
   ${isNew?'':nameF}<label class="lbl" for="eIng">Zählt in Rezepten als</label><select id="eIng">${catOpts(o.ing)}</select><div id="eVar"></div></details>
   <div class="row${SH?' hide':''}"><button class="pri" id="${SH?'eSaveX':'eSave'}">${isNew?'Eintragen':'Speichern'}</button>${isNew?'':'<button class="sec danger" id="eDel">Austragen</button>'}<button class="sec" data-close>Abbrechen</button></div>
   ${SH?`<div class="row col"><button class="pri" id="eSave">${VD&&VD.cls!=='ok'&&VD.cls!=='mute'?'Trotzdem abhaken':'Abhaken'} & in den Vorrat</button><button class="sec" id="eMore">Abhaken & noch eins scannen</button><button class="sec" id="eTick">Nur abhaken, nicht in den Vorrat</button>${VD&&VD.cls!=='ok'?'<button class="sec" id="eAgain">Anderes Produkt scannen</button>':''}<button class="sec" data-close>Abbrechen</button></div>`:''}`);
+  // Nach einem Scan steht „Nächstes“ neben „Eintragen“: speichern und gleich weiter scannen
+  if(isNew&&o.ean&&!SH){const b=document.createElement('button');b.className='sec';b.id='eNext';b.setAttribute('aria-label','Eintragen und nächsten Barcode scannen');b.innerHTML=icon('scan')+'Nächstes';b.onclick=()=>{more=true;$('#eSave').click();more=false};$('#eSave').after(b)}
   const setIng=(id,fromName)=>{o.ing=id||null;$('#eIng').value=o.ing||'';$('#eStaple').disabled=!o.ing;$('#eStaple').checked=!!isStaple();
     if(isNew&&o.ing){if(!o.locTouched)sugBox(locOf(o.ing,$('#eName').value));if(!o.expTouched)$('#eDate').value=defExp(o.ing,o.loc,$('#eName').value);
       if(!o.amtTouched){const sz=fromName?sizeOf($('#eName').value):null;if(sz){$('#eAmt').value=String(sz.amt).replace('.',',');$('#eUnit').value=sz.unit}
@@ -1945,7 +1947,7 @@ function editDlg(it,pre){
     if(isNew){items.push(rec);recordBuy([rec])}else items[items.findIndex(i=>i.id===o.id)]=rec;
     if(!isNew&&it.ing!==ing)learn(name,{ing,loc:rec.loc});
     if(SH){save();closeD();renderAll();toast(`${name}: ${fmtAmt(rec.amt,rec.unit)} → ${boxN(rec)} · „${SH.name}“ abgehakt`,undo);if(more)scanFor(SH);return}
-    save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen||rec.opened&&!it.opened?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo)};
+    save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen||rec.opened&&!it.opened?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo);if(more)startScan(lookup)};
   if(SH){$('#eMore').onclick=()=>{more=true;$('#eSave').click()};
     $('#eTick').onclick=()=>{const undo=snapshot();SH.done=true;save();closeD();renderAll();toast(`„${SH.name}“ abgehakt`,undo)};
     if($('#eAgain'))$('#eAgain').onclick=()=>{closeD();scanFor(SH)}}
@@ -1956,7 +1958,7 @@ function editDlg(it,pre){
 
 // ================= Barcode-Scan + Open Food Facts =================
 let qr=null;
-let scanRun=0;
+let scanRun=0,scanCb=null;
 // Die Bibliothek verkleinert den Ausschnitt auf Bildschirmpixel – feine Striche verschwimmen. Hier wird die volle Kameraauflösung genutzt.
 // Braucht disableFlip:true (Spiegeln würde sonst neben die vergrößerte Fläche zeichnen)
 function sharpScan(q){const v=$('#reader video'),c=q.canvasElement,x=q.context,g=q.qrRegion;if(!v||!c||!x||!g||!v.clientWidth)return;
@@ -1965,21 +1967,30 @@ function sharpScan(q){const v=$('#reader video'),c=q.canvasElement,x=q.context,g
 async function stopQr(q){try{await q.stop()}catch(e){}try{q.clear()}catch(e){}}
 async function stopScan(){scanRun++;$('#scan').classList.add('hide');const q=qr;qr=null;if(q&&q.kkReady)await stopQr(q)}   // startet die Kamera noch, schaltet der Start-Code sie ab
 $('#scanX').onclick=stopScan;
+// Licht nur anbieten, wenn die Kamera es kann
+function scanTorch(q){let c=null;try{c=q.getRunningTrackCapabilities()}catch(e){}$('#scanL').classList.toggle('hide',!(c&&c.torch))}
 async function startScan(onCode,msg){
-  if(!window.Html5Qrcode){toast('Scanner konnte nicht geladen werden.');return}
-  const run=++scanRun;
+  const run=++scanRun;scanCb=onCode;$('#scanN').value='';$('#scanL').classList.add('hide');$('#scanL').setAttribute('aria-pressed',false);
   $('#scan').classList.remove('hide');$('#scanMsg').innerHTML=msg||'Barcode in den Rahmen halten';
+  if(!window.Html5Qrcode){$('#scanMsg').textContent='Scanner nicht geladen. Nummer unten eintippen.';return}
   const F=Html5QrcodeSupportedFormats;
   // UPC-E fehlt absichtlich: kommt im deutschen Handel nicht vor und liest halbe EAN-Codes falsch
   const q=qr=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
   let done=false;
   const su=q.setupUi;if(su)q.setupUi=function(...a){su.apply(this,a);sharpScan(this)};   // sobald die Arbeitsfläche angelegt ist
   try{await q.start({facingMode:'environment'},{fps:12,disableFlip:true,videoConstraints:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]},qrbox:(w,h)=>({width:Math.max(50,Math.min(300,w*.85)|0),height:Math.max(50,Math.min(160,h*.4)|0)})},
-      async code=>{if(done)return;done=true;if(navigator.vibrate)navigator.vibrate(60);await stopScan();onCode(code)},()=>{});
-    q.kkReady=true;if(run!==scanRun)await stopQr(q);                    // während des Kamerastarts abgebrochen
-  }catch(err){if(run===scanRun)$('#scanMsg').textContent='Kamera nicht verfügbar. Bitte den Kamerazugriff für die App erlauben.'}
+      async code=>{if(done||run!==scanRun)return;done=true;if(navigator.vibrate)navigator.vibrate(60);await stopScan();onCode(code)},()=>{});
+    q.kkReady=true;if(run!==scanRun)await stopQr(q);else scanTorch(q);                    // während des Kamerastarts abgebrochen
+  }catch(err){if(run===scanRun)$('#scanMsg').textContent='Keine Kamera. Zugriff für die App erlauben oder die Nummer eintippen.'}
 }
-$('#scanBtn').onclick=()=>startScan(lookup);
+$('#scanBtn').onclick=()=>addDlg();
+// Nummer von Hand, wenn der Barcode zerknittert ist: Prüfziffer fängt Tippfehler ab
+const eanOk=c=>/^(\d{8}|\d{12,13})$/.test(c)&&[...c].reverse().reduce((s,x,i)=>s+x*(i%2?3:1),0)%10===0;
+$('#scanF').onsubmit=async e=>{e.preventDefault();const c=$('#scanN').value.replace(/\D/g,'');
+  if(!eanOk(c)){$('#scanMsg').textContent=c?'Nummer stimmt nicht – alle Ziffern unter dem Barcode':'Ziffern unter dem Barcode eintippen';$('#scanN').focus();return}
+  const go=scanCb;$('#scanN').blur();await stopScan();if(go)go(c)};
+$('#scanL').onclick=async()=>{const b=$('#scanL'),v=$('#reader video'),t=v&&v.srcObject&&v.srcObject.getVideoTracks()[0],on=b.getAttribute('aria-pressed')!=='true';if(!t)return;
+  try{await t.applyConstraints({advanced:[{torch:on},{focusMode:'continuous'}]});b.setAttribute('aria-pressed',on)}catch(e){b.classList.add('hide')}};
 // ================= Widget auf dem Startbildschirm =================
 // Empfehlung des Tages (wie oben in den Rezepten) und die Einträge, die zuerst ablaufen. Die Tage rechnet das Widget selbst.
 let wsT=0;
@@ -2347,28 +2358,59 @@ async function ocrText(blob){
   finally{w.terminate()}
 }
 async function handleBon(file){
-  show('ein');prog(.02);
   const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
-  $('#pMsg').textContent=isPdf?'Kassenbon wird gelesen …':'Texterkennung läuft – das dauert beim ersten Mal ein paar Sekunden …';
+  bonShow('load',isPdf?'Kassenbon wird gelesen …':'Texterkennung läuft – das dauert beim ersten Mal ein paar Sekunden …');prog(.02);
+  const run=bonRun;   // geschlossen oder etwas Neues geöffnet: spätes Ergebnis verwerfen
   try{
-    const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file);
+    const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file);if(run!==bonRun)return;
     window.__kkLast=t;curStore=(String(t).match(/\b(netto|lidl|rewe|edeka|aldi|kaufland|penny|norma|globus|marktkauf)\b/i)||[])[1]||'';curStore=curStore&&curStore[0].toUpperCase()+curStore.slice(1).toLowerCase();if(curStore==='Rewe')curStore='REWE';
     const L=parseBon(t,!isPdf);prog(null);
-    if(!L.length){$('#pMsg').textContent='Auf dem Bon wurden keine Artikel gefunden. Tipp: Bon flach hinlegen, gut ausleuchten, ganz ins Bild nehmen.';return}
+    if(!L.length){bonShow('leer',isPdf?'In der Datei stehen keine Artikel mit Preis.':'Bon flach hinlegen, gut ausleuchten, ganz ins Bild nehmen.');return}
     check(L,true);
-  }catch(e){prog(null);$('#pMsg').textContent='Konnte nicht gelesen werden: '+(e.message||e)}
+  }catch(e){if(run===bonRun)bonShow('leer','Konnte nicht gelesen werden: '+(e.message||e))}
 }
 $('#bon').onchange=e=>{const f=e.target.files[0];if(f)handleBon(f);e.target.value=''};
 $('#bonCam').onchange=e=>{const f=e.target.files[0];if(f)handleBon(f);e.target.value=''};
+// Geteiltes: Vorrat oder Liste bleibt dahinter stehen, von woanders geht es zur Liste
+const bonView=()=>show(curV==='kue'?'kue':'ein');
 window.kkSharedFile=json=>{try{const o=JSON.parse(json);const bin=atob(o.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-  closeD();handleBon(new File([u],o.name||'geteilt',{type:o.mime||''}))}catch(e){toast('Geteilte Datei nicht lesbar')}};
+  const f=new File([u],o.name||'geteilt',{type:o.mime||''});closeD();bonAsk(()=>{bonView();handleBon(f)},'Verwerfen, neuen Bon öffnen')}catch(e){toast('Geteilte Datei nicht lesbar')}};
 window.kkSharedPdf=b64=>window.kkSharedFile(JSON.stringify({b64,mime:'application/pdf',name:'bon.pdf'}));
 
-// „Kassenbon“ klappt Foto/PDF/Text auf; nach der Auswahl wieder zu, damit das Ergebnis direkt darunter steht
-const bonOpen=v=>{$('#bonBox').classList.toggle('hide',!v);$('#bonBtn').setAttribute('aria-expanded',!!v)};
-$('#bonBtn').onclick=()=>bonOpen($('#bonBox').classList.contains('hide'));
-$('#bonBox').addEventListener('change',e=>{if(e.target.type==='file')bonOpen(false)});
-document.addEventListener('kk-view',()=>{if(!diff.length&&$('#ocrBar').classList.contains('hide'))$('#pMsg').textContent=''});
+// ----- Hinzufügen: ein Fenster für alle Wege in den Vorrat; „Kassenbon“ im Einkauf zeigt dieselben Kacheln ohne Barcode -----
+const ADDW={scan:['scan','Barcode scannen'],cam:['cam','Kassenbon fotografieren'],file:['doc','PDF / Bild'],text:['copy','Liste / Text einfügen'],hand:['edit','Von Hand']};
+const addTiles=L=>`<div class="addg">${L.map((k,n)=>`<button class="${n?'sec':'pri'} addt" data-add="${k}">${icon(ADDW[k][0])}<span>${ADDW[k][1]}</span></button>`).join('')}</div>`;
+const addDlg=bon=>openD(`<h2>${bon?'Kassenbon':'Hinzufügen'}</h2>`+addTiles(bon?['cam','file','text']:['scan','cam','file','text','hand']));
+// Kamera und Dateiauswahl lassen das Fenster offen: wer dort abbricht, steht wieder vor den Kacheln
+document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const k=b.dataset.add;
+  if(k==='cam')$('#bonCam').click();else if(k==='file')$('#bon').click();else if(k==='text')bonShow('text');
+  else{closeD();if(bonVis())bonEnd();if(k==='scan')startScan(lookup);else editDlg(null)}});
+$('#bonBtn').onclick=()=>addDlg(true);
+
+// ----- Fenster „Einkauf prüfen“: text = Eingabe, load = wird gelesen, res = Ergebnis, leer = nichts gefunden -----
+let bonM='',bonRun=0,bonChg=null,bonSeen=null,bonF=null,bonOwn=false,bonLate=false;
+const bonPin=new WeakMap(),bonExp=new WeakSet(),bonVis=()=>!$('#bonW').classList.contains('hide');
+function bonShow(m,msg){const W=$('#bonW');bonRun++;bonM=m;
+  if(m!=='res')closeD();
+  if(!bonVis()){bonF=document.activeElement;W.classList.remove('hide');$('#toast').classList.add('hide')}
+  if(m!=='load')prog(null);
+  $('#bonT').textContent={text:'Liste einfügen',load:'Wird gelesen',res:'Einkauf prüfen',leer:'Nichts gefunden'}[m];
+  $('#pMsg').textContent=msg||'';$('#pTxtBox').classList.toggle('hide',m!=='text');
+  for(const i of['#bonS','#pDo'])$(i).classList.toggle('hide',m!=='res');
+  if(m!=='res'){diff=[];$('#pList').innerHTML='';$('#pDup').classList.add('hide')}
+  $('#bonN').classList.toggle('hide',m!=='leer');$('#bonN').innerHTML=m==='leer'?addTiles(['cam','file','text','hand']):'';
+  $('#bonB').scrollTop=0;(m==='text'?$('#pTxt'):W).focus({preventScroll:true})}
+function bonEnd(){bonRun++;prog(null);diff=[];dupBon=null;curBonKeys=null;bonM='';$('#pList').innerHTML='';$('#bonW').classList.add('hide');if(bonF&&bonF.isConnected)bonF.focus({preventScroll:true});bonF=null}
+const bonDirty=()=>bonVis()&&bonM==='res'&&diff.length>0&&bonChg===diff;
+// go: was nach dem Verwerfen kommt (z. B. ein neu geteilter Bon); ohne Änderungen ohne Nachfrage
+function bonAsk(go,yes){if(!bonDirty()){go();return}
+  openD(`<h2>Änderungen verwerfen?</h2><div class="row"><button class="pri" id="bkStay">Weiter prüfen</button><button class="sec danger" id="bkDrop">${yes||'Verwerfen'}</button></div>`);
+  $('#bkStay').onclick=closeD;$('#bkDrop').onclick=()=>{closeD();go()}}
+function bonClose(){if(bonM!=='res'){bonEnd();return}
+  if(bonDirty()){bonAsk(()=>{bonEnd();$('#pTxt').value=''});return}
+  const s=[diff,dupBon,curBonKeys,curStore,window.__kkLast];bonEnd();$('#pTxt').value='';
+  toast('Einkauf nicht übernommen',()=>{[diff,dupBon,curBonKeys,curStore,window.__kkLast]=s;renderDiff()})}
+$('#bonX').onclick=bonClose;
 
 let diff=[],dupBon=null,curBonKeys=null,curStore='';
 function check(lines,fromBon){
@@ -2402,26 +2444,48 @@ function check(lines,fromBon){
   if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&d.tax!=='A').slice(0,8);
     unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=locOf(g,d.name);d.exp=defExp(g,d.loc,d.name);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
 }
+// Gruppe eines Artikels. Wer selbst zuordnet, behält den Artikel an seiner Stelle (bonPin), sonst springt er beim Ändern weg
+const bonG=d=>isNF(d.ing)?'nf':!d.ing?'unk':d.sure||d.changed?'ok':'gs';
+const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',fmtAmt(d.amt,d.unit),boxN(d),d.exp?'bis\u00a0'+(left(d.exp)>300?d.exp.slice(5,7)+'/'+d.exp.slice(0,4):dDE(d.exp)):''].filter(Boolean).join(' · ');
+function bonCount(){const n={ok:0,gs:0,unk:0,nf:0};for(const d of diff)n[bonG(d)]++;const t=diff.filter(d=>d.take).length,rest=!t&&curBonKeys&&!dupBon;
+  $('#bonS').innerHTML=[['ok','erkannt'],['gs','unsicher'],['unk','nicht erkannt']].map(([g,l])=>`<button class="bst ${g}" data-g="${g}" ${n[g]?'':'disabled'}><b>${n[g]}</b> ${l}</button>`).join('');
+  const b=$('#pTake');b.textContent=t?t+' übernehmen':rest?'Nur Liste und Ausgaben':'Nichts ausgewählt';b.disabled=!t&&!rest;return n}
 function renderDiff(){
-  const nRec=diff.filter(d=>d.ing).length,nRez=diff.filter(d=>d.ing&&IN_RECIPES.has(d.ing)).length,nNon=diff.filter(d=>catOf(d.ing)==='nonfood').length;
+  if(!diff.length){bonShow('leer','Keine Artikel im Text gefunden.');return}
+  const P=$('#pList'),B=$('#bonB'),ae=document.activeElement,inP=P.contains(ae);
+  // Online-Vorschlag kommt an, während gerade getippt oder ausgewählt wird: erst danach neu zeichnen
+  if(diff===bonSeen&&bonVis()&&!bonOwn&&inP&&/^(SELECT|INPUT)$/.test(ae.tagName)&&ae.type!=='checkbox'){bonLate=true;bonCount();return}
+  bonLate=false;const y=B.scrollTop,fo=inP&&Object.entries(ae.dataset)[0],neu=diff!==bonSeen||!bonVis();
+  if(neu){bonSeen=diff;bonShow('res')}
   $('#pDup').classList.toggle('hide',!dupBon);
-  if(dupBon)$('#pDup').innerHTML=`<b>Dieser Bon wurde schon eingelesen</b> – am ${esc(pd(dupBon.d).toLocaleDateString('de-DE'))} mit ${dupBon.k.length} Artikeln. Damit nichts doppelt im Vorrat landet, ist nichts angehakt. Wenn du wirklich noch einmal dasselbe gekauft hast, hake die Artikel an.`;
-  const nFood=diff.length-nNon,nFoodRec=nRec-nNon;
-  $('#pMsg').textContent=diff.length?`${diff.length} Artikel gelesen: ${nFood} Lebensmittel, davon ${nFoodRec} erkannt (${nRez} kommen in Rezepten vor)${nNon?`. ${nNon} nicht essbare Artikel aussortiert`:''}. Zuordnung prüfen, Haken setzen, übernehmen.`:'Keine Produkte gefunden.';
-  const row=(d,k)=>{const tag=d.changed?(d.ing?['','zugeordnet']:['unk','nicht in Rezepten']):d.sure?['','erkannt']:d.guess?['gs',d.off?'Vorschlag (online)':'ähnlich?']:['unk','unbekannt'];
+  if(dupBon)$('#pDup').innerHTML=`<b>Schon eingelesen</b> am ${esc(pd(dupBon.d).toLocaleDateString('de-DE'))} (${dupBon.k.length} Artikel). Deshalb ist nichts angehakt. <button class="sec" id="bonAll">Trotzdem anhaken</button>`;
+  const n=bonCount(),L={unk:[],gs:[],ok:[],nf:[]};diff.forEach((d,k)=>L[bonPin.get(d)||bonG(d)].push(k));
+  const row=(k,g)=>{const d=diff[k],x=bonExp.has(d),sel=g==='unk'||g==='gs',tags=[d.changed&&d.ing?['','zugeordnet']:d.guess&&d.off&&!d.changed?['gs','online']:0,d.lines>1?['multi',d.lines+'× auf dem Bon']:0,d.there?['old','schon da']:0].filter(Boolean),
+      ing=`<select data-m="${k}" aria-label="Zutat für ${esc(d.name)}" ${sel||x?'':'data-lazy="1"'}>${sel||x?catOpts(d.ing,sel?'Zutat wählen …':undefined):`<option value="${d.ing||''}" selected>${d.ing?esc(K[d.ing].name):''}</option>`}</select>`,
+      st=u=>esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing)+u,d.unit),d.unit));
     return`<div class="df ${d.take?'':'off'}">
-    <label class="dtop"><input type="checkbox" data-k="${k}" ${d.take?'checked':''}><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}${d.ing?`<small>${esc(K[d.ing].name)} · ${esc(catName(d.ing))}</small>`:''}${curBonKeys&&fromList(d)?`<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>`:d.there&&d.ing?`<small class="have">Schon im Vorrat: ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing),d.unit),d.unit))} → danach ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing)+d.amt,d.unit),d.unit))}</small>`:''}</span><span class="tag ${tag[0]}">${tag[1]}</span>${d.lines>1?`<span class="tag multi">${d.lines}× auf dem Bon</span>`:''}${d.bought>=2?`<span class="tag often">oft gekauft (${d.bought}×)</span>`:''}${d.there?'<span class="tag old">schon da</span>':''}</label>
-    <div class="dctl">
-      <select data-m="${k}" aria-label="Zutat">${catOpts(d.ing)}</select>
-      <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
+    <div class="dtop"><label class="dck"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen"></label>
+      <button class="dmo" data-x="${k}" aria-expanded="${x}"><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}<small>${esc(bonLine(d))}</small></span>${tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}${icon('chev','sm')}</button></div>
+    ${sel?ing:''}<div class="dctl${x?'':' hide'}">${sel?'':ing}
       <span class="amt sm"><input data-a="${k}" inputmode="decimal" value="${String(d.amt).replace('.',',')}" aria-label="Menge"><select data-u="${k}" aria-label="Einheit">${unitOpts(d.unit)}</select></span>
+      <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
       <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Haltbar bis">
+      ${curBonKeys&&fromList(d)?'<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>':d.there&&d.ing?`<small class="have">Im Vorrat: ${st(0)} → danach ${st(d.amt)}</small>`:''}${d.ing?`<small>${esc(catName(d.ing))}${d.bought>=2?` · ${d.bought}× gekauft`:''}</small>`:''}
     </div></div>`};
-  const idx=diff.map((d,k)=>k),fk=idx.filter(k=>!isNF(diff[k].ing)),nk=idx.filter(k=>isNF(diff[k].ing));
-  $('#pList').innerHTML=fk.map(k=>row(diff[k],k)).join('')+(nk.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Aussortiert: nicht essbar <b>${nk.length}</b><small>Drogerie, Haushalt, Tierfutter, Tüten … – kommt nicht in den Vorrat, wird aber auf der Einkaufsliste abgehakt. Falsch aussortiert? Aufklappen und Zuordnung ändern.</small></summary>${nk.map(k=>row(diff[k],k)).join('')}</details>`:'');
-  $('#pDo').classList.toggle('hide',!diff.length);
+  const grp=(g,t)=>L[g].length?`<section class="bgr" id="bg-${g}"><h3>${t} ${n[g]?`<b>${n[g]}</b>`:icon('check','sm')}</h3>${L[g].map(k=>row(k,g)).join('')}</section>`:'';
+  P.innerHTML=grp('unk','Nicht erkannt')+grp('gs','Unsicher')+grp('ok','Erkannt')+(L.nf.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Nicht essbar <b>${L.nf.length}</b><small>Kommt nicht in den Vorrat, hakt aber die Einkaufsliste ab</small></summary>${L.nf.map(k=>row(k,'nf')).join('')}</details>`:'');
+  if(!neu){B.scrollTop=y;if(fo){const f=$(`#pList [data-${fo[0]}="${fo[1]}"]`);if(f)f.focus({preventScroll:true})}}
 }
-$('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/));if(diff.length)bonOpen(false)};
+$('#bonS').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;
+  const s=$('#bg-'+b.dataset.g)||[...$$('#pList .df')].find(x=>bonG(diff[x.querySelector('[data-k]').dataset.k])===b.dataset.g);if(s)$('#bonB').scrollTop+=s.getBoundingClientRect().top-$('#bonB').getBoundingClientRect().top-4};
+$('#pDup').onclick=e=>{if(!e.target.closest('#bonAll'))return;for(const d of diff)if(d.ing&&!isNF(d.ing))d.take=true;bonChg=diff;renderDiff()};
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const d=diff[b.dataset.x],x=!bonExp.has(d),R=b.closest('.df'),m=R.querySelector('[data-lazy]');
+  if(x)bonExp.add(d);else bonExp.delete(d);b.setAttribute('aria-expanded',x);R.querySelector('.dctl').classList.toggle('hide',!x);
+  if(x&&m){m.innerHTML=catOpts(d.ing);delete m.dataset.lazy}});
+// Vor dem Ändern (capture): Platz festhalten, Ergebnis als geändert merken. Danach: Zähler und Kurzzeile nachziehen
+$('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.k??s.m??s.l??s.u??s.a??s.e;if(k==null)return;const d=diff[k];bonChg=diff;bonOwn=true;setTimeout(()=>{bonOwn=false});if(s.m!=null&&!bonPin.has(d))bonPin.set(d,bonG(d))},true);
+$('#pList').addEventListener('focusout',()=>{if(bonLate)setTimeout(()=>{if(bonLate&&diff.length&&bonVis())renderDiff()},400)});
+$('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/))};
 $('#pList').addEventListener('toggle',e=>{if(e.target.id==='bNF')nfOpenB=e.target.open},true);
 $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
   if(ds_.k!=null){diff[ds_.k].take=t.checked;t.closest('.df').classList.toggle('off',!t.checked)}
@@ -2430,6 +2494,7 @@ $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
   if(ds_.l!=null){const d=diff[ds_.l];d.box=t.value;d.loc=boxById(d.box).loc;d.locChanged=true;if(d.loc==='tk'&&d.exp&&left(d.exp)<30){d.exp=addDays(90)}renderDiff()}
   if(ds_.u!=null){const d=diff[ds_.u],nu=t.value;d.amt=roundU(fromG(d.amt*unitG(d.unit,d.ing),nu,d.ing),nu);d.unit=nu;renderDiff()}
   if(ds_.m!=null){const d=diff[ds_.m];d.ing=t.value||null;d.changed=true;if(d.ing){if(!d.locChanged){delete d.box;d.loc=locOf(d.ing,d.name)}d.exp=defExp(d.ing,d.loc,d.name);d.take=catOf(d.ing)!=='nonfood';if(!sizeOf(d.name)){d.unit=defUnit(d.ing)}}renderDiff()}};
+$('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.a??s.e;if(k!=null&&diff[k])e.target.closest('.df').querySelector('.dn small').textContent=bonLine(diff[k]);if(diff.length)bonCount()});
 $('#pTake').onclick=()=>{
   const undo=snapshot();
   diff.filter(d=>d.changed||d.locChanged||(d.off&&d.take)).forEach(d=>learn(d.name,{ing:d.ing,loc:d.loc}));
@@ -2447,9 +2512,8 @@ $('#pTake').onclick=()=>{
   const same=(a,b)=>words(a).some(x=>words(b).some(y=>x===y||x.endsWith(y)||y.endsWith(x)||(x.length>=7&&y.startsWith(x))||(y.length>=7&&x.startsWith(y))));
   let ticked=0;for(const s of shop){if(s.done)continue;const si=s.ing||match(s.name);
     if(add.some(a=>(s.ing&&!isNF(s.ing)&&a.ing===s.ing)||nameKey(a.name)===nameKey(s.name))||((!si||isNF(si))&&nf.some(d=>same(d.name,s.name)))){s.done=true;ticked++}}
-  save();diff=[];dupBon=null;curBonKeys=null;$('#pDup').classList.add('hide');$('#pList').innerHTML='';$('#pDo').classList.add('hide');$('#pTxt').value='';
-  $('#pMsg').textContent=add.length+' Produkte eingetragen'+(ticked?`, ${ticked} auf der Einkaufsliste abgehakt`:'')+(swapped?`, ${swapped} davon standen schon von der Liste im Vorrat und wurden ersetzt`:'')+'.';renderAll();
-  toast(add.length+' Produkte eingetragen',undo)};
+  save();bonEnd();$('#pTxt').value='';renderAll();
+  toast([add.length?add.length+' Artikel'+' im Vorrat':'Eingelesen',ticked?ticked+' abgehakt':'',swapped?swapped+' ersetzt':''].filter(Boolean).join(' · '),undo)};
 
 // ================= Einstellungen (Zahnrad): Geschmack, Sicherung, App =================
 async function bkExport(){
@@ -2539,7 +2603,7 @@ function closeBub(){const b=$('#bub');if(b.classList.contains('hide'))return fal
 function subInfo(v){const c=counts();const food=items.filter(i=>!isNF(i.ing)).length,soon=c.expRed+c.expOrange,open=shop.filter(s=>!s.done).length;
   return{rez:'aus deinem Vorrat',pla:plan&&plan.days&&plan.days.length?dDE(plan.start)+'–'+dDE(shiftD(plan.start,plan.n-1)):'noch keiner',ang:activeOffers().length+' Stück',kue:food===1?'1 Artikel':food+' Artikel',chk:soon?soon+' laufen bald ab':'alles im grünen Bereich',ein:open?open+' offen':'nichts offen',heu:'Essen & Trinken',woc:'Verlauf & Schnitt',zie:'Gewicht & Ziel'}[v]||''}
 function openBub(){const S=SECS[secI],b=$('#bub');
-  const act=S.id==='vor'?`<button class="bact" data-a="scan">${icon('scan')}Barcode scannen</button>`:S.id==='tag'?'':'';
+  const act=S.id==='vor'?`<button class="bact" data-a="scan">${icon('plus')}Hinzufügen</button>`:S.id==='tag'?'':'';
   b.innerHTML=act+`<div class="brow n${S.subs.length}">${S.subs.map(([v,n])=>`<button class="bb" data-v="${v}" aria-current="${v===tabOf(curV)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SUBIC[v]}</svg><b>${n}</b><small>${esc(subInfo(v))}</small></button>`).join('')}</div>`;
   b.classList.remove('hide');b.setAttribute('aria-hidden','false');placeDial()}
 $('#bub').onclick=e=>{const a=e.target.closest('[data-a]');if(a){closeBub();show('kue');$('#scanBtn').click();return}
@@ -2585,6 +2649,7 @@ $('#dial').classList.add('noanim');placeDial();renderSub();requestAnimationFrame
 function goBack(){
   if(!$('#scan').classList.contains('hide')){stopScan();return true}
   if(!$('#dlg').classList.contains('hide')){closeD();return true}
+  if(bonVis()){bonClose();return true}
   if(closeBub())return true;
   if(closeSw())return true;
   const cur=$$('main>section').find(s=>!s.classList.contains('hide'));
@@ -3051,7 +3116,7 @@ function renderAll(){renderStat();if(VIEWS[curV])VIEWS[curV]()}
 renderStat();for(const k in VIEWS)VIEWS[k]();
 
 // Geteilter Text (Einkaufszettel) aus einer anderen App; MainActivity ruft das auf
-window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();show('ein');$('#pTxtBox').open=true;$('#pTxt').value=text;check(text.split(/\n|;|,(?=\s*\D)/))};
+window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();bonAsk(()=>{bonView();$('#pTxt').value=text;check(text.split(/\n|;|,(?=\s*\D)/))},'Verwerfen, neue Liste öffnen')};
 
 // Nach Neuinstallation: Sicherung aus „Dokumente“ anbieten
 if(FS&&!items.length){FS.readFile({path:BK_PATH,directory:'DOCUMENTS',encoding:'utf8'}).then(r=>{
