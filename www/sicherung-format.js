@@ -3,7 +3,7 @@
 // Regel für Änderungen: Felder nie umdeuten. Neue Felder dazuschreiben und hier beschreiben;
 // bei einem Umbau BK_FORMAT_VERSION erhöhen und in BK_AENDERUNGEN festhalten, was sich geändert hat.
 const BK_FORMAT='kuehlschrank-koch-sicherung';
-const BK_FORMAT_VERSION=12;
+const BK_FORMAT_VERSION=13;
 const BK_AENDERUNGEN=[
  [1,'Erste Sicherungen: nur Vorrat (items) und Produkte, alles auf oberster Ebene.'],
  [2,'Dazu: Stammartikel, Einkaufsliste, Kaufverlauf, Kassenbons.'],
@@ -16,12 +16,13 @@ const BK_AENDERUNGEN=[
  [9,'Dazu: „ratings“ (Sterne, zuletzt gekocht). Einkaufsliste: „fix“, „m“ und „pid“. Vorrat: „ls“. Neue Einstellung „toStock“.'],
  [10,'Dazu: „spend“ (Ausgaben je Kassenbon). Weggeworfen: „part“ (angebrochener Anteil).'],
  [11,'Dazu: „budget“ (Betrag, Zeitraum, für wen, wofür).'],
- [12,'Vorrat: „var“ (herzhaft/suess = gewürzte bzw. gesüßte Sorte wie Kräuterquark) und „cookOk“ (trotzdem wie normale Zutat verwenden); Produkte: „aldi“ (ALDI-Regalpreis zum Barcode).']
+ [12,'Vorrat: „var“ (herzhaft/suess = gewürzte bzw. gesüßte Sorte wie Kräuterquark) und „cookOk“ (trotzdem wie normale Zutat verwenden); Produkte: „aldi“ (ALDI-Regalpreis zum Barcode).'],
+ [13,'Eigene Schränke: Vorrat hat „box“ (Schrank). Neue Einstellungen „schraenke“ und „schrankMerk“. „loc“ bleibt und gibt die Art der Lagerung an.']
 ];
 const BK_LIESMICH=[
  'Diese Datei ist eine Sicherung der App „Kühlschrank-Koch“. Sie ist reines JSON (UTF-8) und kann mit jedem Texteditor gelesen werden.',
  'Wo: Die App schreibt sie automatisch nach jeder Änderung nach Dokumente/KuehlschrankKoch/sicherung.json. „Sicherung jetzt speichern“ legt zusätzlich eine datierte Kopie sicherung-JJJJ-MM-TT.json an.',
- 'Was: Alles, was du in der App eingibst, steht unter „daten“. „aufbau“ erklärt jeden Teil und jedes Feld, „verzeichnisse“ übersetzt Kürzel (Lagerorte, Zutaten-IDs, Nährwert-Spalten) in Klartext.',
+ 'Was: Alles, was du in der App eingibst, steht unter „daten“. „aufbau“ erklärt jeden Teil und jedes Feld, „verzeichnisse“ übersetzt Kürzel (Lagerorte, Schränke, Zutaten-IDs, Nährwert-Spalten) in Klartext.',
  'Wie: Datumsangaben sind JJJJ-MM-TT (Ortszeit), Zeitpunkte ISO 8601 (UTC). Mengen stehen in der jeweils angegebenen Einheit; Nährwertlisten folgen der Spaltenreihenfolge in verzeichnisse.naehrwertSpalten.',
  'Laden: Die App liest Sicherungen aller Formatversionen (1 bis aktuell). Unbekannte Felder aus neueren Versionen werden beim Laden übersprungen, aber in Vorratseinträgen unverändert mitgeführt.',
  'Nicht enthalten: Angebots-Prospekte aus dem Internet (werden neu geladen) und reine Anzeige-Zustände.'
@@ -30,7 +31,7 @@ const BK_LIESMICH=[
 const BK_AUFBAU={
  items:['Vorrat: alles, was gerade im Haus ist (eine Zeile je Packung/Eintrag).','Vorrat › Bestand',{
   id:'eindeutige Kennung des Eintrags',name:'Anzeigename (z. B. vom Kassenbon)',ing:'Zutat für Rezepte, siehe verzeichnisse.zutaten (null = ohne Zuordnung)',
-  loc:'Lagerort, siehe verzeichnisse.lagerorte',amt:'aktuelle Restmenge in „unit“',amt0:'Menge beim Eintragen (für den Füllstand)',unit:'Einheit, siehe verzeichnisse.einheiten',
+  loc:'Art der Lagerung, siehe verzeichnisse.lagerorte',box:'Schrank, siehe verzeichnisse.schraenke',amt:'aktuelle Restmenge in „unit“',amt0:'Menge beim Eintragen (für den Füllstand)',unit:'Einheit, siehe verzeichnisse.einheiten',
   exp:'haltbar bis (JJJJ-MM-TT, leer = ohne Datum)',added:'eingetragen am (JJJJ-MM-TT)',opened:'geöffnet am (JJJJ-MM-TT); fehlt = ungeöffnet',
   price:'bezahlter Preis in Euro für diese Zeile des Kassenbons (alle Stück zusammen)',store:'Laden laut Kassenbon',rest:'nur bei Resten: {rid: Rezept-ID, name: Rezeptname, n: Nährwerte je Portion (Reihenfolge = naehrwertSpalten)}; Menge in Portionen',
   ls:'über die Einkaufsliste in den Vorrat gekommen am (JJJJ-MM-TT); ein Kassenbon ersetzt den Eintrag',ean:'Barcode, falls gescannt',var:'herzhaft oder suess, wenn es eine gewürzte bzw. gesüßte Sorte ist (z. B. Kräuterquark, Fruchtjoghurt); Rezepte nehmen sie dann nur als passenden Ersatz',cookOk:'true = trotzdem wie die normale Zutat verwenden',brand:'Marke, falls bekannt',nut:'Nährwerte je 100 g aus Open Food Facts: kcal, p = Eiweiß, ch = Kohlenhydrate, f = Fett (g)'}],
@@ -57,7 +58,7 @@ const BK_AUFBAU={
  budget:['Budget für die Rezeptvorschläge.','Einkauf › Angebote › Budget',{amt:'Betrag in Euro',per:'woche oder monat',who:'alle (zusammen) oder person',scope:'gerichte (nur geplante Gerichte) oder alles (gesamter Einkauf)'}],
  spend:['Ausgaben: ein Eintrag je eingelesenem Kassenbon.','Einkauf › Ausgaben',{id:'Kennung',d:'Einkaufsdatum laut Bon',store:'Laden',total:'Summe in Euro',cats:'Euro je Bereich (obst, fleisch, milch, brot, vorrat, suess, getraenke, nonfood, rest)',n:'Anzahl Artikelzeilen',est:'true = aus älteren Preisen nachgebildet'}],
  prices:['Preise vom Kassenbon je Zutat bzw. Produktname (höchstens 12 je Eintrag).','Einkauf (Preis-Hinweise)',{'<Zutat-ID oder Name>':'Liste {d: Datum, eur: Preis je Packung/Stück, amt + unit: Packungsgröße, store: Laden, name: Name auf dem Bon}'}],
- settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{tasteSet:'Von Hand festgelegter Geschmack: {Zutat-ID: 1 mag ich | -1 mag ich weniger | 0 egal}',taste:'Gelernter Geschmack: Liste [Rezept-ID, s = weitergeblättert | o = geöffnet | k = gekocht/gegessen, Tag seit 1.1.1970]',noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',toStock:'true = Abgehaktes auf der Einkaufsliste kommt direkt in den Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
+ settings:['Einstellungen.','Zahnrad bzw. Filterzeilen',{schraenke:'Schränke: Liste {id, name, loc = Art der Lagerung (kuehl, tk = tiefgekühlt, sonst ungekühlt)}; fehlt = die fünf Standard-Orte',schrankMerk:'zuletzt von Hand gewählter Schrank je Zutat: {Zutat-ID: Schrank-ID}',tasteSet:'Von Hand festgelegter Geschmack: {Zutat-ID: 1 mag ich | -1 mag ich weniger | 0 egal}',taste:'Gelernter Geschmack: Liste [Rezept-ID, s = weitergeblättert | o = geöffnet | k = gekocht/gegessen, Tag seit 1.1.1970]',noOff:'Personen-IDs, deren „isst nicht“ bei den Rezepten gerade nicht berücksichtigt wird',diet:'Ernährungs-Filter (Liste: veg, vegan, pesc, …)',base:'Grundlage-Filter (Liste)',time:'Dauer-Filter',toStock:'true = Abgehaktes auf der Einkaufsliste kommt direkt in den Vorrat',offersMk:'gewählte Märkte bei den Angeboten',offersScan:'selbst eingelesene Angebote'}]
 };
 const BK_NAEHRWERTE=[['kcal','Energie','kcal'],['water','Wasser','g'],['p','Eiweiß','g'],['f','Fett','g'],['ch','Kohlenhydrate','g'],['fib','Ballaststoffe','g'],['alc','Alkohol','g'],
  ['vita','Vitamin A','µg'],['vitd','Vitamin D','µg'],['vite','Vitamin E','mg'],['vitk','Vitamin K','µg'],['b1','Vitamin B1','mg'],['b2','Vitamin B2','mg'],['nia','Niacin','mg'],

@@ -1,7 +1,7 @@
 # Kühlschrank-Koch (Android-App)
 
 Schlägt einfache Rezepte aus dem Kühlschrankinhalt vor. Zutaten, die bald ablaufen, kommen zuerst.
-Vorrat getrennt nach **Kühlschrank, Speisekammer, Tiefkühler, Süßigkeiten** mit Mengen (verbraucht/übrig), **Portionen** mit umgerechneten Mengen, **Ampel-Check** (läuft ab / knapp / leer) mit Stammartikeln fürs Frühstück, Einkaufsliste, Kassenbon als **Foto oder PDF** (Texterkennung offline, Abkürzungen werden erraten und Korrekturen gelernt), Barcode-Scan mit Nährwerten aus Open Food Facts, automatische Sicherung unter **Dokumente/KuehlschrankKoch**. Nicht Essbares (Drogerie, Haushalt, Tierfutter) wird beim Bon-Einlesen aussortiert; Mehrfachkäufe werden zusammengefasst, doppelt eingelesene Bons erkannt und oft Gekauftes als Stammartikel vorgeschlagen.
+Vorrat getrennt nach **eigenen Schränken** (frei benennbar, Standard: Kühlschrank, Speisekammer, Tiefkühler, Süßigkeiten, Getränke) mit Mengen (verbraucht/übrig), **Portionen** mit umgerechneten Mengen, **Ampel-Check** (läuft ab / knapp / leer) mit Stammartikeln fürs Frühstück, Einkaufsliste, Kassenbon als **Foto oder PDF** (Texterkennung offline, Abkürzungen werden erraten und Korrekturen gelernt), Barcode-Scan mit Nährwerten aus Open Food Facts, automatische Sicherung unter **Dokumente/KuehlschrankKoch**. Nicht Essbares (Drogerie, Haushalt, Tierfutter) wird beim Bon-Einlesen aussortiert; Mehrfachkäufe werden zusammengefasst, doppelt eingelesene Bons erkannt und oft Gekauftes als Stammartikel vorgeschlagen.
 
 ## APK installieren
 
