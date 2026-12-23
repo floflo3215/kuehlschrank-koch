@@ -64,7 +64,6 @@ main>section.wrap{padding-top:22px;padding-bottom:18px}
 .chips,.bar2{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .bar2:empty{display:none}
 .bar2>.chips{overflow:visible;flex:none}
-#fIng:not(:empty){margin-top:12px}
 .chip{flex:none;background:var(--card);border:1.5px solid var(--line);border-radius:99px;min-height:38px;padding:0 14px;font-weight:550;font-size:14px}
 .chip[aria-pressed=true],.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stepper{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:3px 10px 3px 10px;color:var(--mute);font-size:14px}
@@ -257,8 +256,6 @@ button.logo:active{background:rgba(255,255,255,.22)}
 .dtag.fish{background:#e1eef8;color:#2160a0}
 @media (prefers-color-scheme:dark){.dtag.fish{background:#14304a;color:#8cc4f0}}
 .h2b{margin-top:26px}
-button.logo.flt{position:relative}
-button.logo.flt::after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#7fd6a0;box-shadow:0 0 0 2px var(--deep)}
 
 /* Rezeptsuche & Filter */
 .search{position:relative;display:flex;align-items:center;margin:4px 0 10px}
@@ -429,8 +426,6 @@ body.noSub .shead{justify-content:flex-end}
 .di .badge{position:absolute;top:2px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#d93a26;color:#fff;font-size:12px;font-weight:800;line-height:20px;box-shadow:0 0 0 2px var(--deep)}
 .di.on .badge{top:-4px;right:2px}
 .gear{position:relative}
-.gear.flt{color:var(--acc)}
-.gear.flt::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 #stat{display:none!important}
 /* Gleiche Höhe und Abstände oben in jedem Bereich */
 .subrow{height:48px}
@@ -543,10 +538,6 @@ body.hasSub main>section>h2:first-child+*{margin-top:0}
 .fold.sfold .fbody{padding:8px 12px 12px}
 @keyframes sfIn{from{opacity:0;transform:translateY(-6px)}}
 .search{position:relative}
-.search .fdot{position:absolute;top:8px;left:30px;width:8px;height:8px;border-radius:50%;background:var(--acc);display:none}
-.search.hasf .fdot{display:block}
-#rCount:empty{display:none}
-#rCount{margin:6px 2px 0;text-align:right}
 #vSort{flex-wrap:wrap;overflow:visible}
 #vCat .chip.dim{opacity:.45}
 #vCat{flex-wrap:wrap;overflow:visible;padding-left:0}#vCat .chip.more{border-style:dashed}
@@ -713,7 +704,6 @@ body.noSub #v-rez .shead{justify-content:space-between}
 .stile .inst{color:var(--green);font-weight:700;font-size:12px}
 .rsts{display:grid}.rst{align-items:center}.rsts .rsn{min-width:64px;max-width:110px;padding-left:8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rsm i{font-style:normal;font-size:11px;font-weight:700;color:var(--mute);margin-left:1px}
-#fWho{margin-bottom:8px}#fWho.hide{display:none}
 
 /* Kochmodus: Mengen und Erklärungen je Schritt */
 .ckb{flex:1}.ckb .cks{flex:none;margin-bottom:12px}
@@ -838,6 +828,25 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .lgrp>summary b{overflow-wrap:anywhere}
 
 /* ===== Bedienung: REZEPTE ===== */
+.srow:has(#fBtn){margin:10px 0 0}#rQ:placeholder-shown{padding-right:10px}
+.fbtn{flex:none;gap:6px;padding:0 14px;border-radius:14px}.fbtn .ic{width:20px;height:20px}
+.fbtn b{min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;line-height:22px;text-align:center}
+.fact{display:flex;align-items:flex-start;gap:8px;min-height:44px;margin:4px 0}
+#ownAdd,#v-rez .stepper{flex:none}
+#fAct{flex:1;display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.fa{position:relative;max-width:100%;min-height:36px;padding:0 10px 0 12px;gap:6px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600}
+.fa::before{content:"";position:absolute;inset:-4px}.fa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fa .ic{flex:none;width:14px;height:14px}
+.fa.im{background:var(--greenbg);color:var(--green)}
+#rCount{flex:none;max-width:50%;margin:0 2px;padding:12px 0;text-align:right}#rCount:empty{display:none}
+#v-rez .stepper button{min-width:44px;min-height:44px}#v-rez .stepper{padding:1px 4px 1px 10px}#ownAdd{min-height:44px}
+.fgrp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.fgrp>.lbl:first-child{margin-top:0}
+#fWin h3 small,.gsr h3 small{font-size:13px;font-weight:500;color:var(--mute);margin-left:4px}
+#fWin .chip{min-height:44px}#fWho{margin-top:8px}#fNo .swt{background:var(--bg)}#fNo small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.ffoot{position:sticky;bottom:calc(-28px - var(--bot));z-index:3;display:flex;gap:8px;margin:18px -18px calc(-28px - var(--bot));padding:10px 18px calc(12px + var(--bot));background:var(--bg);border-top:1px solid var(--line)}.ffoot .pri{flex:1;white-space:nowrap}
+.fakt{margin:6px 0 0;font-size:14px;overflow-wrap:anywhere}.fakt b{color:var(--ink)}.empty .row:empty{display:none}
+.setb{width:100%;justify-content:flex-start;min-height:52px;margin-top:12px}.setb span{flex:1;text-align:left}
+#gs{z-index:18}
+@media(max-width:350px){#v-rez .stepper .ic{display:none}#v-rez .stepper{padding:1px 4px}.fbtn{padding:0 9px}#rQ:placeholder-shown{padding-left:40px}.ffoot button{padding:0 10px}}
 /* Ende REZEPTE */
 
 /* ===== Bedienung: VORRAT ===== */
