@@ -40,7 +40,7 @@
 <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
     <input id="vQ" type="search" placeholder="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div></div>
   <div class="row2">
-    <button class="pri big" id="scanBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
+    <button class="pri big" id="scanBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
   <div class="chips" id="vCat" role="group" aria-label="Nur eine Kategorie zeigen"></div>
@@ -96,32 +96,37 @@
   <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button><button class="sec ibtn hide" id="sCopy" aria-label="Liste kopieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
   <span class="vh" id="sCount"></span>
   <button class="swt" id="sStock" role="switch" aria-checked="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg><span>Abgehaktes direkt in den Vorrat</span><i></i></button>
-  <div class="bonrow"><button class="sec" id="bonBtn" aria-expanded="false" aria-controls="bonBox"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> Kassenbon</button><button class="sec" id="ausBtn" data-mon="1"><span>Ausgaben</span> <b id="ausSum"></b></button></div>
-  <div id="bonBox" class="hide">
-  <div class="row2">
-    <label class="pri big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Foto<input type="file" id="bonCam" accept="image/*" capture="environment" hidden></label>
-    <label class="sec big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> PDF / Bild<input type="file" id="bon" accept="application/pdf,.pdf,image/*" hidden></label>
-  </div>
-  <details class="bk" id="pTxtBox">
-    <summary>Text einfügen</summary>
-    <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
-    <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
-  </details>
-  </div>
-  <div id="ocrBar" class="prog hide"><i></i></div>
-  <div id="pDup" class="warnbox hide"></div>
-  <div id="pMsg" class="note pad"></div>
-  <div id="pList"></div>
-  <div class="row hide sticky" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
+  <div class="bonrow"><button class="sec" id="bonBtn" aria-haspopup="dialog"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> Kassenbon</button><button class="sec" id="ausBtn" data-mon="1"><span>Ausgaben</span> <b id="ausSum"></b></button></div>
   <div id="sList"></div>
 </section>
 </main>
 
 <div id="dlg" class="hide" role="dialog" aria-modal="true"><div id="dlgIn"></div></div>
 
+<!-- Ergebnis von Kassenbon, Liste und Geteiltem: Kopf und Fuß stehen fest, nur die Mitte scrollt -->
+<div id="bonW" class="hide" role="dialog" aria-modal="true" aria-labelledby="bonT" tabindex="-1">
+  <div class="bwh"><h2 id="bonT">Einkauf prüfen</h2><button class="dx" id="bonX" aria-label="Schließen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div id="bonS" class="hide" role="group" aria-label="Ergebnis"></div></div>
+  <div class="bwb" id="bonB">
+    <div id="ocrBar" class="prog hide"><i></i></div>
+    <p id="pMsg" role="status"></p>
+    <div id="pTxtBox" class="hide">
+      <textarea id="pTxt" aria-label="Liste oder Text" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
+      <button class="pri big" id="pBtn">Erkennen</button>
+    </div>
+    <div id="pDup" class="warnbox hide"></div>
+    <div id="pList"></div>
+    <div id="bonN" class="hide"></div>
+  </div>
+  <div class="bwf hide" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
+</div>
+<input type="file" id="bonCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="bon" accept="application/pdf,.pdf,image/*" hidden>
+
 <div id="scan" class="hide" role="dialog" aria-modal="true" aria-label="Barcode scannen">
-  <div id="reader"></div>
-  <p id="scanMsg">Barcode in den Rahmen halten</p>
+  <p id="scanMsg" role="status">Barcode in den Rahmen halten</p>
+  <div id="scanV"><div id="reader"></div><button class="sec hide" id="scanL" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg> Licht</button></div>
+  <form id="scanF"><input id="scanN" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="Nummer eintippen" aria-label="Nummer unter dem Barcode"><button class="sec">OK</button></form>
   <button class="sec" id="scanX">Abbrechen</button>
 </div>
 

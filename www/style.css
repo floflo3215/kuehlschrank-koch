@@ -878,12 +878,10 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .bonrow{display:flex;gap:8px;margin-top:10px}
 .bonrow button{flex:1 1 auto;min-width:0;padding:4px 10px;font-size:14px;gap:4px 8px}
 #ausBtn{flex-wrap:wrap}#ausBtn span{font-weight:600}#ausBtn b{font-weight:800}
-#bonBtn[aria-expanded=true]{border-color:var(--deep);background:color-mix(in srgb,var(--deep) 10%,var(--card))}
-#bonBox .row2{margin-top:10px}#bonBox .bk{margin-top:8px}
-#v-ein #pMsg:empty{display:none}#v-ein #sList{margin-top:12px}
+#v-ein #sList{margin-top:12px}
 #v-ein .stile button.sq{min-height:44px}
 .qscan{width:100%}
-#v-aus .mini{min-height:44px;min-width:44px}#bonBox summary,#v-aus summary{min-height:44px;line-height:44px}#bonBox .bk{padding:2px 14px}#bonBox .bk[open]{padding-bottom:12px}
+#v-aus .mini{min-height:44px;min-width:44px}#v-aus summary{min-height:44px;line-height:44px}
 #v-aus .wnum{grid-template-columns:repeat(3,auto);justify-content:space-between}
 @media (max-width:380px){.subnav button{flex:1 1 auto;padding:0 4px}#v-aus .wnum b{font-size:18px}.plst>*{padding:10px 8px}.plst b{font-size:14px}}
 /* Ende EINKAUF */
@@ -911,3 +909,38 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .rprice s{color:var(--mute);font-weight:400}.ilist li>.fi{width:30px;height:30px}
 /* Gelb braucht dunkle Schrift */
 .ashop.mk-netto[aria-pressed=true],.ashop.mk-netto[aria-pressed=true] small,.chip.mk-netto[aria-pressed=true]{color:#2b2000;opacity:1}
+
+/* ===== Bedienung: IMPORT ===== */
+.addg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.addt{flex-direction:column;min-height:92px;padding:12px 8px;gap:8px;font-size:15px;line-height:1.25;text-align:center}.addt .ic{width:28px;height:28px}
+.addt:first-child,.addt:last-child:nth-child(even){grid-column:1/-1}.addt:last-child:nth-child(even){flex-direction:row;min-height:60px}
+#dlgIn .topact:has(#eNext){display:flex;gap:8px}#eNext{flex:none;padding:0 12px}
+/* Scanner: Meldung, Bild, Nummer und Abbrechen passen immer auf den Schirm; ein hohes Kamerabild wird oben und unten abgeschnitten, der Rahmen bleibt mittig */
+#scan{justify-content:flex-start;gap:12px;padding:calc(16px + var(--top)) 16px calc(16px + var(--bot))}
+#scanMsg{min-height:24px;flex:none}
+#scanV{position:relative;flex:1 1 0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:16px}#reader{flex:none}
+#scanL{position:absolute;right:10px;bottom:10px}#scanL[aria-pressed=true]{background:#ffd34d;color:#11232d;border-color:#ffd34d}
+#scanF{display:flex;gap:8px;width:100%;max-width:520px;flex:none}#scanF button{flex:none;min-width:64px}
+#scanX{width:100%;max-width:520px;flex:none}
+#scan:not(.hide)~#toast{z-index:45;bottom:auto;top:calc(52px + var(--top));width:max-content}
+/* Einkauf prüfen */
+#bonW{position:fixed;inset:0;z-index:18;background:var(--bg);display:flex;flex-direction:column;outline:none}
+.bwh,.bwb,.bwf{width:100%;max-width:760px;margin:0 auto;padding:0 16px}
+.bwh{flex:none;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding-top:calc(10px + var(--top));padding-bottom:10px;border-bottom:1px solid var(--line)}
+.bwh .dx{width:44px;height:44px;min-height:44px;margin:0;box-shadow:none}
+#bonS{grid-column:1/-1;display:flex;gap:6px}
+.bst{flex:1 1 auto;min-height:44px;padding:0 8px;gap:5px;font-size:13px;white-space:nowrap;background:var(--greenbg);color:var(--green)}.bst b{font-size:17px}.bst.gs{background:var(--orangebg);color:var(--orange)}.bst.unk{background:var(--redbg);color:var(--red)}.bst:disabled{background:var(--card);color:var(--mute);opacity:1}
+.bwb{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:16px}
+.bwf{flex:none;display:flex;padding-top:10px;padding-bottom:calc(10px + var(--bot));border-top:1px solid var(--line)}
+#pMsg{margin:16px 0 0}#pMsg:empty{display:none}#pTxt{min-height:180px;margin-top:14px}#pBtn{width:100%;margin-top:10px}
+.bgr h3{display:flex;align-items:center;gap:6px;margin:16px 0 0;font-size:15px}.bgr h3 b{color:var(--mute)}.bgr h3 .ic{color:var(--green)}
+#pList .df{padding:0 10px 0 0;margin-top:6px;box-shadow:none;border-radius:14px}#pList .df.off{opacity:1}#pList .df.off .dn{color:var(--mute)}
+#pList .dtop{gap:0;flex-wrap:nowrap;align-items:stretch}.dck{flex:none;width:44px;display:grid;place-items:center;cursor:pointer}
+.dmo{flex:1;min-height:54px;padding:6px 0;background:transparent;border-radius:0;justify-content:flex-start;text-align:left;font-weight:400;gap:6px}.dmo .dn{flex:1;min-width:0;font-weight:650;font-size:15px;line-height:1.3;overflow-wrap:anywhere}.dmo .dn small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.dmo .tag{flex:none;max-width:84px;line-height:1.3}.dmo>.ic{color:var(--mute);transition:transform .15s}.dmo[aria-expanded=true]>.ic{transform:rotate(90deg)}
+#pList .df>select{margin:0 0 10px 44px;width:calc(100% - 44px);min-height:44px;padding:6px 8px;font-size:14px}
+#pList .dctl{margin:0;padding:0 0 10px 44px}#pList .dctl select,#pList .dctl input{min-height:44px}#pList .dctl small{grid-column:1/-1;font-size:13px;color:var(--mute)}#pList .dctl .have{color:var(--kuehl);font-weight:600}
+#pList .dctl>[data-m],#pList .dctl>.amt{grid-column:1/-1}
+#pList .nfbox .df{opacity:1}#pList .nfbox>summary{min-height:44px}
+#bonAll{width:100%;margin-top:10px}
+/* Ende IMPORT */
