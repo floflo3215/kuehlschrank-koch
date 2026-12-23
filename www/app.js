@@ -315,7 +315,7 @@ function restore(j){
   if(d.budget!==undefined){store('kk-budget',d.budget);budget=d.budget}
   if(d.settings&&typeof d.settings==='object')for(const k in SETK)if(d.settings[k]!==undefined)store(SETK[k],d.settings[k]);
   setReload();boxReset();
-  users=load('kk-users',[]);noOff=load('kk-nooff',[]);noC=null;taste=load('kk-taste',[]);tasteSet=load('kk-tasteset',{})||{};tasteC=null;
+  users=load('kk-users',[]);dlog=load('kk-log',{});hUid=load('kk-user',null);noOff=load('kk-nooff',[]);noC=null;taste=load('kk-taste',[]);tasteSet=load('kk-tasteset',{})||{};tasteC=null;
   if(migFein()){own=load('kk-recipes',[]);syncOwn()}
   save();saveP();store(LSK.learned,learned);store(LSK.srv,portions);
 }
@@ -2853,7 +2853,7 @@ function renderAus(){const el=$('#ausBody');if(!el)return;
     <h3>Letzte 6 Monate</h3><div class="cols">${six.map((m,i)=>`<button class="col${m===ausM?' on':''}" data-m="${m}"><i style="height:${sv[i]?Math.max(4,sv[i]/smx*100):0}%"></i><small>${pd(m+'-01').toLocaleDateString('de-DE',{month:'short'}).replace('.','')}</small><span>${sv[i]?Math.round(sv[i])+' €':''}</span></button>`).join('')}</div>
     ${L.length?`<details class="wl"><summary>Einkäufe im ${esc(mon(ausM).split(' ')[0])}</summary>${L.map(x=>`<div class="wr"><span>${esc(x.store||'Einkauf')}<small>${dDE(x.d)}${x.n?' · '+x.n+' Artikel':''}${x.est?' · aus früheren Bons, nur Lebensmittel':''}</small></span><b>${eur(x.total)}</b><button class="x" data-del="${x.id}" aria-label="Einkauf löschen">${icon('trash')}</button></div>`).join('')}</details>`
       :`<p class="note">${spend.length?'In diesem Monat noch kein Kassenbon eingelesen.':'Noch keine Ausgaben. Lies unter „Liste“ einen Kassenbon ein – Summe, Datum und Laden werden übernommen.'}</p>`}
-    <p class="note">Zählt eingelesene Kassenbons. Einkäufe ohne Bon fehlen.</p></div>${typeof wasteDetails==='function'?wasteDetails():''}`;
+    <p class="note">Zählt eingelesene Kassenbons. Einkäufe ohne Bon fehlen.</p></div>${typeof wasteDetails==='function'?wasteDetails(ausM):''}`;
   $('#ausB').onclick=()=>show('ein');$('#ausP').onclick=()=>{ausM=shM(ausM,-1);renderAus()};$('#ausN').onclick=()=>{if(!isNow){ausM=shM(ausM,1);renderAus()}};
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ausM=b.dataset.m;renderAus()});
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=spend.find(y=>y.id===b.dataset.del);if(!x)return;const old=spend.slice();spend=spend.filter(y=>y!==x);saveSp();renderAus();
