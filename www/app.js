@@ -1101,7 +1101,7 @@ function hay(r){if(RHAY[r.id])return RHAY[r.id];const ids=r.ings.map(x=>x.id).fi
 const QDIET={vegan:'vegan',vegane:'vegan',veganes:'vegan',vegetarisch:'veg',vegetarische:'veg',veggie:'veg',vegetarier:'veg',pescetarisch:'pesc',glutenfrei:'gf',glutenfreie:'gf',zöliakie:'gf',fleischlos:'veg',ohne:null,mit:null};
 function matchR(r,q){const w=nq(q).split(' ').filter(Boolean);if(!w.length)return 1;const h=hay(r);let sc=0;
   for(const t of w){
-    if(t in QDIET){const m=QDIET[t];if(m==='gf'){if(!isGF(r)&&r.ings.some(x=>!x.opt&&GLUTEN.has(x.id)&&!GF_SWAP[x.id]))return 0;sc+=1;continue}if(m){if(!viewR1(r,m)||(m!=='pesc'&&r.ings.some(x=>!x.opt&&!dietOk(dietIng(x.id),m)&&!(m==='vegan'&&VEGAN_SWAP[x.id]))))return 0;sc+=1}continue}
+    if(t in QDIET){const m=QDIET[t];if(m==='gf'){if(!gfR(r))return 0;sc+=1;continue}if(m){if(!viewR1(r,m)||(m!=='pesc'&&r.ings.some(x=>!x.opt&&!dietOk(dietIng(x.id),m)&&!(m==='vegan'&&VEGAN_SWAP[x.id]))))return 0;sc+=1}continue}
     const st=t.length>=8?t.slice(0,-2):t.length>=6?t.slice(0,-1):t;
     if(h.n.includes(st))sc+=4;else if(h.z.includes(st))sc+=3;else if(st.length>=4&&h.a.includes(st))sc+=1;else if(st.length>=5&&h.s.includes(st))sc+=1;else return 0}
   return sc}
@@ -1131,7 +1131,7 @@ const mealCur=()=>fMeal||mealNow();
 const mealRank=(r,m)=>{const L=MEALS[m][1];if(!L)return 0;const k=kindOf(r),i=L.findIndex(x=>k.has(x));return i};
 // ---- Ernährungs-Filter (bleibt gespeichert, bis man ihn ändert) ----
 // Zutat: m = Fleisch, f = Fisch, t = tierisch aber vegetarisch (Milch, Ei, Käse, Honig …), v = vegan
-const DIET_T=new Set(['eier','butter','joghurt','quark','schmand','milch','sahne','pudding','honig','mayo','kekse','kuchen','croissant','schokolade','pizza','pesto','eis','feinkostsalat','dips','fertiggericht','tortellini','tkfertig','fertigsauce','pfannkuchen','babynahrung','proteinpulver']);
+const DIET_T=new Set(['nussnougat','eier','butter','joghurt','quark','schmand','milch','sahne','pudding','honig','mayo','kekse','kuchen','croissant','schokolade','pizza','pesto','eis','feinkostsalat','dips','fertiggericht','tortellini','tkfertig','fertigsauce','pfannkuchen','babynahrung','proteinpulver']);
 const dietIng=id=>{if(id==='sushi')return'f';const c=catOf(id);if(c==='fleisch'||id==='gummi'||id==='maultaschen')return'm';if(c==='fisch')return'f';if(c==='kaese'||DIET_T.has(id))return't';return'v'};
 const DIETS=[['alle','Alle'],['veg','Vegetarisch'],['vegan','Vegan'],['pesc','Pescetarisch'],['fisch','Mit Fisch'],['fleisch','Mit Fleisch']];
 const DIET_NAME=Object.fromEntries(DIETS);
@@ -1143,8 +1143,23 @@ const dietOk=(c,m)=>m==='veg'?c!=='m'&&c!=='f':m==='vegan'?c==='v':m==='pesc'?c!
 const GLUTEN=new Set(['maultaschen','tortellini','griess','fischstaebchen','nudeln','toast','brot','wraps','haferflocken','gnocchi','mehl','pommes','pizza','broetchen','baguette','croissant','knaecke','kuchen','couscous','muesli','sojasauce','bier','kekse','fertiggericht','tkfertig','paniermehl','teig','fleischersatz','pfannkuchen','fertigsauce','sushi']);
 const GF_SWAP={tortellini:'glutenfreie Tortellini',fischstaebchen:'glutenfreie Fischstäbchen',paniermehl:'glutenfreies Paniermehl',teig:'glutenfreier Teig',nudeln:'glutenfreie Nudeln',mehl:'glutenfreies Mehl',brot:'glutenfreies Brot',toast:'glutenfreies Toastbrot',broetchen:'glutenfreie Brötchen',baguette:'glutenfreies Baguette',wraps:'Mais-Tortillas',sojasauce:'Tamari (glutenfrei)',haferflocken:'glutenfreie Haferflocken',couscous:'Quinoa oder Hirse',gnocchi:'glutenfreie Gnocchi'};
 let fGF=load('kk-gf',false);
-const isGF=r=>!r.ings.some(x=>!x.opt&&GLUTEN.has(x.id));
-function viewGF(r){if(!fGF||!r)return r;const ings=[],drop=[...(r.drop||[])];
+const isGF=r=>!r.ings.some(x=>!x.opt&&GLUTEN.has(x.id))&&!txtBad(r.staples,'gf');
+// Gewürzzeile an Kommas trennen, aber nicht in „1,2 l Brühe“
+const stSplit=t=>String(t||'').split(/,(?!\d)\s*/).filter(Boolean);
+const txtX={},txtHit=(t,m)=>{const g=txtX[m]||(txtX[m]=new RegExp(TXT_REGEL[m].x,'gi'));return String(t).replace(TXT_OK,' ').match(g)||[]};
+// Passt ein Stück der Gewürzzeile nicht zum Filter m? Nur genauer Benanntes (Brühe) zählt nicht
+const txtNo=(h,m)=>TXT_REGEL[m].s.some(s=>!s[3]&&s[0].test(h.replace(TXT_OK,' ')))||txtHit(h,m).length>0;
+const txtBad=(st,m)=>stSplit(st).some(p=>p.split(/ oder /).every(h=>txtNo(h,m)));
+// Gewürzzeile passend machen: „Honig oder Ahornsirup“ -> die erlaubte Hälfte, sonst Ersatz; geht beides nicht -> null (Rezept fällt weg)
+function txtSwap(r,m){const T=TXT_REGEL[m];if(!T)return r;let bad=false;const sw=[...(r.sw||[])];
+  const one=h=>{for(const s of T.s)if(s[0].test(h.replace(TXT_OK,x=>'§'.repeat(x.length)))){const n=h.replace(s[0],s[2]);if(!s[3]){sw.push([s[1],s[2]]);if(txtNo(n,m))bad=true}h=n}else if(s[3])h=h.replace(s[0],s[2]);if(txtNo(h,m))bad=true;return h};
+  const staples=stSplit(r.staples).map(p=>{const H=p.split(/ oder /),k=H.filter(h=>!txtNo(h,m));
+    if(k.length<H.length&&k.length){for(const h of H)if(!k.includes(h))sw.push([h.replace(/ (zum|nach) .*/,''),k[0].replace(/ (zum|nach) .*/,'')]);H.splice(0,9,...k)}
+    return H.map(one).join(' oder ')}).join(', ');
+  return bad?null:{...r,staples,sw,fm:[...(r.fm||[]),m]}}
+const swTxt=r=>[...new Set((r.sw||[]).map(([a,b])=>b+' statt '+a))].join(', ');
+function viewGF(r){return fGF&&r?gfR(r):r}
+function gfR(r){r=txtSwap(r,'gf');if(!r)return null;const ings=[],drop=[...(r.drop||[])];
   for(const x of r.ings){if(!GLUTEN.has(x.id))ings.push(x);else if(GF_SWAP[x.id])ings.push({...x,gf:GF_SWAP[x.id]});else if(x.opt)drop.push(x);else return null}
   return{...r,ings,drop}}
 const gfTxt=x=>(x.alt?' <i>→ '+esc(x.alt)+'</i>':'')+(x.gf?' <i>→ '+esc(x.gf)+'</i>':'');
@@ -1161,32 +1176,37 @@ const noExact=q=>{const o=NO_OPTS.find(o=>o.q===q)||NO_OPTS.find(o=>o.k[0]==='g'
 const noKey=v=>noExact(nq(v))||(nq(v)?'t:'+v.trim().slice(0,40):null);
 const noName=k=>{const i=k.slice(2);return k[0]==='g'?(NO_GRP[i]||{n:i}).n:k[0]==='i'?(K[i]||{name:i}).name:i};
 const noUsers=()=>users.filter(u=>u.no&&u.no.length);
-function noSet(){if(noC)return noC;const N={on:false,ids:new Set(),vars:{},words:[],txt:[],who:[]};
+function noSet(){if(noC)return noC;const N={on:false,ids:new Set(),vars:{},words:[],gw:[],txt:[],who:[]};
   for(const u of noUsers()){if(noOff.includes(u.id))continue;N.on=true;N.who.push(u.name);
     for(const k of u.no){const i=k.slice(2);
-      if(k[0]==='g'&&NO_GRP[i]){const g=NO_GRP[i];g.ids.forEach(x=>N.ids.add(x));N.words.push(...g.w);for(const x in g.v||{})if(g.v[x])N.vars[x]=N.vars[x]?N.vars[x]+', '+g.v[x]:g.v[x]}
+      if(k[0]==='g'&&NO_GRP[i]){const g=NO_GRP[i];g.ids.forEach(x=>N.ids.add(x));N.words.push(...g.w);for(const x in g.v||{})(N.vars[x]=N.vars[x]||[]).push(g.v[x])}
       else if(k[0]==='i'&&K[i]){N.ids.add(i);N.words.push(...noStems(i))}
       else if(k[0]==='t'&&nq(i)){const w=nq(i),st=w.length>=6?w.replace(/(en|n|e|s)$/,''):w;N.txt.push(st);N.words.push(st)}}}
+  for(const u of noUsers())if(!noOff.includes(u.id))for(const k of u.no)if(k[0]==='g'&&NO_GRP[k.slice(2)])N.gw.push(...NO_GRP[k.slice(2)].w);
   return noC=N}
 function noStems(id){return K[id].name.split(/[\/&(,]/).map(x=>nq(x).split(' ')[0]).filter(w=>w.length>=4&&w!=='sonstiges').map(w=>w.length>=6?w.replace(/(en|n|e|s)$/,''):w)}
 const noHero=(r,id)=>{const n=nq(r.name);return NO_HERO[id]?NO_HERO[id].test(n):noStems(id).some(w=>n.includes(w))};
 const noWord=(t,ws)=>{const h=' '+nq(t).replace(/paprikapulver/g,'');return ws.some(w=>w.length<=3?(h+' ').includes(' '+w+' '):h.includes(' '+w))};
 // Ei: als Bindung oder in Teig ersetzbar, sonst nicht
-function eggSwap(r,x){const n=nq(r.name);if(/pfannkuchen|pancake|bananenbrot/.test(n))return'Apfelmus (60 g je Ei)';if(/puffer/.test(n))return'Speisestärke (1 EL je Ei)';
+function eggSwap(r,x){const n=nq(r.name);if(/eigelb|eiweiss|eischnee|steif schlagen|spiegelei|ruehrei/.test(nq(r.steps.join(' '))))return null; // Mousse, Schnee, Eier pur: geht nicht ohne
+  if(/pfannkuchen|pancake|bananenbrot|muffin|brownie|(?<!zwiebel)kuchen/.test(n))return'Apfelmus (60 g je Ei)';if(/puffer/.test(n))return'Speisestärke (1 EL je Ei)';
   if(x.g*2/r.srv<=60)return/schnitzel|nugget|camembert/.test(n)?'Mehl mit Wasser verrührt, zum Panieren':'Paniermehl mit etwas Wasser, zum Binden';return null}
+// passende Sorte für eine Zutat („milchfreie Sorte“), bei [Muster, Hinweis] nur, wenn das Rezept sie so nennt
+const noVar=(r,id)=>[...new Set((noSet().vars[id]||[]).map(v=>Array.isArray(v)?v[0].test(nq(r.name+' '+r.steps.join(' ')))?v[1]:'':v).filter(Boolean))].join(', ');
 function viewNo(r,mode){const N=noSet();if(!r||!N.on)return r;
+  if(N.ids.has('hack')&&N.ids.has('haehnchen')&&!mode){r=txtSwap(r,'pesc');if(!r)return null;r={...r,staples:stSplit(r.staples).map(p=>p.replace(TXT_BRUEHE[0],TXT_BRUEHE[2])).join(', ')}}
   if(N.txt.length&&noWord(r.name,N.txt))return null;
   const ings=[],nodrop=[],repl=[],has=id=>r.ings.some(y=>y.id===id)||ings.some(y=>y.id===id);
   for(const x of r.ings){
     // Stichwort meint genau diese Sorte (z. B. „Lachs“ bei Fisch) und kommt im Rezept vor
     const own=N.txt.some(t=>(' '+K[x.id].al.join(' ')).includes(' '+t)&&noWord(K[x.id].name+' '+r.steps.join(' '),[t]));
-    if(!N.ids.has(x.id)&&!own){ings.push(N.vars[x.id]?{...x,alt:N.vars[x.id]}:x);continue}
+    if(!N.ids.has(x.id)&&!own){const v=noVar(r,x.id);ings.push(v?{...x,alt:[x.alt,v].filter(Boolean).join(', ')}:x);continue}
     if(x.opt){nodrop.push(K[x.id].name);continue}
     const free=NO_FREE.has(x.id);if(!free&&noHero(r,x.id))return null;
-    if(x.id==='eier'){const t=eggSwap(r,x);if(!t)return null;repl.push({id:x.id,txt:t});continue}
+    if(x.id==='eier'){const t=eggSwap(r,x);if(!t)return null;repl.push({id:x.id,txt:fGF?t.replace(/^(Paniermehl|Mehl)/,'glutenfreies $1'):t});continue}
     const okId=id=>K[id]&&!N.ids.has(id)&&(!mode||mode==='fisch'||mode==='fleisch'||dietOk(dietIng(id),mode))&&!(fGF&&GLUTEN.has(id)&&!GF_SWAP[id])&&!N.txt.some(t=>noWord(K[id].name,[t]));
     const L=(NO_SWAP[x.id]||[]).filter(okId),t=L.find(id=>!has(id));
-    if(t)ings.push({...x,id:t,from:x.from||x.id,no:x.id,g:x.id==='kokosmilch'&&t==='sahne'?Math.round(x.g*.5):x.g}); // Sahne ist fetter: halbe Menge, Rest Wasser
+    if(t)ings.push({...x,id:t,alt:noVar(r,t)||undefined,from:x.from||x.id,no:x.id,g:x.id==='kokosmilch'&&t==='sahne'?Math.round(x.g*.5):x.g}); // Sahne ist fetter: halbe Menge, Rest Wasser
     else if(x.id==='hack'&&/chili|bolognese|lasagne/.test(nq(r.name))&&okId('linsen')&&!has('linsen'))ings.push({...x,id:'linsen',from:'hack',no:'hack',g:Math.round(x.g*.5)});
     else if(x.id in NO_OMIT){if(NO_OMIT[x.id])repl.push({id:x.id,txt:NO_OMIT[x.id]});else nodrop.push(K[x.id].name)}
     else if(L.length&&catOf(x.id)==='gemuese')nodrop.push(K[x.id].name);
@@ -1194,13 +1214,24 @@ function viewNo(r,mode){const N=noSet();if(!r||!N.on)return r;
   if(!ings.some(x=>!x.opt)&&!r.extra)return null;
   if(mode==='fisch'&&!ings.some(x=>!x.opt&&dietIng(x.id)==='f')||mode==='fleisch'&&!ings.some(x=>!x.opt&&dietIng(x.id)==='m'))return null;
   // Gewürze usw.: „Honig oder Ahornsirup“ -> die erlaubte Hälfte bleibt, sonst weglassen
-  const staples=(r.staples||'').split(/,\s*/).map(p=>{if(!p||!noWord(p,N.words))return p;const k=p.split(/ oder /).filter(h=>!noWord(h,N.words));if(/ oder /.test(p)&&k.length)return k.join(' oder ');nodrop.push(p);return''}).filter(Boolean).join(', ');
-  return{...r,ings,staples,nodrop,repl}}
+  const sw=[...(r.sw||[])],staples=stSplit(r.staples).map(p=>{if(!noWord(p,N.words))return p;const H=p.split(/ oder /),k=H.filter(h=>!noWord(h,N.words));if(H.length>1&&k.length){for(const h of H)if(!k.includes(h))sw.push([h,k[0]]);return k.join(' oder ')}nodrop.push(p);return''}).filter(Boolean).join(', ');
+  return{...r,ings,staples,nodrop,repl,sw}}
 // Hinweis an einem Kochschritt, wenn dort eine ersetzte oder weggelassene Zutat steht
+// Wörter, unter denen eine Zutat in den Schritten steht (auch „Schinken“, „Käse“)
+const stWords=id=>[...noStems(id),...(KOCHWORT[id]||[])];
 function noStep(r,s){const out=[];
-  for(const x of r.ings)if(x.no&&noWord(s,noStems(x.no)))out.push(`${K[x.id].name} statt ${K[x.no].name}${x.no==='kokosmilch'&&x.id==='sahne'?', mit gleich viel Wasser':''}`);
+  for(const x of r.ings)if(x.no&&noWord(s,stWords(x.no)))out.push(`${K[x.id].name} statt ${K[x.no].name}${x.no==='kokosmilch'&&x.id==='sahne'?', mit gleich viel Wasser':''}`);
+  for(const x of r.ings)if(x.alt&&!x.no&&noWord(s,stWords(x.id)))out.push(x.alt);
   for(const o of r.repl||[])if(noWord(s,o.id==='eier'?['ei','eier','eiern']:noStems(o.id)))out.push(`${o.txt} statt ${K[o.id].name}`);
+  for(const m of r.fm||[])for(const[re,w,t,soft]of TXT_REGEL[m].s)if(re.test(s.replace(TXT_OK,' '))&&!(w==='Brühe'&&/brühe/i.test(r.staples)))out.push(m==='gf'?(re.exec(s)?re.exec(s)[0].replace(re,t):t):soft?t:`${t} statt ${w}`);
+  for(const[a,b]of r.sw||[])if(noWord(s,[nq(a).split(' ')[0]])&&!out.some(o=>o.includes(' statt '+a)))out.push(`${b} statt ${a}`);
+  for(const x of r.drop||[]){const w=K[x.id].name.split(/[ /(,]/)[0].toLowerCase();if(w.length>=4&&s.toLowerCase().includes(w.slice(0,4)))out.push('ohne '+K[x.id].name)}
+  // Steht im Schritt noch etwas, das nicht zum Filter passt und oben nicht ersetzt ist („mit Käse bestreuen“, „Spiegelei“)
+  for(const m of r.fm||[])for(const h of txtHit(s,m)){const w=(s.match(new RegExp('[\\wäöüÄÖÜßéè-]*'+h.replace(/[^\wäöüßéè]/g,'.')+'[\\wäöüßéè-]*','i'))||[h])[0];if(!out.some(o=>o.toLowerCase().includes(h.toLowerCase().slice(0,4))))out.push('ohne '+w)}
   for(const d of r.nodrop||[])if(noWord(s,[nq(d).split(' ')[0].replace(/(en|n|e)$/,'')].filter(w=>w.length>=4)))out.push(`ohne ${d}`);
+  // „Isst nicht“: Wörter der Gruppe, die oben noch nicht vorkommen („Spiegelei“, „Käse“, „Wein“); ab 5 Buchstaben auch mitten im Wort („Kräuterquark“)
+  if((r.nodrop||[]).length||(r.repl||[]).length||r.ings.some(x=>x.no||x.alt))for(const h of s.replace(TXT_OK,' ').match(/[A-Za-zÄÖÜäöüßéè]+/g)||[]){const q=nq(h),g=noSet().gw.find(w=>w.length<5?q===w:q.includes(w));
+    if(g&&!out.some(o=>nq(o).includes(g)))out.push('ohne '+h)}
   return[...new Set(out)]}
 function noLabel(){const N=noSet();if(!N.on)return'';const L=[...new Set(noUsers().filter(u=>!noOff.includes(u.id)).flatMap(u=>u.no.map(noName)))];return'ohne '+L.slice(0,4).join(', ')+(L.length>4?' u. a.':'')}
 // Nach Änderungen: Rezepte neu filtern; nicht mehr passende Tage im Wochenplan neu wählen („Behalten“ bleibt)
@@ -1212,15 +1243,15 @@ function noChanged(){noC=null;for(const k in RHAY)delete RHAY[k];
 function viewR1(r,fDiet){
   if(fDiet==='fisch')return r.ings.some(x=>!x.opt&&dietIng(x.id)==='f')?r:null;
   if(fDiet==='fleisch')return r.ings.some(x=>!x.opt&&dietIng(x.id)==='m')?r:null;
-  const ings=[],drop=[];
-  for(let x of r.ings){if(fDiet==='vegan'&&VEGAN_SWAP[x.id])x={...x,id:VEGAN_SWAP[x.id],from:x.id};
+  r=txtSwap(r,fDiet);if(!r)return null;const ings=[],drop=[],so=DIET_SORTE[fDiet]||{};
+  for(let x of r.ings){if(fDiet==='vegan'&&VEGAN_SWAP[x.id])x={...x,id:VEGAN_SWAP[x.id],from:x.id};if(so[x.id])x={...x,alt:so[x.id]};
     if(dietOk(dietIng(x.id),fDiet))ings.push(x);else if(x.opt)drop.push(x);else return null}
   return{...r,ings,drop,mode:fDiet};
 }
 // Kennzeichnung fürs Rezept (nach Filter): vegan / vegetarisch / Fisch / Fleisch
-function dietTag(r){return dietTag0(r)+(r.ings.some(x=>x.no||x.alt)||(r.repl||[]).length?'<span class="dtag swp">mit Ersatz</span>':'')+(fGF&&r.ings.some(x=>x.gf)?'<span class="dtag gf">glutenfrei möglich</span>':fGF&&isGF(r)?'<span class="dtag gf">glutenfrei</span>':'')}
+function dietTag(r){return dietTag0(r)+(r.ings.some(x=>x.no||x.alt)||(r.repl||[]).length||(r.sw||[]).length?'<span class="dtag swp">mit Ersatz</span>':'')+((r.drop||[]).filter(x=>!x.gf&&noHero(r,x.id)).map(x=>`<span class="dtag swp">ohne ${esc(shortN(x.id))}</span>`).join(''))+(fGF&&(r.ings.some(x=>x.gf)||(r.sw||[]).some(s=>/glutenfrei/.test(s[1])))?'<span class="dtag gf">glutenfrei möglich</span>':fGF&&isGF(r)?'<span class="dtag gf">glutenfrei</span>':'')}
 function dietTag0(r){if(r.extra)return'';const c=new Set(r.ings.filter(x=>!x.opt).map(x=>dietIng(x.id)));
-  return c.has('m')?'':c.has('f')?'<span class="dtag fish">Fisch</span>':c.has('t')?'<span class="dtag veg">vegetarisch</span>':'<span class="dtag vegan">vegan</span>'}
+  return c.has('m')?'':c.has('f')?'<span class="dtag fish">Fisch</span>':c.has('t')||txtBad(r.staples,'vegan')?txtBad(r.staples,'veg')?'':'<span class="dtag veg">vegetarisch</span>':'<span class="dtag vegan">vegan</span>'}
 function setDiet(d){if(d==='alle')fDiets=[];else fDiets=fDiets.includes(d)?fDiets.filter(x=>x!==d):[...fDiets,d];
   try{localStorage.setItem('kk-diet',JSON.stringify(fDiets))}catch(e){}fltAll()}
 const dietLabel=()=>fDiets.map(d=>DIET_NAME[d]).join(' oder ');
@@ -1551,11 +1582,11 @@ function openR(id,P){tasteEv(id,'o');
   ${(()=>{const pp=rPrice(r),tot=r.ings.filter(x=>!x.opt).reduce((a,x)=>a+gx(x,f)*(ofFor(x.id)||ppg(x.id)).e,0);return pp.e>0?`<p class="rprice">≈ <b>${eur(pp.e)}</b>${pp.e0-pp.e>=.01?` <s>${eur(pp.e0)}</s>`:''} pro Person · ≈ ${eur(tot)} für ${P} ${P===1?'Portion':'Portionen'}<small>${pp.own>=.5?'überwiegend Preise aus deinen Kassenbons':'Aldi-Regalpreise vom 19.12.2026 – deine Bons machen sie genauer'}</small></p>`:''})()}
   <h3>Zutaten</h3><ul class="ilist">${rows}</ul>
   ${r.drop&&r.drop.length?`<p class="note">${esc(DIET_NAME[r.mode])}: ohne ${r.drop.map(x=>esc(K[x.id].name)).join(', ')}</p>`:''}
+  ${(fDiets.length||fGF)&&(noSet().on?viewNo(r0):1)&&!viewR(r0)?`<p class="warnline">Passt nicht zu deinem Filter: ${esc([...fDiets.map(d=>DIET_NAME[d]),fGF&&'Glutenfrei'].filter(Boolean).join(', '))}</p>`:''}
   ${noSet().on&&!viewNo(r0)?`<p class="warnline">Passt nicht für ${esc(noSet().who.join(', '))} – kein Ersatz möglich.</p>`:''}
   ${r.nodrop&&r.nodrop.length?`<p class="note">Für ${esc(noSet().who.join(', '))} weglassen: ${esc(r.nodrop.join(', '))}</p>`:''}
-  ${r.staples?`<p class="spice">+ ${esc(scaleTxt(r.staples,f))}</p>`:''}
-  ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const sk=(r.drop||[]).filter(x=>{const w=K[x.id].name.split(/[ /(,]/)[0];return w.length>=4&&s.toLowerCase().includes(w.toLowerCase().slice(0,4))});
-    const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}${sk.length?` <span class="mute">(entfällt: ${sk.map(x=>esc(K[x.id].name)).join(', ')})</span>`:''}</li>`}).join('')}</ol>`:''}
+  ${r.staples?`<p class="spice"><span>+ ${esc(scaleTxt(r.staples,f))}${swTxt(r)?` <span class="mute">(${esc(swTxt(r))})</span>`:''}</span></p>`:''}
+  ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
   <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
   $('#dpM').onclick=()=>openR(id,Math.max(1,P-1));$('#dpP').onclick=()=>openR(id,Math.min(12,P+1));
@@ -2700,7 +2731,7 @@ function kitch(x,f,r){const S=src(x.id,r),id=S.id||x.id,same=id===x.id,g=gx(x,f)
   if(id==='knoblauch'){const n=Math.max(1,Math.round(g/5));return[String(n),(n>1?'Zehen':'Zehe')+' Knoblauch','']}
   if(KSTK[id]){const n=id==='eier'?Math.max(1,Math.round(g/pw(id))):Math.max(.5,Math.round(g/pw(id)*2)/2);return[fmtAmt(n,'Stk').replace(/ Stk$/,''),KSTK[id][n>1?1:0],gr(g)]}
   return[gr(g),alt||KN[id]||shortN(id),'']}
-const kitLi=(x,f,r,extra)=>{const[a,n,z]=kitch(x,f,r);return`<li><b>${esc(a)}</b><span>${esc(n)}${z?` <small>${esc(z)}</small>`:''}${extra||''}</span></li>`};
+const kitLi=(x,f,r,extra)=>{const[a,n,z]=kitch(x,f,r);return`<li><b>${esc(a)}</b><span>${esc(n)}${z?` <small>${esc(z)}</small>`:''}${gfTxt(x)}${extra||''}</span></li>`};
 const kitX=(x,f)=>`<li><b>${esc(qLab(qS(x,f),x.q.unit).replace(' Stück',''))}</b><span>${esc(x.n)}</span></li>`;
 // Vorbereiten steht vor dem Garen
 const KH_PREP=new Set(['zwiebel','tomate','roeschen','avocado','kuerbis','suess','aushoehlen','zucchinihohl','dose','ausdruecken']);
@@ -2725,7 +2756,7 @@ function cookHelp(r,P){
       if(k!==i){const z=label(ing.find(x=>x.id===id)),j=out[i].am.indexOf(z);if(j>=0){out[i].am.splice(j,1);out[k].am.push(z)}}}}
   // was in keinem Schritt genannt wird
   out.rest=[...ing.filter(x=>!used.has(x)).map(label),...(r.extra||[]).filter(x=>!used.has(x)).map(x=>kitX(x,f))];
-  out.st=used.has('br')?(r.staples||'').split(/,\s*/).filter(p=>!/\d.*brühe/i.test(p)).join(', '):r.staples||'';
+  out.st=used.has('br')?stSplit(r.staples).filter(p=>!/\d.*brühe/i.test(p)).join(', '):r.staples||'';
   return out}
 function cookMode(r,P){
   const f=P/r.srv,steps=r.steps.map(s0=>{const ns=noStep(r,s0),s=scaleTxt(s0,f);return ns.length?`${s} (${ns.join('; ')})`:s});
