@@ -81,21 +81,25 @@
   <div class="hdate" id="hDate"></div>
   <div id="hBody"></div>
 </section>
+<section id="v-pla" class="wrap hide">
+  <h2>Plan</h2>
+  <div id="plBody"></div>
+</section>
 <section id="v-ang" class="wrap hide">
-  <div class="shead"><h2>Angebote</h2><button class="sec mini" id="aLoad">Aktualisieren</button></div>
-  <p class="note" id="aStand"></p>
-  <details class="fold" id="aFold"><summary><span class="fl">Eigenen Prospekt einscannen</span><span class="fs"></span></summary><div class="fbody">
-  <div class="chips" id="aMk"></div>
+  <h2>Angebote</h2>
+  <div class="ashops" id="aShops" role="group" aria-label="Markt"></div>
+  <div class="astr"><p class="note" id="aStand"></p><button class="x" id="aLoad" aria-label="Angebote aktualisieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-3.500L3 10"/><path d="M3 4.500V10h5.500M4 13a8 8 0 0 0 14.500 3.500L21 14"/><path d="M21 19.500V14h-5.500"/></svg></button></div>
+  <div id="aBody"></div>
+  <details class="fold" id="aFold"><summary><span class="fl">Prospekt einscannen</span><span class="fs"></span></summary><div class="fbody">
   <div class="row scanrow">
     <label class="sec mini btnl">Prospekt fotografieren<input type="file" id="aScan" accept="image/*" capture="environment" hidden></label>
     <label class="sec mini btnl">PDF / Bild<input type="file" id="aPdf" accept="application/pdf,image/*" hidden></label>
     <button class="sec mini" id="aTxt">Text einfügen</button>
   </div>
   </div></details>
-  <div id="aBody"></div>
 </section>
 <section id="v-aus" class="wrap hide">
-  <h2>Monatsübersicht</h2>
+  <h2>Ausgaben</h2>
   <div id="ausBody"></div>
 </section>
 <section id="v-chk" class="wrap hide">
@@ -117,9 +121,8 @@
   <div class="addrow"><input id="sName" placeholder="Was fehlt?" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button><button class="sec ibtn hide" id="sCopy" aria-label="Liste kopieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
   <span class="vh" id="sCount"></span>
   <button class="swt" id="sStock" role="switch" aria-checked="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg><span>Abgehaktes direkt in den Vorrat</span><i></i></button>
-  <div id="sList"></div>
-
-  <h3 class="mt">Kassenbon einlesen</h3>
+  <div class="bonrow"><button class="sec" id="bonBtn" aria-expanded="false" aria-controls="bonBox"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> Kassenbon</button><button class="sec" id="ausBtn" data-mon="1"><span>Ausgaben</span> <b id="ausSum"></b></button></div>
+  <div id="bonBox" class="hide">
   <div class="row2">
     <label class="pri big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Foto<input type="file" id="bonCam" accept="image/*" capture="environment" hidden></label>
     <label class="sec big btnl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> PDF / Bild<input type="file" id="bon" accept="application/pdf,.pdf,image/*" hidden></label>
@@ -129,11 +132,13 @@
     <textarea id="pTxt" placeholder="Rispentomaten&#10;2x Hähnchenbrustfilet&#10;Gouda in Scheiben&#10;Vollkorntoast"></textarea>
     <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
   </details>
+  </div>
   <div id="ocrBar" class="prog hide"><i></i></div>
   <div id="pDup" class="warnbox hide"></div>
   <div id="pMsg" class="note pad"></div>
   <div id="pList"></div>
   <div class="row hide sticky" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
+  <div id="sList"></div>
 </section>
 </main>
 
