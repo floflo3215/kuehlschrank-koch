@@ -14,45 +14,22 @@
 <h1 class="vh">Kühlschrank-Koch</h1>
 
 <main>
-<div class="wrap subwrap"><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="gsBtn" aria-label="Suche über alles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="gear" id="logo" aria-label="Einstellungen, Sicherung und App-Infos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div></div>
+<div class="wrap subwrap"><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="gsBtn" aria-label="Suche über alles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="gear" id="logo" aria-label="Einstellungen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div></div>
 <div id="upd" class="wrap hide"></div>
 
 <!-- ============ Rezepte ============ -->
 <section id="v-rez" class="wrap">
+  <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+    <input id="rQ" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
+    <button class="sec fbtn" id="fBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="fN" class="hide"></b></button></div>
+  <div class="subnav mealb" id="fMealB" role="tablist" aria-label="Mahlzeit"></div>
+  <div class="fact"><div id="fAct" role="group" aria-label="Aktive Filter"></div><p class="note" id="rCount" aria-live="polite"></p></div>
   <div class="shead">
     <h2>Vorschläge</h2>
-    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> Eigenes Rezept</span></button><button class="chip hide" id="ownF" aria-pressed="false">Meine</button></div>
+    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> Eigenes Rezept</span></button></div>
     <div class="stepper" aria-label="Portionen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
       <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button></div>
   </div>
-  <div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="rQ" type="search" placeholder="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
-  <div class="subnav mealb" id="fMealB" role="tablist" aria-label="Mahlzeit"></div>
-  <div class="bar2" id="fIng"></div>
-  <p class="note fc" id="rCount"></p>
-  <details class="fold sfold" id="rFold"><summary><span class="fl">Filter</span><span class="fs"></span></summary><div class="fbody">
-  <div class="lbl">Was da sein muss</div>
-  <div class="bar2"><div class="chips" id="fMiss"></div></div>
-  <div class="frow"><button class="sec mini" id="fMore" aria-expanded="false">Filter</button></div>
-  <div id="fPanel" class="fpanel hide">
-    <div class="lbl">Grundlage</div>
-    <div class="chips wrapc" id="fBase"></div>
-    <div class="lbl">Ernährung</div>
-    <div class="chips wrapc" id="fDiet"></div>
-    <div class="lbl">Unverträglichkeit</div>
-    <div class="chips wrapc" id="fGF"></div>
-    <div id="fNoBox" class="hide"><div class="lbl">Rücksicht nehmen auf</div>
-    <div class="chips wrapc" id="fNo"></div></div>
-    <div class="lbl">Dauer</div>
-    <div class="chips" id="fTime"></div>
-  </div>
-  <div class="lbl">Deine Sterne</div>
-  <div class="chips wrapc hide" id="fWho"></div>
-  <div class="chips wrapc" id="fStar"></div>
-  <div class="lbl">Sortieren nach</div>
-  <div class="chips" id="fSort"></div>
-  <button class="sec tsopen" id="tasteBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10.5V20H4v-9.500zM7 10.500l4-7a2 2 0 0 1 2.500 2.300L12.800 9.500H18a2 2 0 0 1 2 2.400l-1.200 6.500a2 2 0 0 1-2 1.600H7"/></svg> Dein Geschmack</button>
-  </div></details>
   <div id="rList"></div>
 </section>
 <section id="v-mrk" class="wrap hide"><div id="mBody"></div></section>
