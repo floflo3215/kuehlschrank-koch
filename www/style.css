@@ -909,3 +909,5 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 /* Symbole und Angebote im Rezept */
 .ofl{display:block;font-size:13px;font-weight:600;color:var(--green)}.dtag.oft{background:var(--greenbg);color:var(--green)}
 .rprice s{color:var(--mute);font-weight:400}.ilist li>.fi{width:30px;height:30px}
+/* Gelb braucht dunkle Schrift */
+.ashop.mk-netto[aria-pressed=true],.ashop.mk-netto[aria-pressed=true] small,.chip.mk-netto[aria-pressed=true]{color:#2b2000;opacity:1}
