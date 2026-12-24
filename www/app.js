@@ -2743,11 +2743,14 @@ function pkFor(d){const L=pkL(learnedOf(d.name)),p=stP(d);if(!L.length)return nu
   const N=L.filter(x=>x.p).map(x=>[Math.abs(Math.log(p/x.p)),x]).sort((a,b)=>a[0]-b[0])[0];return N&&N[0]<.22?N[1]:L.find(x=>!x.p)||null}
 async function bonGr(){const D=diff,mg=d=>d.unit==='g'||d.unit==='ml',offen=d=>!d.amtU&&!d.gw&&mg(d)&&!sizeOf(d.name);
   for(const d of D)if(offen(d)){const l=pkFor(d);if(l){d.amt=Math.round(l.amt*d.qty);d.unit=l.unit;d.pq='gelernt'}else d.pq='ca'}
-  renderDiff();const L=await grLaden();if(!L.length)return;let n=0;grScans(prodCache);
-  for(const d of D){await new Promise(r=>setTimeout(r));if(diff!==D)return;if(d.pq!=='ca'&&d.pq!=='gelernt'&&d.ing||d.hid||isNF(d.ing)||d.amtU||d.gw)continue;
+  renderDiff();const L=await grLaden();let n=0;grScans(prodCache);
+  for(const d of D){await new Promise(r=>setTimeout(r));if(diff!==D)return;
+    // Brötchen und Pizza zählen in Stück: belegtes Packungsgewicht umrechnen (340 g -> ca. 6), wenn keine Anzahl auf dem Bon steht
+    if(d.ing&&!d.pq&&d.unit==='Stk'&&!d.amtU&&!d.gw&&!d.hid&&!sizeOf(d.name)&&!/^\s*\d/.test(d.name)){const b=grBeleg(d.name,curStore,d.price>0?d.price/d.qty:null),t=b&&b.sicher&&toPref(d.ing,b.amt,b.unit);if(t&&t.unit==='Stk'&&t.amt>1){d.amt=t.amt*d.qty;d.pq='ca';d.pw=b.wie;n++}continue}
+    if(d.pq!=='ca'&&d.pq!=='gelernt'&&d.ing||d.hid||isNF(d.ing)||d.amtU||d.gw)continue;
     const ing0=d.ing,x=groesse(L,d.name,d.ing,curStore,d.price>0?d.price/d.qty:null);if(!x||diff!==D||d.ing!==ing0||d.amtU)continue;if(d.ing){d.alt=x.alt;d.altU=x.unit;n++}
     if(d.pq==='gelernt'||!(x.sicher||x.brauchbar))continue;
-    if(!d.ing){if(!x.ing||!K[x.ing]||d.changed)continue;d.ing=x.ing;d.guess=true;d.off=true;d.loc=locOf(x.ing,d.name);d.exp=defExp(x.ing,d.loc,d.name);d.unit=defUnit(x.ing);if(!mg(d)){n++;continue}}
+    if(!d.ing){if(!x.ing||!K[x.ing]||d.changed)continue;d.ing=x.ing;d.guess=true;d.off=true;d.loc=locOf(x.ing,d.name);d.exp=defExp(x.ing,d.loc,d.name);if(sizeOf(d.name)){n++;continue}d.unit=defUnit(x.ing);if(!mg(d)){n++;continue}}
     d.amt=x.amt*d.qty;d.unit=x.unit;d.pq=x.sicher?'liste':'ca';d.pw=x.wie;d.alt=x.alt;d.altU=x.unit;n++}
   if(!n||diff!==D)return;
   // nicht dazwischenfunken, während jemand gerade ein Feld bearbeitet
