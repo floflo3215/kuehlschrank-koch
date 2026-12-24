@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Grundfarbe der Seite (wie bg in www/style.css): Startbild, Fenster und WebView, damit beim Öffnen nichts aufblitzt -->
+    <color name="kk_bg">#EEF4F7</color>
+</resources>

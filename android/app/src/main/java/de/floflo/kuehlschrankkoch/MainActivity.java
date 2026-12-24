@@ -19,6 +19,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        // Bis die Seite gezeichnet ist, zeigt der WebView sonst Weiß – im Dunkelmodus ein greller Blitz
+        if (getBridge() != null) getBridge().getWebView().setBackgroundColor(getColor(R.color.kk_bg));
         handleShare(getIntent());
         handleWidget(getIntent());
     }

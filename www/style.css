@@ -1,4 +1,4 @@
-:root{
+:root{color-scheme:light dark;
   --bg:#eef4f7;--card:#fff;--ink:#11232d;--mute:#5d7684;--line:#dbe6ec;--soft:#f5f9fb;
   --deep:#123a4c;--deep2:#0d2e3d;--acc:#e5432d;--accd:#c9351f;
   --red:#d93a26;--redbg:#fde8e4;--orange:#d77a00;--orangebg:#fff1dc;--green:#2e8a54;--greenbg:#e3f4e9;
@@ -992,22 +992,68 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 button:active,.btnl:active,summary:active,a:active{transition:none}
 .sec:active,.chip:active,.btnl:active,.stepper button:active,.x:active,.seg:active,.crb:active,.addt:active{background:color-mix(in srgb,var(--ink) 16%,var(--card))}
 .it:active,.rc:active,.lgrp>summary:active,.dmo:active{background:color-mix(in srgb,var(--ink) 9%,var(--card))}
-/* Dunkel: Flächen und Ränder klarer trennen, Ausgewähltes ist immer hell */
+/* Lesbarkeit in beiden Modi (geprüft mit einem Kontrast-Messlauf über alle Seiten und Fenster) */
+.pri.danger{color:#fff}
+.he.sr:not(:has(.ht)){grid-template-columns:24px minmax(0,1fr) auto}.he.sr input{width:22px;height:22px;min-height:0;padding:0}
+.swa .swm{background:#a85a00}.swa button small{opacity:1}
+.ilist li.liopt{opacity:.92}.dtag.veg{opacity:1}
+button.light:disabled{opacity:.75}.ashop:disabled{opacity:.65}
+@media (prefers-color-scheme:light){
+/* Orange als Schrift war auf hellem Grund kaum zu lesen; Punkte und Balken behalten den kräftigen Ton */
+:root{--orange:#a85a00}
+.dot.orange,.dot.fl-orange,.bar i.orange,.hb.orange i,.it.orange::before{background:#d77a00}
+.seg.loc-tk[aria-pressed=true]{background:#1b7f9a}
+}
+/* Dunkel: Flächen und Ränder klarer trennen. --edge = Rand von allem, was man antippen oder ausfüllen kann (3:1 zum Grund), --line = Trennlinien.
+   Regel: Ausgewähltes ist immer hell gefüllt oder deutlich hell umrandet, nie nur in einer anderen Farbe. */
 @media (prefers-color-scheme:dark){
-:root{color-scheme:dark;--card:#172a35;--line:#33505f;--soft:#10212a}
-.pri:active{background:#ff6a53}
+:root{color-scheme:dark;--card:#172a35;--line:#33505f;--soft:#10212a;--edge:#64818f;--blue:#6db3ea}
+::placeholder{color:var(--mute);opacity:1}
+input[type=checkbox],input[type=radio]{accent-color:#7fd6a0!important}
+/* Ränder */
+.sec,.chip,.seg,.opt,.ashop,.pdl,.dx,.swt,.apitem,.stepper,.wline,.gsi,.ostk button,.bub .bb,.sug,.plst,input,select,textarea,.search input,.fl input,.fl select,.eh input[type=number],.ta,.hstock .chip{border-color:var(--edge)}
+input:focus,select:focus,textarea:focus,.search input:focus{border-color:var(--ink)}
+.warnbox .sec,.uask input{border-color:#93abb8}
+.stile button.sq{box-shadow:inset 0 0 0 1.5px var(--edge)}
+.bub .bb{border:1.5px solid var(--edge)}
+.danger{border-color:var(--red)}
+button.light{border:1.5px solid color-mix(in srgb,currentColor 65%,transparent)}.bst,.fa.im{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 65%,transparent)}
+/* Rot der Marke: Knopf etwas tiefer (weiße Schrift), Schrift etwas heller */
+.pri,.bub .bact,#toast button,#upd a,.ing.hot{background:#d03a25}
+.pri.danger{background:#d03a25!important}
+.why,.toplb,.kit b,.kit li.kih.now,.plst>button b.no,.sortbtn.on,.gapnote .ic{color:var(--red)}.rest .toplb{color:var(--orange)}
+.kitc+.cks,.cks{color:var(--ink)}
+.dn small.have,#pList .dctl .have,button.link{color:#8cc4f0}
+.bxmv .gc:not(:empty){color:#0b161d}
+.pt.ms{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+.ostp>b,.dtag.own{background:#2b4857}
+.swa .swm{background:#a85a00}.swa .swp{background:#267a49}
+/* Balken und Kurven */
+.hb,.prog,.ckbar{background:#2b4351}.hb.blue i,.sbar i{background:#6db3ea}
+.ckbar i,.prog i,.cols .col.on i{background:var(--red)}.cols .col i{background:#64818f}
+/* Tippen */
+.pri:active,.bub .bact:active{background:#ff6a53}
 .sec:active,.chip:active,.btnl:active,.stepper button:active,.x:active,.seg:active,.crb:active,.addt:active{background:#3b5d70;border-color:#7fa6ba}
 .it:active,.rc:active,.lgrp>summary:active,.dmo:active{background:#26414f}
-.seg2{background:#0f1e26;box-shadow:inset 0 0 0 1.5px var(--line)}
-.subnav,.kitt{background:#0f1e26;box-shadow:inset 0 0 0 1.5px var(--line)}
-.seg2 button:active,.subnav button:active,.kitt button:active{background:#3b5d70}
-.subnav button[aria-selected=true],.kitt [aria-selected=true]{background:var(--ink);color:#0b161d}
 .stile:active{background:#26414f;border-color:#7fa6ba}
+/* Umschalter */
+.seg2,.subnav,.kitt{background:#0f1e26;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.seg2 button:active,.subnav button:active,.kitt button:active{background:#3b5d70}
+/* Ausgewählt */
+.subnav button[aria-selected=true],.kitt [aria-selected=true]{background:var(--ink);color:#0b161d}
 .seg2 button[aria-pressed=true],.chip[aria-pressed=true],.chip.on,.zseg button[aria-pressed=true],#fMore.on,.pdl[aria-pressed=true],#eOD .sec[aria-pressed=true]{background:var(--ink);color:#0b161d;border-color:var(--ink)}
-.opt[aria-pressed=true]{border-color:var(--ink);background:#2b4857}
-.seg[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
-.sugi[aria-selected=true],.sugi:active{background:#2b4857}
+.opt[aria-pressed=true]{border-color:var(--ink);background:#2b4857;box-shadow:inset 0 0 0 1px var(--ink)}.opt[aria-pressed=true] small{color:#c3d5de}
+.seg[aria-pressed=true],.seg[class*=loc-][aria-pressed=true]{background:var(--ink);color:#0b161d;border-color:var(--ink)}.seg[aria-pressed=true] b{color:#0b161d}
+.sugi[aria-selected=true],.sugi:active{background:#2b4857;box-shadow:inset 0 0 0 2px var(--ink)}
 .ashop[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.tsb[aria-pressed=true]{background:var(--red);color:#0b161d}.tsb.up[aria-pressed=true]{background:var(--green);color:#0b161d}
+button.light[aria-pressed=true]{color:#0b161d;border-color:var(--ink)}
+.light.red[aria-pressed=true]{background:var(--red)}.light.orange[aria-pressed=true]{background:var(--orange)}.light.green[aria-pressed=true]{background:var(--green)}
+.di.on .dc{box-shadow:0 0 0 3px var(--ink),0 6px 16px rgba(0,0,0,.45)}
+.bub .bb[aria-current=true]{outline:0;background:var(--ink);color:#0b161d;border-color:var(--ink)}.bub .bb[aria-current=true] .ic{stroke:#0b161d}.bub .bb[aria-current=true] small{color:#3c5361}
+.swt[aria-checked=true] i::after{background:#0b161d}
+/* Gesperrt: blass, aber lesbar */
+.bxmove:disabled{opacity:.45}
 :focus-visible{outline-color:#ffb547}
 }
 /* Prüfen wie auf dem Zettel: Nummer links, Preis rechts, Farbstreifen = wie sicher erkannt */
