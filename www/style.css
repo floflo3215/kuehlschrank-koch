@@ -944,3 +944,8 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 #pList .nfbox .df{opacity:1}#pList .nfbox>summary{min-height:44px}
 #bonAll{width:100%;margin-top:10px}
 /* Ende IMPORT */
+
+/* Serie scannen */
+.bwf{gap:8px}.bwf #pTake{flex:1}#bonMore{flex:none;padding:0 14px}
+#pList .dnm{margin:0 0 10px 44px;width:calc(100% - 44px);min-height:44px}
+.dop{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}.dop input{width:22px;height:22px;min-height:0!important}
