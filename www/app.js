@@ -2746,7 +2746,7 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-gk],[da
 $('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/))};
 $('#pList').addEventListener('toggle',e=>{if(e.target.id==='bNF')nfOpenB=e.target.open},true);
 $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
-  if(ds_.k!=null){diff[ds_.k].take=t.checked;takeN();t.closest('.df').classList.toggle('off',!t.checked)}
+  if(ds_.k!=null){diff[ds_.k].take=t.checked;t.closest('.df').classList.toggle('off',!t.checked)}
   if(ds_.e!=null)diff[ds_.e].exp=t.value;
   if(ds_.n!=null){const d=diff[ds_.n],v=t.value.trim();if(v){const m=match(v);d.name=v;d.noName=false;d.named=true;d.take=true;if(m&&!d.changed){d.ing=m;d.changed=true;d.loc=locOf(m,v);delete d.box;d.exp=defExp(m,d.loc,v);if(!sizeOf(v)){d.unit=defUnit(m);d.amt=(isCount(d.unit)?1:pw(m))*d.qty;d.pk={amt:d.amt/d.qty,unit:d.unit}}}}renderDiff();return}
   if(ds_.o!=null){const d=diff[ds_.o],inf=openInfo({...d});d.open=t.checked;if(t.checked){d.exp0=d.exp;if(inf)d.exp=addDays(inf.days);if(d.loc!=='tk'){d.loc='kuehl';delete d.box}}else{d.exp=d.exp0||d.exp;delete d.box;d.loc=locOf(d.ing,d.name)}renderDiff();return}
