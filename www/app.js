@@ -1852,9 +1852,9 @@ $('#kList').onclick=e=>{
 const SWW=270;let drag=null,swEnd=0;
 function closeSw(){if(!openSw)return false;const el=$(`.sw[data-id="${openSw}"]`);if(el){el.classList.remove('open');el.querySelector('.swa').setAttribute('aria-hidden','true')}openSw=null;return true}
 function swAct(id,act,sv){const i=items.find(x=>x.id===id);if(!i)return;const undo=snapshot();
-  if(act==='del'){openSw=null;if(typeof goneDlg==='function'){goneDlg(i);return}items=items.filter(x=>x.id!==id);save();renderAll();toast(i.name+' gelöscht',undo);return}
+  if(act==='del'){closeSw();if(typeof goneDlg==='function'){goneDlg(i);return}items=items.filter(x=>x.id!==id);save();renderAll();toast(i.name+' gelöscht',undo);return}
   const st=sv||stepOf(i.unit),v=Math.round((i.amt+(act==='plus'?st:-st))*1000)/1000;
-  if(v<=0){openSw=null;goneDlg(i);return}
+  if(v<=0){closeSw();goneDlg(i);return}
   // 2½ Dosen: zwei bleiben zu, die angebrochene wird ein eigener, offener Eintrag
   const fr=v%1;if(act==='minus'&&boxed(i)&&i.unit!=='Stk'&&v>1&&fr>.01&&fr<.99&&openInfo(i)){const o=splitOpen(i,Math.floor(v),fr*unitG(i.unit,i.ing)),inf=markOpen(o);save();renderAll();toast(`${i.name}: ${fmtAmt(i.amt,i.unit)} zu, ${fmtAmt(o.amt,o.unit)} offen`+(inf?` · ${leftTxt(left(o.exp))}`:''),undo);return}
   const inf=act==='minus'&&(!boxed(i)||v<1)?markOpen(i):null;
