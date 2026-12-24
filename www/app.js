@@ -2521,7 +2521,7 @@ function parseBon1(text,ocr,dir,vote){
   // Für das Prüf-Fenster: un = Zeilen, mit denen nichts anzufangen war, sk = Pfand/Rabatt, tot/sum = Summenprobe
   out.un=[];out.sk=[];out.tot=0;out.sum=null;
   const drop=()=>{if(bare&&inItems)out.un.push(bare);bare=''},endP=x=>{const m=x.match(/(-?\d{1,4},\d\d)(-)?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);return m?bonPrice(m[2]?'-'+m[1]:m[1]):null};
-  const skip=x=>{const p=endP(x);if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.tot+=p}};
+  const skip=x=>{let p=endP(x);if(ocr&&p>0&&/rabatt|preisvorteil|nachlass|coupon|gutschein|ersparnis/i.test(x))p=-p;if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.tot+=p}};
   const near=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=.021;
   // Foto: sicher erkannte Produkte vor dem ersten lesbaren Preis nachtragen (Preis war nur unleserlich)
   const start=()=>{if(!inItems){inItems=true;out.push(...pend)}};
@@ -2541,7 +2541,14 @@ function parseBon1(text,ocr,dir,vote){
     const wa=l1.match(/^(?:gewicht:?\s*)?(\d{1,3}[,.]\d{1,3})\s*kg\s*(?:[x×X*à@]\s*)?(\d+,\d\d)\s*(?:eur|€)?\s*(?:\/\s*(?:1\s*)?kg)?(.*)$/i);
     if(wa)m={w:parseFloat(wa[1].replace(',','.')),e:bonPrice(wa[2]),below:0},rest=wa[3];
     else{const q=l1.match(/^(\d{1,3})\s*(stk|stck|st|5tk|stueck|stück)?\.?\s*[x×X*]\s*(-?\d+,\d\d)(?!\d)\s*(?:eur|€)?(.*)$/i);
-      if(q&&+q[1]>0)m={q:+q[1],e:bonPrice(q[3]),stk:!!q[2]},rest=q[4]}
+      if(q&&+q[1]>0)m={q:+q[1],e:bonPrice(q[3]),stk:!!q[2]},rest=q[4];
+      // Foto: „2 Stk x 2,45“ kommt auch als „25tkx ‚45“ oder „35Stk x 249“. Die Rechnung entscheidet, welche Lesart stimmt
+      const s=ocr&&l1.match(/^\D{0,2}(\d{1,3})\s*([5s$§]{1,2}\s?[tl1i]k)\.?\s*[^\d]{0,4}?(\d{0,3}\s?[,.]?\s?\d{2})?\D{0,3}$/i);
+      if(s){const Q=[+s[1],...(/^\d+5$/.test(s[1])?[+s[1].slice(0,-1)]:[]),...(s[1].length>1?[+s[1][0]]:[])].filter(x=>x>0),z=(s[3]||'').replace(/\D/g,''),e=z.length>2?+z/100:null,P=last&&!lastSkip&&!last.mq?last.price:null,ganz=q=>P!=null&&q>1&&Math.abs(P*100/q-Math.round(P*100/q))<.01;
+        const w=Q.find(q=>e!=null&&near(q*e,P)),q=w||Q.filter(q=>q<100).sort((a,b)=>a-b).find(ganz)||Math.min(...Q);
+        m={q,e:w||P==null?e||0:ganz(q)?P/q:e||0,stk:true};rest='';
+        // Preis der Artikelzeile unleserlich: aus Menge und Einzelpreis ergänzen
+        if(last&&!lastSkip&&!last.mq&&last.price==null&&e!=null&&q>1){last.price=Math.round(q*e*100)/100;last.gerechnet=true}}}
     if(m){m.t=Math.round((m.w||m.q)*m.e*100)/100;rest=rest.trim();
       const rp=rest.match(/^(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
       const rn=!rp&&rest.match(/^([^\d\s].*?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
@@ -2573,6 +2580,7 @@ function parseBon1(text,ocr,dir,vote){
       if(!m){drop();bare=/[a-zäöüß]{3}/i.test(l1)&&(inItems||!SKIP.test(n))?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
       name=m[1];price=bonPrice(m[2].endsWith('-')?'-'+m[2].slice(0,-1):m[2]);tax=/^[AB48]$/i.test((m[3]||'')[0]||'')&&!/\d\d/.test(m[3]||'')?m[3][0]:''}
     drop();
+    const gq=gap&&gap[2].match(/^(\d{1,3},\d\d)\s*[x×X*]\s*(\d{1,3})\s+(\d{1,3},\d\d)/),gm=gq&&near(bonPrice(gq[1])*+gq[2],bonPrice(gq[3]))?{q:+gq[2]}:null;   // Foto, Lidl: Name | 0,89 x 2  1,78
     // Lidl: Menge in derselben Zeile – „Vollmilch 0,99 x 2   1,98 A“; auch „Bananen 0,858 kg x 1,19 €/kg 1,02“
     let im=null;const iq=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3},\d\d)\s*(?:€|EUR)?\s*[x×X*]\s*(\d{1,3})$/),iw=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(?:€|EUR)?\s*(?:\/\s*kg)?$/i),iv=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,2})\s*[x×X*]\s*(\d{1,3},\d\d)$/);
     if(iq){name=iq[1];im={q:+iq[3]}}else if(iw){name=iw[1];im={w:parseFloat(iw[2].replace(',','.'))}}else if(iv&&near(+iv[2]*bonPrice(iv[3]),price)){name=iv[1];im={q:+iv[2]}}
@@ -2580,7 +2588,7 @@ function parseBon1(text,ocr,dir,vote){
     if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){out.splice(x,1);mul=null;lastSkip=true;continue}}   // storniert
     if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
     if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}|[A-ZÄÖÜ][a-zäöüß]\./i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
-    item(name,price,tax,im||mul);mul=null;
+    item(name,price,tax,im||gm||mul);mul=null;
   }
   for(const o of out){delete o.mq;out.tot+=o.price||0}
   out.tot=Math.round(out.tot*100)/100;
@@ -2614,13 +2622,20 @@ function prepImg(im){
 }
 const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Texterkennung konnte nicht geladen werden'));document.head.appendChild(s)});
 const prog=v=>{const b=$('#ocrBar');if(v==null){b.classList.add('hide');return}b.classList.remove('hide');b.firstElementChild.style.width=Math.round(v*100)+'%'};
-async function ocrText(blob){
+async function ocrText(blob,bon){
   if(!window.Tesseract)await loadScript('vendor/tesseract/tesseract.min.js');
   const base=new URL('vendor/tesseract/',location.href).href;
-  const cv=prepImg(await loadImg(blob));
+  const im=await loadImg(blob);
   const w=await Tesseract.createWorker('deu',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),workerBlobURL:false,
     logger:m=>{if(m.status==='recognizing text')prog(.15+m.progress*.85);else if(/load|init/.test(m.status||''))prog(.05+(m.progress||0)*.1)}});
-  try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});const r=await w.recognize(cv);return r.data.text}
+  try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    const les=async cv=>(await w.recognize(cv)).data.text;
+    if(!bon)return await les(prepImg(im));
+    // Kassenbon: zuerst geradegezogen lesen. Stimmt die Bonsumme, ist es fertig; sonst zusätzlich das ganze Foto lesen und das bessere Ergebnis nehmen
+    const wert=t=>{const L=parseBon(t,true);return(L.sum!=null&&Math.abs(L.sum-L.tot)<.02&&L.length?1000:0)+L.reduce((s,o)=>s+(o.price!=null?1:.3)+(matchInfo(o.name).score>=.75?.7:0),0)-L.un.length*.3};
+    let t='',a=-1;try{const bl=bonBlatt(im);if(bl){t=await les(bl);a=wert(t)}}catch(e){}
+    if(a<1000){const u=await les(prepImg(im));if(wert(u)>a)t=u}
+    return t}
   finally{w.terminate()}
 }
 async function handleBon(file){
@@ -2628,7 +2643,7 @@ async function handleBon(file){
   bonShow('load',isPdf?'Kassenbon wird gelesen …':'Texterkennung läuft – das dauert beim ersten Mal ein paar Sekunden …');prog(.02);
   const run=bonRun;   // geschlossen oder etwas Neues geöffnet: spätes Ergebnis verwerfen
   try{
-    const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file);if(run!==bonRun)return;
+    const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file,true);if(run!==bonRun)return;
     window.__kkLast=t;curStore=(String(t).match(/\b(netto|lidl|rewe|edeka|aldi|kaufland|penny|norma|globus|marktkauf)\b/i)||[])[1]||'';curStore=curStore&&curStore[0].toUpperCase()+curStore.slice(1).toLowerCase();if(curStore==='Rewe')curStore='REWE';
     const L=parseBon(t,!isPdf);prog(null);
     if(!L.length){bonShow('leer',isPdf?'In der Datei stehen keine Artikel mit Preis.':'Bon flach hinlegen, gut ausleuchten, ganz ins Bild nehmen.');return}
