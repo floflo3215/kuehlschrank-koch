@@ -370,8 +370,9 @@ const ABBR={hae:'haehnchen',rieg:'riegel',toipa:'toilettenpapier',haen:'haehnche
  ban:'bananen',banan:'bananen',aepf:'aepfel',zitr:'zitronen',avoc:'avocado',zucch:'zucchini',tofu:'tofu',pomm:'pommes',krok:'kroketten'};
 const LSL=LSK.learned;
 const nameKey=s=>norm(s).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+grAB=ABBR;
 const learnedOf=name=>{const v=learned[nameKey(name)];return v==null?null:(typeof v==='string'?{ing:v||null}:v)};
-const learn=(name,o)=>{const k=nameKey(name);if(!k)return;learned[k]=o;store(LSL,learned)};
+const learn=(name,o)=>{const k=nameKey(name);if(!k)return;const a=learned[k];learned[k]=a&&typeof a==='object'&&a.pk&&!o.pk?{...o,pk:a.pk}:o;store(LSL,learned)};
 const STOP=new Set(['ds','st','fl','stk','bio','rot','gruen','gelb','frisch','clas','classic','mini','minis','xxl','gut','guenstig','beutel','dose','glas','packung','pck','natur','original','fein','extra','und','mit','der','die','das','fuer','von','ohne','light','eur','ja']);
 function toks(s){
   const raw=String(s).replace(/([a-zäöüß])([A-ZÄÖÜ])/g,'$1 $2');          // „SchlossRadlAF“ -> „Schloss Radl AF“
@@ -2735,6 +2736,17 @@ function drinkHint(o,mi,t19){
   const z=sizeOf(raw);
   if((z&&(z.unit==='ml'||z.unit==='l'))||/\d[,.]\d+\s*L?\s*(DS|FL|PET|EW|MW|KA)?\s*$|\b(PET|EW|MW|Dose|Flasche|Fl\.|Kasten)\b/.test(raw))return isG?{...mi,trink:true}:{id:null,score:0,trink:true};
   return isG?{...mi,trink:true}:{id:null,score:0,frag:true}}                       // 19 %, aber kein Hinweis: Getränk oder Haushalt? -> nachfragen
+// Packungsgrößen, die nicht auf dem Bon stehen: gelernt > Abgleich mit der Produktliste > üblicher Wert (mit „ca.“)
+async function bonGr(){const D=diff,mg=d=>d.unit==='g'||d.unit==='ml',offen=d=>!d.amtU&&!d.gw&&mg(d)&&!sizeOf(d.name);
+  for(const d of D)if(offen(d)){const l=learnedOf(d.name);if(l&&l.pk){d.amt=Math.round(l.pk.amt*d.qty);d.unit=l.pk.unit;d.pq='gelernt'}else d.pq='ca'}
+  renderDiff();const L=await grLaden();if(!L.length)return;let n=0;grScans(prodCache);
+  for(const d of D){await new Promise(r=>setTimeout(r));if(diff!==D)return;if(d.pq!=='ca'&&d.ing||d.hid||isNF(d.ing)||d.amtU||d.gw)continue;
+    const ing0=d.ing,x=groesse(L,d.name,d.ing,curStore,d.price>0?d.price/d.qty:null);if(!x||!(x.sicher||x.brauchbar)||diff!==D||d.ing!==ing0||d.amtU)continue;
+    if(!d.ing){if(!x.ing||!K[x.ing]||d.changed)continue;d.ing=x.ing;d.guess=true;d.off=true;d.loc=locOf(x.ing,d.name);d.exp=defExp(x.ing,d.loc,d.name);d.unit=defUnit(x.ing);if(!mg(d)){n++;continue}}
+    d.amt=x.amt*d.qty;d.unit=x.unit;d.pq=x.sicher?'liste':'ca';d.pw=x.wie;n++}
+  if(!n||diff!==D)return;
+  // nicht dazwischenfunken, während jemand gerade ein Feld bearbeitet
+  const los=()=>{if(diff!==D||!bonVis())return;const a=document.activeElement;if(a&&$('#pList').contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.type!=='checkbox'){setTimeout(los,800);return}renderDiff()};los()}
 function check(lines,fromBon){
   const seen=new Set();
   let src=fromBon?lines:lines.map(l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^(\d+)\s*(x|×)\s+/i,(m,a)=>'').trim()).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(name=>({name,qty:1}));
@@ -2765,15 +2777,15 @@ function check(lines,fromBon){
     const hid=!!t19&&o.tax===t19&&!mi.learned&&!ing;                       // 19 % ohne Hinweis: anzeigen, aber nicht anhaken
     const take=dupBon||nonfood||hid?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax===t7)||!fromBon);
     const loc=mi.loc||locOf(ing,o.name);
-    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
-  renderDiff();
+    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,gw:!!o.w,bought:ing?buyCount(ing):0}}).filter(Boolean);
+  renderDiff();if(fromBon)bonGr();
   // Unbekannte Lebensmittel online nachschlagen (nur als Vorschlag)
   if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&!d.hid).slice(0,8);
     unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=locOf(g,d.name);d.exp=defExp(g,d.loc,d.name);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
 }
 // Gruppe eines Artikels. Wer selbst zuordnet, behält den Artikel an seiner Stelle (bonPin), sonst springt er beim Ändern weg
 const bonG=d=>isNF(d.ing)?'nf':!d.ing?'unk':d.sure||d.changed?'ok':'gs';
-const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',fmtAmt(d.amt,d.unit),d.price>0&&d.qty>1?d.qty+' × '+eur(d.price/d.qty):'',boxN(d),d.exp?'bis\u00a0'+(left(d.exp)>300?d.exp.slice(5,7)+'/'+d.exp.slice(0,4):dDE(d.exp)):''].filter(Boolean).join(' · ');
+const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',(d.pq==='ca'&&!d.amtU?'ca. ':'')+fmtAmt(d.amt,d.unit),d.price>0&&d.qty>1?d.qty+' × '+eur(d.price/d.qty):'',boxN(d),d.exp?'bis\u00a0'+(left(d.exp)>300?d.exp.slice(5,7)+'/'+d.exp.slice(0,4):dDE(d.exp)):''].filter(Boolean).join(' · ');
 function bonCount(){const n={ok:0,gs:0,unk:0,nf:0};for(const d of diff)n[bonG(d)]++;const t=diff.filter(d=>d.take).length,rest=!t&&curBonKeys&&!dupBon;
   $('#bonS').innerHTML=[['ok','erkannt'],['gs','unsicher'],['unk','nicht erkannt']].map(([g,l])=>`<button class="bst ${g}" data-g="${g}" ${n[g]?'':'disabled'}><b>${n[g]}</b> ${l}</button>`).join('');
   const b=$('#pTake');b.textContent=t?t+' übernehmen':rest?'Nur Liste und Ausgaben':'Nichts ausgewählt';b.disabled=!t&&!rest;return n}
@@ -2799,7 +2811,7 @@ function renderDiff(){
       <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
       <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Haltbar bis">
       ${d.scan&&openInfo({...d})?`<label class="dop"><input type="checkbox" data-o="${k}" ${d.open?'checked':''}> Schon geöffnet</label>`:''}
-      ${curBonKeys&&fromList(d)?'<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>':d.there&&d.ing?`<small class="have">Im Vorrat: ${st(0)} → danach ${st(d.amt)}</small>`:''}${d.ing?`<small>${esc(catName(d.ing))}${d.bought>=2?` · ${d.bought}× gekauft`:''}</small>`:''}
+      ${curBonKeys&&fromList(d)?'<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>':d.there&&d.ing?`<small class="have">Im Vorrat: ${st(0)} → danach ${st(d.amt)}</small>`:''}${d.pw&&!d.amtU?`<small>Packung wie „${esc(d.pw)}“</small>`:d.pq==='gelernt'?'<small>Packung wie von dir eingetragen</small>':''}${d.ing?`<small>${esc(catName(d.ing))}${d.bought>=2?` · ${d.bought}× gekauft`:''}</small>`:''}
     </div></div>`};
   const grp=(g,t)=>L[g].length?`<section class="bgr" id="bg-${g}"><h3>${t} ${n[g]?`<b>${n[g]}</b>`:icon('check','sm')}</h3>${L[g].map(k=>row(k,g)).join('')}</section>`:'';
   // Summenprobe: gelesene Artikel + Pfand − Rabatt müssen die Bonsumme ergeben
@@ -2816,7 +2828,7 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if
   if(x)bonExp.add(d);else bonExp.delete(d);b.setAttribute('aria-expanded',x);R.querySelector('.dctl').classList.toggle('hide',!x);
   if(x&&m){m.innerHTML=catOpts(d.ing);delete m.dataset.lazy}});
 // Vor dem Ändern (capture): Platz festhalten, Ergebnis als geändert merken. Danach: Zähler und Kurzzeile nachziehen
-$('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.k??s.m??s.l??s.u??s.a??s.e;if(k==null)return;const d=diff[k];bonChg=diff;bonOwn=true;setTimeout(()=>{bonOwn=false});if(s.m!=null&&!bonPin.has(d))bonPin.set(d,bonG(d))},true);
+$('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.k??s.m??s.l??s.u??s.a??s.e;if(k==null)return;const d=diff[k];if(s.a!=null||s.u!=null)d.amtU=true;bonChg=diff;bonOwn=true;setTimeout(()=>{bonOwn=false});if(s.m!=null&&!bonPin.has(d))bonPin.set(d,bonG(d))},true);
 $('#pList').addEventListener('focusout',()=>{if(bonLate)setTimeout(()=>{if(bonLate&&diff.length&&bonVis())renderDiff()},400)});
 // Schnellwahl bei unbekannten Artikeln mit 19 %: Getränkeart oder „nicht essbar“
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-gk],[data-nf]');if(!b)return;const D=b.dataset,d=diff[D.gk??D.nf];bonChg=diff;
@@ -2838,6 +2850,7 @@ $('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.a??s.e;if
 $('#pTake').onclick=()=>{
   const nn=diff.findIndex(d=>d.take&&d.noName);if(nn>=0){const f=$(`#pList [data-n="${nn}"]`);if(f){f.focus();f.scrollIntoView({block:'center'})}toast('Bitte noch benennen oder Haken entfernen');return}
   const undo=snapshot();
+  diff.filter(d=>d.amtU&&!d.scan&&d.amt>0&&(d.unit==='g'||d.unit==='ml')).forEach(d=>learn(d.name,{...(learnedOf(d.name)||{ing:d.ing,loc:d.loc}),pk:{amt:Math.round(d.amt/(d.qty||1)),unit:d.unit}}));
   diff.filter(d=>d.changed||d.locChanged||(d.off&&d.take)).forEach(d=>learn(d.name,{ing:d.ing,loc:d.loc}));
   diff.filter(d=>d.take&&d.locChanged).forEach(d=>boxLearn(d.ing,d.box));
   const add=diff.filter(d=>d.take).map(d=>({id:uid(),name:cleanName(d.name),raw:d.name,ing:d.ing,loc:d.loc,box:d.box,amt:d.amt,amt0:d.amt,unit:d.unit,exp:d.exp,added:today(),...(d.price!=null?{price:d.price,store:curStore||undefined}:{}),...(d.scan?scnRec(d):{})}));

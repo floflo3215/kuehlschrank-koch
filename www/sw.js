@@ -31,5 +31,5 @@ self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);
     if(!/\/(eans|vendor)\//.test(u.pathname))return fetch(q);
     const z=await caches.open(LAZY),da=await z.match(u.href),netz=()=>fetch(q).then(async r=>{if(r.ok&&r.status===200)await z.put(u.href,r.clone()).catch(()=>{});return r});
     if(!da)return netz();
-    if(/\.json$/.test(u.pathname))e.waitUntil(netz().catch(()=>{}));
+    if(/\.(json|txt)$/.test(u.pathname))e.waitUntil(netz().catch(()=>{}));
     return da})())});
