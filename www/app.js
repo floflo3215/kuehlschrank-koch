@@ -908,8 +908,8 @@ function renderHeute(){
     <div class="hk"><div><b>${fmtN(kc)}</b><span> / ${G.kcal.toLocaleString('de-DE')} kcal</span></div><div class="hrest ${rest<0?'over':''}">${rest>=0?'noch '+Math.round(rest).toLocaleString('de-DE'):Math.round(-rest).toLocaleString('de-DE')+' drüber'}</div></div>
     ${bar(kc,G.kcal,cls)}
   </div>
-  ${isT?protHtml(G,n,rest):''}
   <div class="row2 hadd"><button class="pri big" id="hAdd">${icon('plus')} Essen</button><button class="sec big" id="hFree">${icon('pot')} Restaurant</button></div>
+  ${isT?protHtml(G,n,rest):''}
   ${L.length?'<h3>Eingetragen</h3>':''}<div class="hlist">${L.length?L.map(e=>`<div class="he"><span class="hn">${esc(e.name)}<small>${esc([e.t,e.desc].filter(Boolean).join(' · '))}</small></span><span class="hkc">${Math.round(e.n[NI.kcal])} kcal</span><button class="sec mini" data-hx="${e.id}" aria-label="Eintrag löschen">×</button></div>`).join(''):''}</div>
   <div class="hcard">
     <div class="hk"><div><b>${(ml/1000).toLocaleString('de-DE',{maximumFractionDigits:2})}</b><span> / 1,5 l</span></div><button class="sec mini" id="hDrinkMore">Mehr …</button></div>
