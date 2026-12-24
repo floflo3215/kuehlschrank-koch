@@ -1492,22 +1492,24 @@ function renderRez(){
     else L.sort((a,b)=>Math.min(fehlt(a),2)-Math.min(fehlt(b),2)||!!a.old-!!b.old||(fSort==='ablauf'?a.mr-b.mr||(rSug?b.ds-a.ds:0):0)||by[fSort](a,b));
   }
   drawFlt(hitN);
-  const extra=(typeof restHtml==='function'?restHtml():'')+'',topL=rSug?topRank(all.filter(e=>!e.mr&&(near||fehlt(e)<=fMiss))):[],tid=topL.length?topL[0].r.id:'';if(tid&&L.length>1)L=L.filter(e=>e.r.id!==tid); // Top-Rezept nicht doppelt zeigen
+  const extra=(typeof restHtml==='function'?restHtml():'')+'',topL=rSug?topRank(all.filter(e=>!e.mr&&(near||fehlt(e)<=fMiss))):[],topN=rSug?topThree(topL,every,[M,portions,tasteSet]):[],tid=new Set(topN);if(tid.size)L=L.filter(e=>!tid.has(e.r.id)); // Empfehlungen nicht doppelt zeigen
   // Überschriften je Gruppe; bei „2 oder mehr fehlen“ erst die besten 8
   const grp=!fQ.trim()&&!near,gi=e=>Math.min(fehlt(e),2),far=grp?L.filter(e=>gi(e)===2):[];
   const full=L;let cut=0;if(rSug&&grp&&fSort==='ablauf'&&!mealAll){const c=[0,0,0],n=L.length;L=L.filter(e=>c[gi(e)]++<DAYCAP[gi(e)]);cut=n-L.length}
   else if(far.length>10&&!mealAll&&!fOwn){cut=far.length-8;L=L.slice(0,L.length-cut)}
   if(rSug){ // jede Kachel ist ein Platz, an dem man blättern kann; die Plätze bleiben, bis sich Vorrat, Filter oder Tag ändern
     const key=JSON.stringify([today(),M,fSort,fMiss,fStar,fProt,fWho,mealAll,fDiets,fBase,fTime,fGF,portions,[...noSet().ids],noSet().txt,near,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]);
-    slP={E:new Map(every.map(e=>[e.r.id,e])),top:topL,full:[...full,...every.filter(e=>!full.includes(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds)],wann:MEALS[M][2],grp};
-    if(!slots||slotKey!==key){slotKey=key;slots=[...(tid?[{t:1,g:-1,h:[tid],i:0}]:[]),...L.map(e=>({g:gi(e),h:[e.r.id],i:0}))]}
+    slP={E:new Map(every.map(e=>[e.r.id,e])),top:topL,topK:topN.k,full:[...full,...every.filter(e=>!full.includes(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds)],grp};
+    if(!slots||slotKey!==key){slotKey=key;slots=[...topN.map(id=>({t:1,g:-1,h:[id],i:0})),...L.map(e=>({g:gi(e),h:[e.r.id],i:0}))]}
     else slots=slots.filter(s=>{if(slP.E.has(slId(s)))return true;s.h=s.h.filter(x=>slP.E.has(x));s.i=0;const n=slPick(s);if(!n)return false;s.h=[n];return true});
+    topKeep();
     const cur=new Set(slots.map(slId));cut=mealAll?0:cut&&full.filter(e=>!cur.has(e.r.id)).length;if(!mealAll)noteShown([...cur])}
   const pinH=pins.length?`<h3 class="rgh">Angepinnt</h3>`+pins.map(r=>rCard(evalR(viewR(r)||r,portions))).join(''):'';
   const gh=(e,i)=>grp&&(!i||gi(L[i-1])!==gi(e))?`<h3 class="rgh">${SLG[gi(e)]}</h3>`:'';
-  const sl=rSug?slots.filter(s=>!s.t):[],topS=rSug&&slots.find(s=>s.t);
-  $('#rList').innerHTML=pinH+extra+(topS?slHtml(topS):'')+(near?'<p class="note pad">Hier fehlt am wenigsten:</p>':'')+((rSug?sl.length:L.length)?(rSug?sl.map((s,i)=>(grp&&(!i||sl[i-1].g!==s.g)?`<h3 class="rgh" data-g="${s.g}">${slHead(s.g)}</h3>`:'')+slHtml(s)):L.map((e,i)=>gh(e,i)+rCard(e))).join('')+(cut?`<button class="sec rmore" id="rMore">${cut} weitere anzeigen</button>`:''):(extra||topS)&&grp?'':rEmpty(every,pins));
+  const sl=rSug?slots.filter(s=>!s.t):[],topS=rSug?slots.filter(s=>s.t):[];RL.classList.toggle('wisch',rSug);
+  $('#rList').innerHTML=pinH+extra+(topS.length?`<div class="empf"><h3>${icon('star','sm')}<span>${topS.length>1?topS.length+' Empfehlungen':'Empfehlung'} ${MEALS[M][2]}</span></h3>${topS.map(slHtml).join('')}</div>`:'')+(topS.length&&sl.length?R_SEP:'')+(near&&(!rSug||sl.length)?'<p class="note pad">Hier fehlt am wenigsten:</p>':'')+((rSug?sl.length:L.length)?(rSug?sl.map((s,i)=>(grp&&(!i||sl[i-1].g!==s.g)?`<h3 class="rgh" data-g="${s.g}">${slHead(s.g)}</h3>`:'')+slHtml(s)):L.map((e,i)=>gh(e,i)+rCard(e))).join('')+(cut?`<button class="sec rmore" id="rMore">${cut} weitere anzeigen</button>`:''):extra&&grp||topS.length?'':rEmpty(every,pins));
   if(cut)$('#rMore').onclick=()=>{mealAll=true;renderRez()};
+  rHint();
 }
 function chips(el,opts,get,set){if(!el)return; // Filterfenster zu: nichts zu zeichnen
   el.innerHTML=opts.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${get()==v}">${t}</button>`).join('');
@@ -1856,17 +1858,17 @@ function dayScore(e,gap){const k=e.r.id+(gap&&gap.low?gap.low.k:'');let v=nutC.m
   return e.score+v+dayAdj(e)+tasteOf(e.r)}
 function noteShown(ids){const s=new Set(shownD.ids),n=s.size;for(const i of ids)s.add(i);if(s.size!==n&&s.size<=80){shownD.ids=[...s];store('kk-shown',shownD)}}
 // Plätze: h = Rezepte, durch die an dieser Stelle geblättert wurde, i = das sichtbare
-const slId=s=>s.h[s.i],slOf=id=>(slots||[]).find(s=>slId(s)===id),slHtml=s=>{const e=slP.E.get(slId(s));return s.t?topCard(e,slP.wann):rCard(e)};
+const slId=s=>s.h[s.i],slOf=id=>(slots||[]).find(s=>slId(s)===id),slHtml=s=>{const e=slP.E.get(slId(s));return s.t?topCard(e):rCard(e)};
 const SLG=['Geht mit deinem Vorrat','Es fehlt 1 Zutat','Es fehlen mehrere Zutaten'];
 // Ist eine Gruppe durchgeblättert, rücken andere Rezepte nach: dann darf die Überschrift nicht mehr „alles da“ versprechen
 const slHead=g=>slots.some(s=>s.g===g&&Math.min(missN(slP.E.get(slId(s))),2)>g)?'Weitere Vorschläge':SLG[g];
 // Nächstes Rezept für einen Platz: gleiche Gruppe zuerst, nichts doppelt, heute schon Weggewischtes erst ganz zum Schluss
-function slPick(s,not){const used=new Set(slots.flatMap(x=>x.h));if(not)used.add(not);const g=e=>Math.min(missN(e),2),L=[...(s.t?slP.top:slP.full.filter(e=>g(e)===s.g)),...slP.full].filter(e=>!used.has(e.r.id));
+function slPick(s,not){const used=new Set(slots.flatMap(x=>x.h));if(not)used.add(not);const g=e=>Math.min(missN(e),2),L=[...(s.t?topVar(slP.top,slots.filter(x=>x.t&&x!==s).map(x=>slP.E.get(slId(x))).filter(Boolean)):slP.full.filter(e=>g(e)===s.g)),...slP.full].filter(e=>!used.has(e.r.id));
   const e=L.find(e=>!isSkip(e.r.id))||L[0];return e?e.r.id:null}
 const slPeek=(s,dir,not)=>s.h[s.i+dir]||slPick(s,not);
 function slStep(s,dir,id){const old=slId(s);daySync();tasteEv(old,'s');tasteUnskip(id);
   if(s.h[s.i+dir]===id)s.i+=dir;else if(dir>0){s.h.push(id);s.i++}else s.h.unshift(id);
-  skipD.ids=[...skipD.ids.filter(x=>x!==id&&x!==old),old];store('kk-skip',skipD);if(!mealAll)noteShown([id]);if(s.t)widgetSync();
+  skipD.ids=[...skipD.ids.filter(x=>x!==id&&x!==old),old];store('kk-skip',skipD);if(!mealAll)noteShown([id]);if(s.t){topKeep();widgetSync()}
   const w=RL.querySelector('.rw[data-r="'+old+'"]:not([data-pinned])');if(w)w.outerHTML=slHtml(s);
   const h=RL.querySelector('.rgh[data-g="'+s.g+'"]');if(h)h.textContent=slHead(s.g);
   const m=$('#rMore');if(m){const c=new Set(slots.map(slId)),n=slP.full.filter(e=>!c.has(e.r.id)&&!isSkip(e.r.id)&&missN(e)<=fMiss).length;m.textContent=n+' weitere anzeigen';m.classList.toggle('hide',!n)}}
@@ -1880,7 +1882,7 @@ function rBusy(){return performance.now()<rSet||!!(rDr&&rDr.mode==='h'&&rDr.w.is
 const rDone=()=>{rSet=0;if(rLate){rLate=false;renderRez()}};
 const rNb=(d,dir)=>{if(dir in d.nb)return;const id=d.nb[dir]=slPeek(d.s,dir,d.nb[-dir]);if(!id)return;const t=document.createElement('div');t.innerHTML=slHtml({t:d.s.t,h:[id],i:0});
   const n=t.firstElementChild;n.className='rnb '+(dir>0?'nx':'pv');n.removeAttribute('data-r');n.setAttribute('aria-hidden','true');d.w.appendChild(n);d.el[dir]=n};
-RL.addEventListener('pointerdown',e=>{const c=e.target.closest('.rw>.rc');if(!c||e.button>0||!rSug||rDr&&rBusy()&&rDr.id!==e.pointerId)return;const w=c.parentElement;if(w.dataset.pinned||w.classList.contains('drag'))return;const s=slOf(w.dataset.r);if(!s)return;
+RL.addEventListener('pointerdown',e=>{if(rWig)rWig();const c=e.target.closest('.rw>.rc');if(!c||e.button>0||!rSug||rDr&&rBusy()&&rDr.id!==e.pointerId)return;const w=c.parentElement;if(w.dataset.pinned||w.classList.contains('drag'))return;const s=slOf(w.dataset.r);if(!s)return;
   rDr={c,w,s,nb:{},el:{},x:e.clientX,y:e.clientY,dx:0,mode:null,id:e.pointerId,tr:[[performance.now(),0]]}});
 RL.addEventListener('pointermove',e=>{const d=rDr;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;
   if(!d.mode){if(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){d.mode='h';try{d.c.setPointerCapture(e.pointerId)}catch(_){}d.w.style.height=d.w.offsetHeight+'px';d.w.classList.add('drag')}else if(Math.abs(dy)>10)d.mode='v'}
@@ -1888,11 +1890,27 @@ RL.addEventListener('pointermove',e=>{const d=rDr;if(!d||e.pointerId!==d.id)retu
   rNb(d,dx<0?1:-1);d.w.style.setProperty('--dx',dx+'px')});
 const rEnd=e=>{const d=rDr;if(!d||e.pointerId!==d.id)return;rDr=null;if(d.mode!=='h')return;rSwT=Date.now();rSet=performance.now()+400;
   const a=d.tr[0],z=d.tr[d.tr.length-1],v=z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0,ok=e.type==='pointerup'&&(Math.abs(d.dx)>70||(Math.abs(v)>.4&&Math.abs(d.dx)>25&&v*d.dx>0)),dir=d.dx<0?1:-1,n=d.el[dir];
-  d.w.classList.add('rel');
+  d.w.classList.add('rel');if(ok)rSwDone();
   if(!ok){d.w.style.setProperty('--dx','0px');setTimeout(()=>{d.w.classList.remove('drag','rel');d.w.style.height='';d.w.querySelectorAll('.rnb').forEach(x=>x.remove());rDone()},190);return}
   if(n)d.w.style.height=n.offsetHeight+'px';d.w.style.setProperty('--dx',-dir*(d.w.offsetWidth+12)+'px');buzz();
   setTimeout(()=>{if(slots.includes(d.s)){if(d.nb[dir])slStep(d.s,dir,d.nb[dir]);else slDrop(d.s)}rDone()},190)};
 RL.addEventListener('pointerup',rEnd);RL.addEventListener('pointercancel',rEnd);
+// Trennung unter den Empfehlungen; Antippen zeigt an der ersten Karte darunter, wie das Wischen geht
+const R_SEP=`<button class="rsep" id="rSep" aria-label="Weitere Rezepte. Wischen zeigt andere"><span class="rsl">${icon('chev')}<b>Weitere Rezepte</b>${icon('chev')}</span><small>Wischen zeigt andere</small></button>`;
+RL.addEventListener('click',e=>{const b=e.target.closest('#rSep');if(b)rWiggle([...RL.querySelectorAll('.rw:not([data-pinned])')].find(w=>b.compareDocumentPosition(w)&4))});
+// Karte rückt kurz zur Seite, die nächste schaut hervor – wie beim echten Wischen
+let rWig=null;
+function rWiggle(w){const s=w&&!w.classList.contains('drag')&&slOf(w.dataset.r);if(!s||rDr&&rBusy())return;if(rWig)rWig();
+  const d={s,w,nb:{},el:{}},T=[];w.style.height=w.offsetHeight+'px';w.classList.add('drag','wig');rNb(d,1);
+  rWig=()=>{rWig=null;T.forEach(clearTimeout);w.classList.remove('drag','wig');w.style.height='';w.style.removeProperty('--dx');w.querySelectorAll('.rnb').forEach(x=>x.remove())};
+  void w.offsetWidth;w.style.setProperty('--dx','-64px');T.push(setTimeout(()=>w.style.setProperty('--dx','0px'),520),setTimeout(()=>rWig&&rWig(),900))}
+// Von selbst nur, bis zum ersten Mal gewischt wurde, und einmal je App-Start
+let rSwiped=!!load('kk-rswipe',0),rHintT=0,rHinted=false;
+function rSwDone(){if(rSwiped)return;rSwiped=true;try{localStorage.setItem('kk-rswipe','1')}catch(_){}}
+function rHint(){if(rSwiped||rHinted||!rSug)return;clearTimeout(rHintT);rHintT=setTimeout(()=>{
+  const w=RL.querySelector('.rw:not([data-pinned])'),r=w&&w.getBoundingClientRect();
+  if(rSwiped||rHinted||!rSug||!r||!r.height||r.top<0||r.top+60>innerHeight||document.hidden||curV!=='rez'||!$('#dlg').classList.contains('hide')||rBusy()||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  rHinted=true;rWiggle(w)},1200)}
 // Tastatur: Pfeile blättern
 RL.addEventListener('keydown',e=>{const c=e.target.closest('.rw>.rc'),dir=e.key==='ArrowRight'||e.key==='Delete'?1:e.key==='ArrowLeft'?-1:0;if(!dir||!c||!rSug||c.parentElement.dataset.pinned)return;e.preventDefault();
   const n=skipRec(c.dataset.r,dir),w=n&&RL.querySelector('.rw[data-r="'+n+'"] .rc');if(w)w.focus()});
@@ -3080,15 +3098,31 @@ function topRank(all){
   const S=new Map(all.map(e=>[e,sc(e)])),o=L=>L.sort((a,b)=>S.get(b)-S.get(a));
   const re=all.filter(e=>!so.has(e)&&e.miss.length<=1);
   return[...o(ok),...o(re.filter(e=>!e.old)),...o(re.filter(e=>e.old))]}
-function topCard(best,wann){
+// Drei Empfehlungen, möglichst verschieden: Hauptzutat ist die erste Zutat, dazu Fleisch und Fisch
+const topKey=r=>mainIngs(r).filter((x,i)=>!i||K[x]&&TOPCAT.has(K[x].cat)),TOPCAT=new Set(['fleisch','fisch']);
+// 2 = gleiche Hauptzutat, 1 = die Hauptzutat des einen steckt auch im anderen, 0 = verschieden
+const topSame=(a,b)=>{const x=topKey(a.r),y=topKey(b.r),m=mainIngs(a.r),n=mainIngs(b.r);return x.some(i=>y.includes(i))?2:x.some(i=>n.includes(i))||y.some(i=>m.includes(i))?1:0};
+// Andere Hauptzutat als „have“ zuerst; Abgelaufenes nur, wenn sonst nichts da ist
+const topVar=(L,have)=>{const g=e=>(e.old?9:0)+have.reduce((s,h)=>s+topSame(h,e),0);return[...L].sort((a,b)=>g(a)-g(b))};
+// Einmal gewählt, bleiben sie den Tag über stehen, auch nach Wischen und Neustart, solange Vorrat und Filter gleich sind
+let topD=load('kk-top',null);
+function topThree(L,every,k){const E=new Map(every.map(e=>[e.r.id,e])),t=today();if(!topD||topD.d!==t||!topD.m)topD={d:t,m:{}};
+  let h=0;for(const c of JSON.stringify([k,fMiss,fStar,fProt,fWho,fDiets,fBase,fTime,fGF,[...noSet().ids],noSet().txt,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]))h=h*31+c.charCodeAt(0)|0;
+  const T=(topD.m[h]||[]).filter(id=>E.has(id)&&!isSkip(id)).map(id=>E.get(id));
+  while(T.length<3){const e=topVar(L.filter(e=>!T.includes(e)),T)[0];
+    if(!e||T.length&&(e.old||T.filter(x=>topSame(x,e)>1).length>1))break; // nie dreimal dasselbe, dann lieber weniger
+    T.push(e)}
+  const ids=T.map(e=>e.r.id);ids.k=h;return ids}
+function topKeep(){if(!slots||!slP)return;const v=slots.filter(s=>s.t).map(slId),m={...topD.m};if(String(m[slP.topK])===String(v))return;
+  delete m[slP.topK];const k=Object.keys(m);if(k.length>11)delete m[k[0]];m[slP.topK]=v;topD={d:today(),m};store('kk-top',topD)}
+function topCard(best){
   const gap=weekGap(),per=e=>{const n=nOfRecipe(e.r,1);return gap&&gap.low?n[NI[gap.low.k]]:0};
   const urgent=items.filter(i=>best.r.ings.some(x=>src(x.id).id===i.ing)&&left(i.exp)<=3&&left(i.exp)>=0).map(i=>i.name);
   const why=[];
   if(gap&&gap.low){const v=per(best);why.push(`+${fmtN(v)} ${gap.low.unit} ${gap.low.name}, fehlt dir diese Woche`)}
   if(urgent.length)why.push('verbraucht '+urgent.slice(0,3).join(', '));
-  if(!why.length)why.push(best.miss.length+best.xm||best.old?'fast alles da':'alles da');
-  return`<div class="rw" data-r="${best.r.id}"><button class="rc top" data-r="${best.r.id}"><div class="toplb">${icon('star','sm')} Empfehlung ${wann}</div>
-    <div class="rch">${hTit(best.r.name)}</div>
+  if(!why.length)why.push(missN(best)>1?missN(best)+' fehlen':missN(best)||best.old?'fast alles da':'alles da');
+  return`<div class="rw" data-r="${best.r.id}"><button class="rc top" data-r="${best.r.id}"><div class="rch">${hTit(best.r.name)}</div>
     <div class="topwhy">${esc(why.join(' · '))}</div>
     <div class="meta">${icon('clock','sm')} ${best.r.min} Min. <span>·</span> ${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß</div><div class="meta m2">${rpTag(best.r).replace(' <span>·</span> ','')}${cardDiet(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${savBtn(best.r.id)}${pinBtn(best.r.id)}</div>`}
 

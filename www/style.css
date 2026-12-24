@@ -784,6 +784,20 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .rw{position:relative;margin-top:8px;border-radius:var(--r)}.rw>.rc{margin-top:0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rw.drag{overflow:hidden;--dx:0px}.rw.drag>:is(.rc,.rpin,.rsav){transform:translateX(var(--dx));will-change:transform}
 .rnb{position:absolute;top:0;left:0;width:100%;pointer-events:none}.rnb>.rc{margin-top:0}.rnb.nx{transform:translateX(calc(100% + 12px + var(--dx)))}.rnb.pv{transform:translateX(calc(-100% - 12px + var(--dx)))}
+/* Drei Empfehlungen, Trennung und Wisch-Pfeile */
+.empf{margin:12px -8px 0;padding:10px 8px 8px;border-radius:24px;background:color-mix(in srgb,var(--acc) 9%,var(--bg))}
+.empf>h3{display:flex;align-items:center;gap:6px;margin:0 6px 8px;font-size:16px}.empf>h3 .ic{color:var(--acc)}
+.empf .rw{margin-top:6px}.empf .rw .ings{height:26px}.empf .ig.miss{order:-1}.empf .rw~.rw .rc.top{border:1px solid var(--line);background:var(--card);padding-inline:14px}
+.empf .rc .topwhy{margin:1px 0 2px;color:var(--mute);font-weight:600}
+.rsep{width:100%;min-height:56px;margin:14px 0 0;padding:4px 0;background:transparent;flex-direction:column;gap:0;color:var(--ink)}
+.rsl{display:flex;align-items:center;gap:8px;width:100%;font-size:16px}.rsl::before,.rsl::after{content:"";flex:1;height:2px;border-radius:1px;background:var(--line)}
+.rsl b{font-weight:750}.rsl .ic{width:20px;height:20px;color:var(--acc);animation:rsr 2.4s ease-in-out infinite}.rsl .ic:first-child{animation-name:rsl}
+@keyframes rsr{0%,60%,100%{transform:none}80%{transform:translateX(4px)}}@keyframes rsl{0%,60%,100%{transform:rotate(180deg)}80%{transform:translateX(-4px) rotate(180deg)}}
+.rsl .ic:first-child{transform:rotate(180deg)}.rsep small{font-size:13px;font-weight:500;color:var(--mute)}.rsep+.rgh{margin-top:8px}
+.wisch .rw:not([data-pinned]) .rc::before,.wisch .rw:not([data-pinned]) .rc::after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border:solid var(--mute);border-width:1.5px 1.5px 0 0;pointer-events:none}
+.wisch .rw .rc::before{left:4px;transform:rotate(-135deg)}.wisch .rw .rc::after{right:4px;transform:rotate(45deg)}
+.rw.wig>*{transition:transform .34s ease-in-out}
+@media (prefers-color-scheme:dark){.empf{background:color-mix(in srgb,var(--acc) 17%,var(--bg))}}
 .rw.rel{transition:height .18s ease-out}.rw.rel>*{transition:transform .18s ease-out}
 .rw .rch,.rw .toplb{padding-right:72px}
 .rsav{right:40px}.rpin{right:2px}.rpin,.rsav{position:absolute;top:2px;width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--mute);z-index:2}
