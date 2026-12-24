@@ -3100,7 +3100,7 @@ function topRank(all){
   const sc=e=>e.score+(gap&&gap.low?per(e)/gap.low.goal*220:0)+dayAdj(e)+tasteOf(e.r);
   const S=new Map(all.map(e=>[e,sc(e)])),o=L=>L.sort((a,b)=>S.get(b)-S.get(a));
   const re=all.filter(e=>!so.has(e)&&e.miss.length<=1);
-  return[...o(ok),...o(re.filter(e=>!e.old)),...o(re.filter(e=>e.old))]}
+  return[...o(ok),...o(re.filter(e=>!e.old)),...o(re.filter(e=>e.old)),...o(all.filter(e=>e.miss.length>1)).sort((a,b)=>a.miss.length-b.miss.length)]}   // kaum Vorrat: was am wenigsten Einkauf braucht
 // Drei Empfehlungen, möglichst verschieden: Hauptzutat ist die erste Zutat, dazu Fleisch und Fisch
 const topKey=r=>mainIngs(r).filter((x,i)=>!i||K[x]&&TOPCAT.has(K[x].cat)),TOPCAT=new Set(['fleisch','fisch']);
 // 2 = gleiche Hauptzutat, 1 = die Hauptzutat des einen steckt auch im anderen, 0 = verschieden
