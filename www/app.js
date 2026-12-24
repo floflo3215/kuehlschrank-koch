@@ -2017,6 +2017,15 @@ document.addEventListener('pointerdown',e=>{if(openSw&&!e.target.closest('.sw.op
 $('#addBtn').onclick=()=>editDlg(null);
 $('#boxBtn').onclick=boxDlg;
 
+// Herkunft eines Vorratseintrags. „von“ steht seit Format 14 am Eintrag; bei älteren verraten es die übrigen Felder (raw = kam über „Einkauf prüfen“)
+const VON={bon:['doc','Kassenbon (Foto)'],pdf:['doc','Kassenbon (PDF)'],scan:['scan','Barcode gescannt'],hand:['edit','Eigener Eintrag'],liste:['cart','Einkaufsliste abgehakt'],text:['copy','Liste eingefügt'],zettel:['cam','Einkaufszettel (Foto)'],rest:['pot','Reste vom Kochen'],
+  altbon:['doc','Kassenbon'],alt:['copy','Kassenbon oder Liste']};
+const vonOf=i=>VON[i.von]?i.von:i.rest?'rest':i.ean?'scan':i.ls?'liste':i.price!=null?'altbon':i.raw?'alt':'hand';
+function vonHtml(i){const k=vonOf(i),[ic,t]=VON[k],D=d=>pd(d).toLocaleDateString('de-DE'),bon=['bon','pdf','altbon'].includes(k),kauf=bon&&i.vonD&&i.vonD!==i.added;
+  const z=[kauf&&'gekauft am '+D(i.vonD),i.added&&'eingetragen am '+D(i.added),bon&&i.price!=null&&eur(i.price),k==='scan'&&i.ls&&'über die Einkaufsliste'].filter(Boolean).join(' · '),
+    y=[i.brand,i.ean&&'Barcode '+i.ean,i.raw&&!i.ean&&nq(i.raw)!==nq(i.name)&&(bon?'auf dem Bon: ':'im Original: ')+i.raw].filter(Boolean).join(' · ');
+  return`<div class="von" id="eVon">${icon(ic)}<div><b>${esc(t+(bon&&i.store?' · '+i.store:''))}</b>${[z,y].filter(Boolean).map(x=>`<small>${esc(x)}</small>`).join('')}</div></div>`}
+
 // Bearbeiten / Eintragen: Ort, Rest-Menge, Datum, „Immer im Haus“
 function editDlg(it,pre){
   const isNew=!it,OB=isNew&&!(pre&&pre.shopS)&&curV==='kue'&&!vQ.trim()&&!vCat?boxes().filter(b=>vOpen[b.id]):[],P=OB.length===1?OB[0]:null;  // P: der einzige aufgeklappte Schrank
@@ -2028,14 +2037,15 @@ function editDlg(it,pre){
   const nameF=`<label class="lbl" for="eName">Name</label><input id="eName" value="${esc(o.name)}" placeholder="z. B. Paprika" autocomplete="off">`;
   openD(`<h2>${SH?'Gescannt für „'+esc(SH.name)+'“':isNew?'Eintragen':esc(o.name)}</h2>
   ${VD?`<div class="scanres ${VD.cls}"><p>${VD.cls==='ok'?icon('check','sm')+' ':''}${esc(VD.txt)}</p>${VD.n?`<small>Für „${esc(SH.name)}“ schon ${VD.n}× gescannt</small>`:''}</div>`:''}
-  ${o.brand||o.ean?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
+  ${isNew?'':vonHtml(o)}
+  ${isNew&&(o.brand||o.ean)?`<p class="note">${esc([o.brand,o.ean&&'Barcode '+o.ean].filter(Boolean).join(' · '))}</p>`:''}
   ${o.aldi&&o.aldi.p?`<p class="note aldinote">ALDI-Preis ${eur(o.aldi.p)}${o.aldi.per?' ('+eur(o.aldi.per)+' je '+(o.aldi.u==='Stk'?'Stück':o.aldi.u)+')':''}${o.aldi.aktion?' · Aktion':''} · Stand ${pd(o.aldi.stand).toLocaleDateString('de-DE')}</p>`:''}
   ${isNew?nameF:''}
   <label class="lbl" for="eAmt">${isNew?'Menge':'Noch übrig'}</label>
   <div class="amt"><input id="eAmt" inputmode="decimal" value="${String(Math.round(o.amt*100)/100).replace('.',',')}"><select id="eUnit" aria-label="Einheit">${unitOpts(o.unit)}</select></div>
   ${isNew&&o.ean?'<div id="eOpenBox" class="hide"></div>':''}
   ${isNew?'':`<div class="quick" id="eQ"><button class="sec" data-q="0">Alles verbraucht</button><button class="sec" data-q=".5">Hälfte davon</button><button class="sec" data-q="step" id="eStep"></button><button class="sec" data-q="plus" id="ePlus"></button><button class="sec" data-q="full">Wieder voll</button></div>
-  <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}${o.added?' · eingetragen am '+pd(o.added).toLocaleDateString('de-DE'):''}</p>
+  <p class="note">Ursprünglich ${fmtAmt(o.amt0,o.unit)}</p>
   <div id="eOpenW"><button class="swt" id="eOpen" role="switch" aria-checked="false" aria-describedby="eOpenN"><span>Geöffnet</span><i></i></button><p class="note" id="eOpenN"></p></div>`}
   <label class="lbl" for="eDate">Haltbar bis</label><input id="eDate" type="date" value="${esc(o.exp||'')}">
   <div class="quick" id="eD">${[2,3,5,7,14,30,90].map(d=>`<button class="sec" data-d="${d}" aria-label="in ${d} Tagen">+${d}</button>`).join('')}</div>
@@ -2150,6 +2160,7 @@ function editDlg(it,pre){
     let whole=false;const autoOpen=!isNew&&!opT&&!rec.opened&&toG(rec)<toG(it)-0.5&&!o.expTouched&&!(whole=boxed(rec)&&rec.unit===it.unit&&rec.amt>=1)?markOpen(rec):null;
     if(autoOpen&&o.boxTouched){rec.loc=o.loc;rec.box=o.box}   // selbst gewählter Schrank bleibt
     if(isNew&&o.ean){prodCache[o.ean]={...(prodCache[o.ean]||{}),name:rec.name,brand:o.brand||'',ing:rec.ing,mine:{amt:rec.amt0,unit:rec.unit}};saveP()}
+    if(isNew)rec.von=o.ean?'scan':'hand';
     if(isNew&&SH){rec.ls=today();if(SH.pid&&items.some(i=>i.id===SH.pid))(SH.pids=SH.pids||[]).push(rec.id);else SH.pid=rec.id;SH.done=true}
     // Gescanntes ALDI-Produkt: Regalpreis zählt wie ein Bon-Preis für Rezeptpreise und Budget (Aktionspreise nicht)
     if(isNew&&o.aldi&&o.aldi.p&&!o.aldi.aktion&&ing)recordPrices([{ing,name:rec.name,price:o.aldi.p,amt:o.aldi.amt||rec.amt0,unit:o.aldi.amt?o.aldi.unit:rec.unit}],'ALDI (Scan)');
@@ -2414,7 +2425,7 @@ function tick(s){
       toast((L.length?(L.length>1?`${L.length} Einträge wieder aus dem Vorrat genommen`:`„${L[0].name}“ wieder aus dem Vorrat genommen`):'Haken entfernt')+(keep?` · ${keep} schon angebrochen, bleibt im Vorrat`:''),undo)}else{save();renderShop()}return}
   const ing=s.ing||match(s.name);
   if(!toStock||isNF(ing)){s.done=true;ownBought(s.name);save();renderShop();return}
-  const undo=snapshot(),q=shopAmt(s,ing),loc=locOf(ing,s.name),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc,s.name),added:today(),ls:today()};
+  const undo=snapshot(),q=shopAmt(s,ing),loc=locOf(ing,s.name),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc,s.name),added:today(),ls:today(),von:'liste'};
   items.push(it);s.done=true;s.pid=it.id;save();renderAll();toast(`${s.name}: ${fmtAmt(it.amt,it.unit)} → ${boxN(it)}`,undo)}
 // Passender Eintrag, der in den letzten 3 Tagen über die Liste in den Vorrat kam
 const fromList=a=>items.find(i=>i.ls&&i.ls>=addDays(-3)&&((a.ing&&!isNF(a.ing)&&i.ing===a.ing)||nameKey(i.name)===nameKey(cleanName(a.name))));
@@ -2705,9 +2716,9 @@ async function handleBon(file){
     window.__kkLast=t;curStore=marktOf(t);
     const L=parseBon(t,!isPdf);prog(null);
     // Fotografierter Einkaufszettel ohne Preise: als Liste lesen, wenn die meisten Zeilen Lebensmittel sind
-    if(!L.length){const Z=t.split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[oO0]\s+(?=[A-Za-zÄÖÜäöü])/,'').trim()).filter(l=>/[a-zäöüß]{3}/i.test(l)&&!/^(einkaufs?|einkaufs ?(zettel|liste)|liste)\W*$/i.test(l)),n=Z.filter(l=>matchInfo(l).score>=.75).length;if(n>=2&&n>=Z.length*.5){curStore='';check(Z,false);return}}
+    if(!L.length){const Z=t.split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[oO0]\s+(?=[A-Za-zÄÖÜäöü])/,'').trim()).filter(l=>/[a-zäöüß]{3}/i.test(l)&&!/^(einkaufs?|einkaufs ?(zettel|liste)|liste)\W*$/i.test(l)),n=Z.filter(l=>matchInfo(l).score>=.75).length;if(n>=2&&n>=Z.length*.5){curStore='';bonVon='zettel';check(Z,false);return}}
     if(!L.length){bonShow('leer',isPdf?'In der Datei stehen keine Artikel mit Preis.':'Bon flach hinlegen, gut ausleuchten, ganz ins Bild nehmen.');return}
-    check(L,true);
+    bonVon=isPdf?'pdf':'bon';check(L,true);
   }catch(e){if(run===bonRun)bonShow('leer','Konnte nicht gelesen werden: '+(e.message||e))}
 }
 $('#bon').onchange=e=>{const f=e.target.files[0];if(f)handleBon(f);e.target.value=''};
@@ -2729,7 +2740,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(
 $('#bonBtn').onclick=()=>addDlg(true);
 
 // ----- Fenster „Einkauf prüfen“: text = Eingabe, load = wird gelesen, res = Ergebnis, leer = nichts gefunden -----
-let bonM='',bonRun=0,bonChg=null,bonSeen=null,bonF=null,bonOwn=false,bonLate=false;
+let bonVon='text',bonM='',bonRun=0,bonChg=null,bonSeen=null,bonF=null,bonOwn=false,bonLate=false;
 const bonPin=new WeakMap(),bonExp=new WeakSet(),bonVis=()=>!$('#bonW').classList.contains('hide');
 function bonShow(m,msg){const W=$('#bonW');bonRun++;bonM=m;
   if(m!=='res')closeD();
@@ -2887,7 +2898,7 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-gk],[da
   if(D.nf!=null)Object.assign(d,{ing:'nonfood',changed:true,take:false});
   else{d.ing=D.dr;d.changed=true;d.take=true;delete d.box;d.loc=locOf(d.ing,d.name);d.exp=defExp(d.ing,d.loc,d.name);if(!sizeOf(d.name)){d.unit=defUnit(d.ing);d.amt=d.unit==='ml'||d.unit==='g'?Math.round((d.qty||1)*pw(d.ing)):d.qty||1}}
   renderDiff()});
-$('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/))};
+$('#pBtn').onclick=()=>{window.__kkLast='';curStore='';bonVon='text';check($('#pTxt').value.split(/\n|;/))};
 $('#pList').addEventListener('toggle',e=>{if(e.target.id==='bNF')nfOpenB=e.target.open},true);
 $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
   if(ds_.k!=null){diff[ds_.k].take=t.checked;t.closest('.df').classList.toggle('off',!t.checked)}
@@ -2905,7 +2916,7 @@ $('#pTake').onclick=()=>{
   diff.filter(d=>d.amtU&&!d.scan&&d.amt>0&&(d.unit==='g'||d.unit==='ml')).forEach(d=>learn(d.name,{...(learnedOf(d.name)||{ing:d.ing,loc:d.loc}),pk:[{amt:Math.round(d.amt/(d.qty||1)),unit:d.unit,...(stP(d)?{p:stP(d)}:{})},...pkL(learnedOf(d.name)).filter(x=>x.p&&stP(d)&&Math.abs(Math.log(stP(d)/x.p))>=.22)].slice(0,6)}));
   diff.filter(d=>d.changed||d.locChanged||(d.off&&d.take)).forEach(d=>learn(d.name,{ing:d.ing,loc:d.loc}));
   diff.filter(d=>d.take&&d.locChanged).forEach(d=>boxLearn(d.ing,d.box));
-  const add=diff.filter(d=>d.take).map(d=>({id:uid(),name:cleanName(d.name),raw:d.name,ing:d.ing,loc:d.loc,box:d.box,amt:d.amt,amt0:d.amt,unit:d.unit,exp:d.exp,added:today(),...(d.price!=null?{price:d.price,store:curStore||undefined}:{}),...(d.scan?scnRec(d):{})}));
+  const add=diff.filter(d=>d.take).map(d=>({id:uid(),name:cleanName(d.name),raw:d.name,ing:d.ing,loc:d.loc,box:d.box,amt:d.amt,amt0:d.amt,unit:d.unit,exp:d.exp,added:today(),...(d.price!=null?{price:d.price,store:curStore||undefined}:{}),...(d.scan?{...scnRec(d),von:'scan'}:{von:bonVon,...(curBonKeys?{vonD:bonDate(window.__kkLast||'')}:{})})}));
   // Schon über die Einkaufsliste eingetragen? Dann ersetzt der Bon den Eintrag; bereits Verbrauchtes wird abgezogen
   let swapped=0;if(curBonKeys)for(const a of add){const o=fromList(a);if(!o)continue;const used=Math.max(0,toG({...o,amt:o.amt0})-toG(o));
     if(used>0)a.amt=Math.max(0,roundU(a.amt-fromG(used,a.unit,a.ing),a.unit));items=items.filter(i=>i!==o);for(const s of shop)if(s.pid===o.id)delete s.pid;swapped++}
@@ -3177,7 +3188,7 @@ function finishDlg(r,P,per=nOfRecipe(r,1)){
   $('#frOk').onclick=()=>{const undo=snapLog();let c=0;
     for(const b of $$('[data-fu]'))if(b.checked){const p=pNum($(`[data-fp="${b.dataset.fu}"]`).value)||1;const d0=hDate;hDate=today();
       addEntry(b.dataset.fu,{kind:'recipe',name:r.name,desc:String(p).replace('.',',')+' Portion(en)',amt:p,rid:r.id,n:per.map(v=>v*p)});hDate=d0;c++}
-    if(rest>0)items.push({id:uid(),name:'Reste: '+r.name,ing:null,loc:'kuehl',amt:rest,amt0:rest,unit:'Portion',exp:addDays(3),added:today(),rest:{rid:r.id,name:r.name,n:per}});
+    if(rest>0)items.push({id:uid(),name:'Reste: '+r.name,ing:null,loc:'kuehl',amt:rest,amt0:rest,unit:'Portion',exp:addDays(3),added:today(),von:'rest',rest:{rid:r.id,name:r.name,n:per}});
     save();saveH();closeD();renderAll();toast([c?`Für ${c} ${c===1?'Person':'Personen'} eingetragen`:'',rest?`${String(rest).replace('.',',')} Portion${rest>1?'en':''} Reste im Kühlschrank`:''].filter(Boolean).join(' · ')||'Gespeichert',undo)}}
 
 // ================= Kochmodus =================
@@ -3315,7 +3326,7 @@ const SPG=[['obst','Obst & Gemüse',['obst','gemuese']],['fleisch','Fleisch, Wur
   ['getraenke','Getränke',['getraenke']],['nonfood','Drogerie & Haushalt',['nonfood']],['rest','Pfand & Sonstiges',[]]];
 const spGrp=ing=>{const c=catOf(ing);const g=c&&SPG.find(x=>x[2].includes(c));return g?g[0]:'rest'};
 // Datum vom Bon lesen (TT.MM.JJ oder TT.MM.JJJJ), sonst heute
-function bonDate(t){const now=today();for(const m of String(t).matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\b/g)){let y=+m[3];if(y<100)y+=2000;
+function bonDate(t){const now=today();for(const m of String(t).matchAll(/\b(\d{1,2})\. ?(\d{1,2})\. ?(\d{4}|\d{2})\b/g)){let y=+m[3];if(y<100)y+=2000;
     const d=`${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;if(+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31&&d<=now&&d>=addDays(-400))return d}return now}
 function bonTotal(t){const m=String(t).replace(/\s+/g,' ').match(/\b(summe|zu zahlen|gesamtbetrag|gesamt|total)\b\s*(\[\d+\])?\s*(eur|€)?\s*(\d{1,4},\d\d)/i);return m?parseFloat(m[4].replace(',','.')):null}
 function recordSpend(lines,text,storeName){const cats={};let sum=0;
@@ -3553,7 +3564,7 @@ function renderAll(){renderStat();if(VIEWS[curV])VIEWS[curV]()}
 renderStat();for(const k in VIEWS)VIEWS[k]();
 
 // Geteilter Text (Einkaufszettel) aus einer anderen App; MainActivity ruft das auf
-window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();bonAsk(()=>{bonView();$('#pTxt').value=text;check(text.split(/\n|;|,(?=\s*\D)/))},'Verwerfen, neue Liste öffnen')};
+window.kkShared=text=>{text=String(text||'');if(!text.trim())return;closeD();bonAsk(()=>{bonView();$('#pTxt').value=text;curStore='';bonVon='text';check(text.split(/\n|;|,(?=\s*\D)/))},'Verwerfen, neue Liste öffnen')};
 
 // Nach Neuinstallation: Sicherung aus „Dokumente“ anbieten
 if(FS&&!items.length){FS.readFile({path:BK_PATH,directory:'DOCUMENTS',encoding:'utf8'}).then(r=>{

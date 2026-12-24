@@ -33,6 +33,7 @@ textarea{min-height:150px;resize:vertical;margin-top:8px}
 .big{min-height:54px;font-size:15px;flex:1;white-space:nowrap}
 .hide{display:none!important}
 .note{font-size:13px;color:var(--mute);margin:6px 0}
+.von{display:flex;gap:10px;align-items:flex-start;margin:8px 0 4px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}.von .ic{flex:none;color:var(--mute);margin-top:1px}.von>div{min-width:0}.von b{display:block;font-size:15px}.von small{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .pad{padding:4px 2px}
 .mute{color:var(--mute);font-weight:400}
 .lbl{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px;font-weight:600}
