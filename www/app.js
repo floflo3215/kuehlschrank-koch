@@ -746,6 +746,8 @@ const curU=()=>users.find(u=>u.id===hUid)||users[0]||null;
 const dayL=(u,d)=>((dlog[u]||{})[d]||[]);
 const shiftD=(iso,n)=>{const d=pd(iso);d.setDate(d.getDate()+n);return ds(d)};
 const PALS=[[1.4,'Vorwiegend sitzend','Büro, wenig Bewegung in der Freizeit'],[1.6,'Teils sitzend, teils gehend/stehend','z. B. Studium, Labor, Fahrer'],[1.8,'Überwiegend gehend/stehend','z. B. Verkauf, Handwerk, Gastronomie'],[2.0,'Körperlich anstrengend','z. B. Bau, Landwirtschaft, Leistungssport']];
+// Eiweißziel in g je kg Körpergewicht; 0 = DGE-Empfehlung (0,8, ab 65 Jahren 1,0)
+const PKS=[[0,'Standard (DGE)'],[1.2,'Sportlich · 1,2 g/kg'],[1.6,'Muskelaufbau · 1,6 g/kg'],[2,'Sehr viel · 2,0 g/kg']];
 const PLANS=[[0,'Gewicht halten'],[250,'Leicht abnehmen (−250 kcal/Tag)'],[500,'Abnehmen (−500 kcal/Tag)'],[750,'Stärker abnehmen (−750 kcal/Tag)'],[-300,'Zunehmen (+300 kcal/Tag)']];
 function bmrOf(u){const v=u.sex==='m'?(0.047*u.kg+1.009-0.01452*u.age+3.21)*239:(0.047*u.kg-0.01452*u.age+3.21)*239;return Math.round(v)}
 const bmiOf=u=>u.kg/((u.cm/100)**2);
@@ -755,7 +757,7 @@ function goals(u){
   const kcal=Math.max(bmr,Math.round((tee-plan)/10)*10);          // nie unter den Grundumsatz
   const m=u.sex==='m',old=u.age>=65;
   return{bmr,tee,kcal,plan,pal,
-    p:Math.round(u.kg*(old?1.0:0.8)),fib:30,drink:1500,salt:6,sugar:Math.round(kcal*0.10/4),f:Math.round(kcal*0.30/9),sfa:Math.round(kcal*0.10/9),ch:Math.round(kcal*0.50/4),
+    p:Math.round(u.kg*(u.pk||(old?1.0:0.8))),fib:30,drink:1500,salt:6,sugar:Math.round(kcal*0.10/4),f:Math.round(kcal*0.30/9),sfa:Math.round(kcal*0.10/9),ch:Math.round(kcal*0.50/4),
     // Vitamine & Mineralstoffe je Tag (DGE/ÖGE 2025, Erwachsene 25–64)
     ref:{vita:m?850:700,vitd:20,vite:8,vitk:m?70:60,vitc:m?110:95,b1:m?1.2:1.0,b2:m?1.4:1.1,nia:m?15:12,b6:m?1600:1400,fol:300,b12:4,
       ca:1000,k:4000,mg:m?350:300,phos:550,fe:m?11:(u.age>=51?14:16),zn:m?14:8,iod:150}}}
@@ -790,6 +792,7 @@ function renderHeute(){
     <div class="hk"><div><b>${fmtN(kc)}</b><span> / ${G.kcal.toLocaleString('de-DE')} kcal</span></div><div class="hrest ${rest<0?'over':''}">${rest>=0?'noch '+Math.round(rest).toLocaleString('de-DE'):Math.round(-rest).toLocaleString('de-DE')+' drüber'}</div></div>
     ${bar(kc,G.kcal,cls)}
   </div>
+  ${isT?protHtml(G,n,rest):''}
   <div class="row2 hadd"><button class="pri big" id="hAdd">${icon('plus')} Essen</button><button class="sec big" id="hFree">${icon('pot')} Restaurant</button></div>
   <div class="hcard">
     <div class="hk"><div><b>${(ml/1000).toLocaleString('de-DE',{maximumFractionDigits:2})}</b><span> / 1,5 l</span></div><button class="sec mini" id="hDrinkMore">Mehr …</button></div>
@@ -817,7 +820,22 @@ function weekHtml(u,G){
   <p class="note">${logged.length?`Diese Woche (${logged.length} ${logged.length===1?'Tag':'Tage'} eingetragen): ${Math.round(sum).toLocaleString('de-DE')} von ${goal.toLocaleString('de-DE')} kcal Ziel. Gegenüber dem Bedarf ${bal<=0?'ein Defizit':'ein Überschuss'} von ${Math.abs(Math.round(bal)).toLocaleString('de-DE')} kcal ≈ ${(Math.abs(bal)/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg ${bal<=0?'weniger':'mehr'}.`:'Diese Woche ist noch nichts eingetragen.'}</p>`}
 function addEntry(u,e){if(e.rid&&e.kind==='recipe')tasteEv(e.rid,'k');e.id=Math.random().toString(36).slice(2,9);if(!e.t){const d=new Date();e.t=hDate===today()?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'';}
   dlog[u]=dlog[u]||{};(dlog[u][hDate]=dlog[u][hDate]||[]).push(e);saveH();renderHeute()}
+// Eiweiß-Rechner: was heute noch fehlt, verteilt auf die restlichen Mahlzeiten, dazu passende Rezepte aus dem Vorrat
+function protHtml(G,n,restK){
+  const have=n[NI.p],rest=Math.round(G.p-have);
+  if(rest<=0)return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">geschafft</div></div>${bar(have,G.p,'green')}</div>`;
+  const h=new Date().getHours(),meals=h<10?3:h<15?2:1,per=Math.ceil(rest/meals),MAXM=60; // mehr als ~60 g in einer Mahlzeit ist kaum realistisch
+  const kMax=restK>200?restK/meals*1.3:Infinity;
+  const want=Math.min(per,MAXM),C=R.map(viewR).filter(Boolean).map(r=>evalR(r,1)).filter(e=>missN(e)<=1&&e.have.length&&e.p>0&&e.kcal<=kMax)
+    .sort((a,b)=>Math.min(b.p,want)-Math.min(a.p,want)||missN(a)-missN(b)||b.p/Math.max(b.kcal,1)-a.p/Math.max(a.kcal,1)).slice(0,3);
+  return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">noch ${rest} g</div></div>
+    ${bar(have,G.p,have>=G.p*0.6?'orange':'')}
+    ${per>MAXM?'':`<p class="mute">≈ ${per} g pro Mahlzeit${meals>1?` · ${meals} Mahlzeiten`:''}</p>`}
+    ${C.length?`<div class="lbl">Passt dazu aus dem Vorrat</div>${C.map(e=>`<button class="gsi" data-pr="${e.r.id}"><span>${esc(e.r.name)}<small>${e.p} g Eiweiß · ${e.kcal} kcal pro Portion${missN(e)?' · 1 Zutat fehlt':''}</small></span></button>`).join('')}`:''}
+    <button class="sec mini" id="hProtAll">Alle eiweißreichen Rezepte</button></div>`}
 function bindHeute(u,G){
+  $$('[data-pr]').forEach(b=>b.onclick=()=>openR(b.dataset.pr,1));
+  {const b=$('#hProtAll');if(b)b.onclick=()=>{fSort='protein';fMiss=9;renderSortChips();chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'alle']],()=>fMiss,v=>fMiss=v);show('rez');renderRez()}}
   $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderHeute()};
   $('#hNext').onclick=()=>{if(hDate<today()){hDate=shiftD(hDate,1);renderHeute()}};
   const tb=$('#hToday');if(tb)tb.onclick=()=>{hDate=today();renderHeute()};
@@ -847,14 +865,16 @@ function userDlg(u){
   <label class="fl">Lebensmittel hinzufügen<input id="uNo" placeholder="z. B. Ei, Kokos, Koriander" enterkeyhint="done"></label>
   <p class="note">Kein Allergieschutz – bei Allergien selbst die Zutatenliste prüfen.</p>
   <div class="lbl">Plan</div><div class="opts" id="uPl">${PLANS.map(([v,t])=>`<button class="opt" data-pl="${v}" aria-pressed="${(u.plan||0)===v}"><b>${t}</b></button>`).join('')}</div>
+  <div class="lbl">Eiweißziel</div><div class="opts" id="uPk">${PKS.map(([v,t])=>`<button class="opt" data-pk="${v}" aria-pressed="${(u.pk||0)===v}"><b>${t}</b></button>`).join('')}</div>
   <div class="hcard" id="uCalc"></div>
   <div class="row"><button class="pri" id="uSave">${n?'Anlegen':'Speichern'}</button>${n?'':'<button class="sec" id="uDel">Person löschen</button>'}<button class="sec" data-close>Abbrechen</button></div>`);
-  let sex=u.sex,pal=u.pal,plan=u.plan||0,no=[...(u.no||[])];
-  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:pNum($('#uK').value)||70,pal,sport:$('#uSp').checked,plan,no});
+  let sex=u.sex,pal=u.pal,plan=u.plan||0,pk=u.pk||0,no=[...(u.no||[])];
+  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:pNum($('#uK').value)||70,pal,sport:$('#uSp').checked,plan,pk,no});
   const calc=()=>{const x=cur(),G=goals(x),bmi=bmiOf(x);
     $('#uCalc').innerHTML=`<p><b>Grundumsatz:</b> ${G.bmr.toLocaleString('de-DE')} kcal · <b>Bedarf:</b> ${G.tee.toLocaleString('de-DE')} kcal (PAL ${String(G.pal.toFixed(1)).replace('.',',')})</p>
     <p><b>Tagesziel:</b> ${G.kcal.toLocaleString('de-DE')} kcal · <b>Woche:</b> ${(G.kcal*7).toLocaleString('de-DE')} kcal${G.plan?` · etwa ${(Math.abs(G.tee-G.kcal)*7/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg pro Woche ${G.plan>0?'weniger':'mehr'}`:''}</p>
-    <p><b>Eiweiß:</b> mind. ${G.p} g (${x.age>=65?'1,0':'0,8'} g je kg) · <b>Ballaststoffe:</b> mind. 30 g · <b>Trinken:</b> ca. 1,5 l</p>
+    <p><b>Eiweiß:</b> mind. ${G.p} g (${String(x.pk||(x.age>=65?1:0.8)).replace('.',',')} g je kg) · <b>Ballaststoffe:</b> mind. 30 g · <b>Trinken:</b> ca. 1,5 l</p>
+    ${pk>=1.6?'<p class="note">Mehr als etwa 2 g je kg bringt keinen zusätzlichen Nutzen. Bei Nierenerkrankungen das Eiweißziel bitte ärztlich abklären.</p>':''}
     ${plan>0&&bmi<18.5?'<p class="warnline">BMI unter 18,5: Die App rechnet hier ohne Defizit. Sprich eine Gewichtsabnahme bitte mit einer Ärztin oder einem Arzt ab.</p>':''}
     ${G.tee-plan<G.bmr&&plan>0?'<p class="warnline">Das Ziel würde unter den Grundumsatz fallen – die App setzt es deshalb auf den Grundumsatz.</p>':''}
     <p class="note">Berechnung nach den Richtwerten der Deutschen Gesellschaft für Ernährung (DGE). ${x.age<25||x.age>=65?'Für dein Alter weichen einzelne DGE-Werte leicht ab.':''}</p>`};
@@ -862,6 +882,7 @@ function userDlg(u){
   ['#uN','#uA','#uC','#uK','#uSp'].forEach(s=>$(s).oninput=calc);$('#uSp').onchange=calc;
   $('#uS').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sex=b.dataset.s;$$('#uS .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===sex));calc()};
   $('#uP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=+b.dataset.p;$$('#uP .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.p===pal));calc()};
+  $('#uPk').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;pk=+b.dataset.pk;$$('#uPk .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pk===pk));calc()};
   $('#uPl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;plan=+b.dataset.pl;$$('#uPl .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pl===plan));calc()};
   const drawNo=()=>{$('#uNoL').innerHTML=no.map(k=>`<button type="button" class="chip nochip" data-n="${esc(k)}" aria-label="${esc(noName(k))} entfernen">${esc(noName(k))} ${icon('x','sm')}</button>`).join('')+NO_QUICK.filter(g=>!no.includes('g:'+g)).map(g=>`<button type="button" class="chip dim" data-a="g:${g}">+ ${esc(NO_GRP[g].n)}</button>`).join('')};
   const addNo=k=>{if(k&&!no.includes(k))no.push(k);drawNo()};drawNo();
@@ -1020,7 +1041,7 @@ const BASES=[['nudeln','Nudeln',r=>r.ings.some(x=>(x.id==='nudeln'||x.id==='tort
   ['salat','Salate',r=>/salat|bowl/i.test(r.name)],
   ['ofen','Aus dem Ofen',r=>/ofen|auflauf|gratin|lasagne|überbacken|gebacken|blech|muffins/i.test(r.name)],
   ['suess','Süßes',r=>/pfannkuchen|pancake|kaiserschmarrn|milchreis|pudding|porridge|bananenbrot|french toast|obstsalat|joghurt|müsli|quark|bowl/i.test(r.name)]];
-let fBase=load('kk-base',[]).filter(b=>BASES.some(x=>x[0]===b)),fTime=load('kk-time',0);
+let fBase=load('kk-base',[]).filter(b=>BASES.some(x=>x[0]===b)),fTime=load('kk-time',0),fProt=load('kk-prot',0);
 const nq=s=>norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 // Suche: jedes Wort muss im Rezeptnamen, in einer Zutat (auch deren Suchbegriffen) oder in den Schritten vorkommen
 const RHAY={};
@@ -1240,18 +1261,18 @@ function renderRez(){
   const pre=R.filter(r=>!fOwn||r.own).map(viewR).filter(Boolean).filter(r=>okBase(r)&&okTime(r)&&okStar(r)&&(!fIng||r.ings.some(x=>src(x.id).id===fIng||x.id===fIng)));
   const M=mealCur();$('#fMealB').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button data-me="${k}" aria-selected="${M===k}" role="tab">${v[0]}</button>`).join('');
   const fehlt=missN;
-  const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
+  const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,pdichte:(a,b)=>b.p/Math.max(b.kcal,1)-a.p/Math.max(a.kcal,1)||b.p-a.p,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
     preis:(a,b)=>rPrice(a.r).e-rPrice(b.r).e||b.score-a.score,
     budget:(a,b)=>{const pm=perMeal()||9e9,oa=rPrice(a.r).e<=pm,ob=rPrice(b.r).e<=pm;return (ob-oa)||(nutriFit(b.r)+b.score/200)-(nutriFit(a.r)+a.score/200)}};
   daySync();rSug=!fQ.trim()&&!fOwn&&!fIng;const pins=rSug?pinL.map(id=>R.find(r=>r.id===id)).filter(Boolean):[],gap=rSug&&typeof weekGap==='function'?weekGap():null;
   let L,near=false,all,every=null;
   if(fQ.trim()){ // Suche: alle passenden Rezepte, auch wenn nichts davon im Vorrat ist
-    all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e});
+    all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e}).filter(e=>e.p>=fProt);
     L=all.sort((a,b)=>b.m-a.m||fehlt(a)-fehlt(b)||by[fSort](a,b));
   }else{
     // „Meine“ und „Rezepte mit …“ zeigen alles, sonst zählt die Tageszeit
     const anyT=fOwn||fIng;
-    all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0);
+    all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0&&e.p>=fProt);
     if(rSug){all=all.filter(e=>!isPin(e.r.id));for(const e of all)e.ds=dayScore(e,gap);every=all;all=all.filter(e=>!isSkip(e.r.id))}
     L=all.filter(e=>fOwn||fehlt(e)<=fMiss);
     // weggewischt, bis kaum noch etwas übrig ist: die nächstbesten Rezepte rücken nach
@@ -1260,7 +1281,7 @@ function renderRez(){
     // erst was ganz da ist, dann 1 fehlt, dann mehr; darin Warmes vor Kaltem, dann die gewählte Sortierung
     else L.sort((a,b)=>Math.min(fehlt(a),2)-Math.min(fehlt(b),2)||(fSort==='ablauf'?a.mr-b.mr||(rSug?b.ds-a.ds:0):0)||by[fSort](a,b));
   }
-  const flt=fDiets.length||fBase.length||fTime||fGF||fStar;$('#rCount').textContent=fQ.trim()||flt||noLabel()?`${L.length} ${fQ.trim()?'Treffer':L.length===1?'Rezept':'Rezepte'}${noLabel()?' · '+noLabel():''}`:'';
+  const flt=fDiets.length||fBase.length||fTime||fGF||fStar||fProt;$('#rCount').textContent=fQ.trim()||flt||noLabel()?`${L.length} ${fQ.trim()?'Treffer':L.length===1?'Rezept':'Rezepte'}${noLabel()?' · '+noLabel():''}`:'';
   $('#ownF').classList.toggle('hide',!own.length);$('#ownF').setAttribute('aria-pressed',fOwn);$('#ownF').textContent='Meine '+own.length;$('#ownAdd').classList.toggle('only',own.length>0);
   $('#fIng').innerHTML=fIng?`<button class="chip on" id="fIngX">mit ${esc(K[fIng].name)} ${icon('x','sm')}</button>`:'';
   if(fIng)$('#fIngX').onclick=()=>{fIng=null;renderRez()};
@@ -1270,7 +1291,7 @@ function renderRez(){
   const full=L;let cut=0;if(rSug&&grp&&fSort==='ablauf'&&!mealAll){const c=[0,0,0],n=L.length;L=L.filter(e=>c[gi(e)]++<DAYCAP[gi(e)]);cut=n-L.length}
   else if(far.length>10&&!mealAll&&!fOwn){cut=far.length-8;L=L.slice(0,L.length-cut)}
   if(rSug){ // jede Kachel ist ein Platz, an dem man blättern kann; die Plätze bleiben, bis sich Vorrat, Filter oder Tag ändern
-    const key=JSON.stringify([today(),M,fSort,fMiss,fStar,mealAll,fDiets,fBase,fTime,fGF,portions,noLabel(),near,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]);
+    const key=JSON.stringify([today(),M,fSort,fMiss,fStar,fProt,mealAll,fDiets,fBase,fTime,fGF,portions,noLabel(),near,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]);
     slP={E:new Map(every.map(e=>[e.r.id,e])),top:topL,full:[...full,...every.filter(e=>!full.includes(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds)],wann:MEALS[M][2],grp};
     if(!slots||slotKey!==key){slotKey=key;slots=[...(tid?[{t:1,g:-1,h:[tid],i:0}]:[]),...L.map(e=>({g:gi(e),h:[e.r.id],i:0}))]}
     else slots=slots.filter(s=>{if(slP.E.has(slId(s)))return true;s.h=s.h.filter(x=>slP.E.has(x));s.i=0;const n=slPick(s);if(!n)return false;s.h=[n];return true});
@@ -1287,7 +1308,9 @@ function chips(el,opts,get,set){
   el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;set(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v);chips(el,opts,get,set);renderRez()};
 }
 chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'alle']],()=>fMiss,v=>fMiss=v);
-chips($('#fSort'),[['ablauf','Läuft bald ab'],['protein','Viel Eiweiß'],['kcal','Wenig kcal'],['zeit','Schnell'],['sterne','Beste Sterne'],['preis','Günstig'],['budget','Bestes fürs Budget']],()=>fSort,v=>{fSort=v;if(v==='budget'&&!budget)budgetDlg()});
+const renderSortChips=()=>chips($('#fSort'),[['ablauf','Läuft bald ab'],['protein','Viel Eiweiß'],['pdichte','Eiweiß je kcal'],['kcal','Wenig kcal'],['zeit','Schnell'],['sterne','Beste Sterne'],['preis','Günstig'],['budget','Bestes fürs Budget']],()=>fSort,v=>{fSort=v;if(v==='budget'&&!budget)budgetDlg()});
+renderSortChips();
+chips($('#fProt'),[[0,'egal'],[20,'ab 20 g'],[30,'ab 30 g'],[40,'ab 40 g']],()=>fProt,v=>{fProt=v;store('kk-prot',v)});
 chips($('#fStar'),[[0,'Alle'],[3,'ab 3 ★'],[4,'ab 4 ★'],[5,'5 ★'],[-1,'noch ohne']],()=>fStar,v=>fStar=+v);
 $('#fMealB').onclick=e=>{const b=e.target.closest('[data-me]');if(!b)return;fMeal=b.dataset.me===mealNow()?'':b.dataset.me;mealAll=false;renderRez()};
 $('#fDiet').onclick=e=>{const b=e.target.closest('[data-d]');if(b)setDiet(b.dataset.d)};
