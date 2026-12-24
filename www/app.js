@@ -621,7 +621,7 @@ const dDE=iso=>pd(iso).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'
 const ofIng=new Map();
 function activeOffers(){const t=today(),out=[];
   // Jedes Angebot kann eigene Gültigkeit haben (z. B. schon die nächste Woche); Zutat notfalls aus dem Namen
-  if(feed&&feed.angebote)for(const o of feed.angebote){const x={...o,src:'feed',von:o.von||feed.von,bis:o.bis||feed.bis};if(x.bis&&x.bis<t)continue;if(!x.ing){if(!ofIng.has(x.name)){const m=matchInfo(x.name);ofIng.set(x.name,m.score>=.75?m.id:null)}x.ing=ofIng.get(x.name)}else x.ing=fein(x.ing,x.name);out.push(x)}
+  if(feed&&feed.angebote)for(const o of feed.angebote){const x={...o,src:'feed',von:o.von||feed.von,bis:o.bis||feed.bis};if(x.bis&&x.bis<t)continue;if(x.ing==='')x.ing=null;else if(!x.ing){if(!ofIng.has(x.name)){const m=matchInfo(x.name);ofIng.set(x.name,m.score>=.75?m.id:null)}x.ing=ofIng.get(x.name)}else x.ing=fein(x.ing,x.name);out.push(x)}
   for(const o of scanned)if(!o.bis||o.bis>=t)out.push({...o,ing:fein(o.ing,o.name),src:'scan'});
   return out.filter(o=>!o.ing||catOf(o.ing)!=='nonfood')}
 // günstigstes Angebot je Zutat, das am Tag d gilt
@@ -730,7 +730,7 @@ function renderAngebote(){
   const onL=o=>shop.some(s=>!s.done&&((o.ing&&(s.ing||match(s.name))===o.ing)||nameKey(s.name)===nameKey(o.name)));
   const need=o=>o.ing&&(shop.some(s=>!s.done&&(s.ing||match(s.name))===o.ing)||staples.some(st=>st.ing===o.ing&&stapleState(st).cls!=='green'));
   const G={};for(const o of SL){const g=spGrp(o.ing);(G[g]=G[g]||[]).push(o)}
-  const row=o=>`<div class="ao${need(o)?' need':''}"><span class="aon">${esc(o.name)} ${savTag(o)}<small>${esc(o.menge||'')}${o.kg?' · '+eur(o.kg)+'/kg':''}${o.info?' · '+esc(o.info):''}${o.von>today()?' · <b>ab '+esc(wd(o.von))+'</b>':''}${need(o)?' · <b class="t-green">brauchst du</b>':''}</small></span><b class="apr">${eur(o.preis)}${saving(o)&&saving(o).alt?`<s>${eur(saving(o).alt)}</s>`:''}</b>${onL(o)?`<span class="aonl" title="Steht auf der Einkaufsliste">${icon('check','sm')}</span>`:`<button class="sec mini aadd" data-aa="${esc(o.name)}" aria-label="${esc(o.name)} auf die Einkaufsliste">+</button>`}${o.src==='scan'?`<button class="sec mini" data-ax="${o.id}" aria-label="Löschen">×</button>`:''}</div>`;
+  const row=o=>`<div class="ao${need(o)?' need':''}"><span class="aon">${esc(o.name)} ${savTag(o)}<small>${esc(o.menge||'')}${o.kg?' · '+eur(o.kg)+(/\d\s*-?\s*(m?l|liter)\b/i.test(o.menge||'')||catOf(o.ing)==='getraenke'?'/l':'/kg'):''}${o.info?' · '+esc(o.info):''}${o.von>today()?' · <b>ab '+esc(wd(o.von))+'</b>':''}${need(o)?' · <b class="t-green">brauchst du</b>':''}</small></span><b class="apr">${eur(o.preis)}${saving(o)&&saving(o).alt?`<s>${eur(saving(o).alt)}</s>`:''}</b>${onL(o)?`<span class="aonl" title="Steht auf der Einkaufsliste">${icon('check','sm')}</span>`:`<button class="sec mini aadd" data-aa="${esc(o.name)}" aria-label="${esc(o.name)} auf die Einkaufsliste">+</button>`}${o.src==='scan'?`<button class="sec mini" data-ax="${o.id}" aria-label="Löschen">×</button>`:''}</div>`;
   $('#aShops').innerHTML=shops.map(m=>`<button class="ashop mk-${m.toLowerCase().replace(/\W+/g,'')}" data-as="${esc(m)}" aria-pressed="${m===aSel}" ${cnt[m]?'':'disabled'}><b>${esc(m)}</b><small>${cnt[m]?cnt[m]+' Angebote':'keine'}</small></button>`).join('');
   el.innerHTML=`${aSel?SPG.filter(([k])=>G[k]).map(([k,n])=>`<h4 class="grp">${esc(k==='rest'?'Sonstiges':n)} <span>${G[k].length}</span></h4>${G[k].sort((a,b)=>(need(b)-need(a))||((saving(b)||{p:0}).p-(saving(a)||{p:0}).p)||a.name.localeCompare(b.name,'de')).map(row).join('')}`).join('')
       :'<p class="note">Gerade keine Angebote geladen. Tippe oben auf Aktualisieren oder scanne unten einen Prospekt ein.</p>'}
@@ -3057,14 +3057,16 @@ function ppg(id){const L=(prices[id]||[]).filter(x=>x.d>=addDays(-120)&&x.eur>0&
   const P=typeof PRICE!=='undefined'&&PRICE[id];if(!P)return{e:0.006,own:false,guess:true};
   return{e:P[1]==='Stk'?P[0]/Math.max(1,pw(id)):P[0]/1000,own:false}}
 // Heute gültiges Angebot je Zutat, umgerechnet auf Euro je Gramm/ml (nur wenn die Packungsgröße bekannt ist)
+// Sammelgruppen: ein Angebot (Ente, Meersalz) sagt nichts über die Zutat im Rezept
+const NOPR=new Set(['fleisch_sonst','gewuerz','kraeuter','gemuese_sonst','obst_sonst','suessstoff','trockenobst','fertiggericht','feinkostsalat']);
 // t = Tag, für den gerechnet wird (Wochenplan: Einkaufstag)
 let ofC={};
 function ofNow(t=today()){const k=today()+'|'+(feed?feed.stand:'')+'|'+scanned.map(o=>[o.name,o.preis,o.von,o.bis,o.ing].join()).join(';');if(ofC.k!==k)ofC={k,d:{}};if(ofC.d[t])return ofC.d[t];const m={};
-  for(const o of activeOffers()){if(!o.ing||(o.von&&o.von>t)||(o.bis&&o.bis<t)||!(o.preis>0))continue;const z=o.kg?null:sizeOf(o.menge||'')||sizeOf(o.name),g=z?toG({...z,ing:o.ing}):0,e=o.kg?o.kg/1000:g>0?o.preis/g:0;
+  for(const o of activeOffers()){if(!o.ing||o.np||NOPR.has(o.ing)||(o.von&&o.von>t)||(o.bis&&o.bis<t)||!(o.preis>0))continue;const z=o.kg?null:sizeOf(o.menge||'')||sizeOf(o.name),g=z?toG({...z,ing:o.ing}):0,e=o.kg?o.kg/1000:g>0?o.preis/g:0;
     if(e>0&&e<1&&(!m[o.ing]||e<m[o.ing].e))m[o.ing]={e,o}}
   return ofC.d[t]={k:t+'|'+k,m}}
 // Angebot zählt nur, wenn es wirklich unter dem üblichen Preis liegt
-const ofFor=(id,t)=>{const a=ofNow(t).m[id];return a&&a.e<ppg(id).e*.97?a:null};
+const ofFor=(id,t)=>{const a=ofNow(t).m[id];const e=ppg(id).e;return a&&a.e<e*.97&&a.e>e*.3?a:null}; // unter 30 % des üblichen Preises ist fast immer eine falsche Zuordnung
 // Preis pro Person (nur Pflicht-Zutaten; Salz, Pfeffer, Öl aus dem Vorrat zählen nicht)
 const rpCache=new Map();let priceVer=0;
 function rPrice(r,t){const k=r.id+'|'+(r.mode||'')+'|'+r.srv+'|'+r.ings.map(x=>x.id+(x.g||0)).join()+'|'+priceVer+'|'+ofNow(t).k;if(rpCache.has(k))return rpCache.get(k);let e=0,e0=0,own=0,n=0;const of=[];
