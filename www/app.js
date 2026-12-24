@@ -1436,6 +1436,7 @@ function openR(id,P){tasteEv(id,'o');
       <span class="li-s t-${c}">${S.inc?'im '+esc(cleanName(S.vName))+' ✓':g>0?(S.sub?esc(S.vr?cleanName(S.vName):K[S.id].name)+' ':c==='orange'?'nur ':'')+fmtAmt(g,'g')+(c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
     +(r.extra||[]).map(x=>`<li class="${x.opt?'liopt':''}"><span class="li-n"><b>${qLab(qS(x,f),x.q.unit)}</b> ${esc(x.n)}${x.opt?' <span class="mute">optional</span>':''}</span><span class="li-s t-${hasX(x)?'green':'red'}">${hasX(x)?'da ✓':x.opt?'':'fehlt'}</span></li>`).join('');
   const missing=[...r.ings.filter(x=>!x.opt&&src(x.id,r).g<gx(x,f)*.9),...missX(r)];
+  const allBuy=[...r.ings.filter(x=>!x.opt),...(r.extra||[]).filter(x=>!x.opt)];
   openD(`<h2>${esc(r.name)}</h2>
   <div class="meta">${icon('clock','sm')} ${r.min} Min. ${BREAKFAST_R.has(r.name)?'<span>·</span> Frühstück':''}${dietTag(r)}</div>
   <div class="rstw">${starRow(r.id)}${daysAgo(r.id)!=null?`<span class="note">Zuletzt ${agoTxt(daysAgo(r.id))}${(rate[r.id]||{}).n>1?' · '+rate[r.id].n+'× gekocht':''}</span>`:''}</div>
@@ -1451,13 +1452,21 @@ function openR(id,P){tasteEv(id,'o');
   ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const sk=(r.drop||[]).filter(x=>{const w=K[x.id].name.split(/[ /(,]/)[0];return w.length>=4&&s.toLowerCase().includes(w.toLowerCase().slice(0,4))});
     const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}${sk.length?` <span class="mute">(entfällt: ${sk.map(x=>esc(K[x.id].name)).join(', ')})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
-  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
+  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${allBuy.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length?missing.length+' einkaufen':'Alle einkaufen'}</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
   $('#dpM').onclick=()=>openR(id,Math.max(1,P-1));$('#dpP').onclick=()=>openR(id,Math.min(12,P+1));
   $('#cook').onclick=()=>cookDlg(r,P,()=>{if(typeof finishDlg==='function')finishDlg(r,P)});$('#eat').onclick=()=>eatDlg(r,P);
   $('#savB').onclick=()=>{togPS('sav',id);const b=$('#savB');if(b){b.classList.toggle('on',isSav(id));b.innerHTML=icon('save')+(isSav(id)?'Gespeichert':'Speichern')}};
   if(r0.own)$('#ownE').onclick=()=>ownDlg(r0.id);
   if(r.steps.length)$('#cookM').onclick=()=>{closeD();if(typeof cookMode==='function')cookMode(r,P)};
-  if(missing.length)$('#toShop').onclick=()=>{const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
+  // Einkaufen: fehlt nur ein Teil, wird gefragt – nur die fehlenden (abzüglich Vorrat) oder alle Zutaten in voller Rezeptmenge
+  const toList=(L,full,back)=>{const n=addShop(L.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r,full),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste');if(back)openR(id,P)};
+  if(allBuy.length)$('#toShop').onclick=()=>{
+    if(!missing.length)return toList(allBuy,true);
+    if(missing.length>=allBuy.length)return toList(missing,false);
+    openD(`<h2>Was soll auf die Einkaufsliste?</h2>
+    <p class="note">Es fehlen: ${esc(missing.map(x=>x.n||(K[x.id]?K[x.id].name:'')).join(', '))}</p>
+    <div class="askb"><button class="pri" id="shMiss">Nur die fehlenden (${missing.length})</button><button class="sec" id="shAll">Alle Zutaten (${allBuy.length})</button><button class="sec" id="shNo">Zurück zum Rezept</button></div>`);
+    $('#shMiss').onclick=()=>toList(missing,false,1);$('#shAll').onclick=()=>toList(allBuy,true,1);$('#shNo').onclick=()=>openR(id,P)};
 }
 $('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;if(tileTap(e))return;if(Date.now()-rSwT<250)return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
@@ -1963,10 +1972,12 @@ const upU=(v,u)=>u==='g'||u==='ml'?Math.ceil(v/5-1e-6)*5:u==='EL'||u==='TL'?Math
 // Was man im Laden als Stück, Dose, Flasche … kauft, steht auch so auf der Liste
 const buyG=(id,g)=>PIECE.has(id)?{amt:upU(g/pw(id),'Stk'),unit:'Stk'}:K[id].unit&&isCount(K[id].unit)?{amt:upU(g/pw(id),K[id].unit),unit:K[id].unit}:{amt:Math.max(10,Math.ceil(g/10-1e-6)*10),unit:K[id].unit==='l'?'ml':'g'};
 // Was für ein Rezept (Faktor f = gewünschte Portionen) noch gekauft werden muss: Bedarf minus Vorrat, in der Einheit des Rezepts; Stück, Dosen, Packungen aufgerundet
-function buyQ(x,f,r){
+// full: ganze Rezeptmenge, ohne den Vorrat abzuziehen („Alle Zutaten einkaufen“)
+function buyQ(x,f,r,full){
   if(!x.id)return{amt:upU(qS(x,f),x.q.unit),unit:x.q.unit};
-  if(x.q&&!x.no&&!x.from&&x.q.unit!=='EL'&&x.q.unit!=='TL'){const u=x.q.unit;return{amt:upU(Math.max(0,qS(x,f)-src(x.id,r).g/rG(1,u,x.id)),u),unit:u}}
-  return buyG(x.id,gx(x,f)-src(x.id,r).g)}
+  const have=full?0:src(x.id,r).g;
+  if(x.q&&!x.no&&!x.from&&x.q.unit!=='EL'&&x.q.unit!=='TL'){const u=x.q.unit;return{amt:upU(Math.max(0,qS(x,f)-have/rG(1,u,x.id)),u),unit:u}}
+  return buyG(x.id,gx(x,f)-have)}
 // „3 Milch“, „500 g Hack“ -> Menge und Name
 function shopIn(t){t=t.trim();if(/^\d+([.,]\d+)?\s*(x\s+|[a-zäöü]+\.?\s+|\s)\S/i.test(t)){const p=parseIng(t.replace(/^(\d+)\s*x\s+/i,'$1 '));if(p&&!p.spice)return{name:p.n.charAt(0).toUpperCase()+p.n.slice(1),ing:p.id||match(p.n),q:{amt:p.amt,unit:p.unit}}}
   return{name:t,ing:match(t)}}
