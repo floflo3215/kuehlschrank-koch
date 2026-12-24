@@ -2334,7 +2334,15 @@ window.kkSharedFile=json=>{try{const o=JSON.parse(json);const bin=atob(o.b64),u=
   closeD();handleBon(new File([u],o.name||'geteilt',{type:o.mime||''}))}catch(e){toast('Geteilte Datei nicht lesbar')}};
 window.kkSharedPdf=b64=>window.kkSharedFile(JSON.stringify({b64,mime:'application/pdf',name:'bon.pdf'}));
 
-let diff=[],dupBon=null,curBonKeys=null,curStore='';
+let diff=[],dupBon=null,curBonKeys=null,curStore='',bonInf=null;
+const openBon=()=>{closeD();$('#bonW').classList.remove('hide');document.body.classList.add('noscroll');$('#pList').scrollTop=0;$('#bonT').focus();if(!(history.state&&history.state.bon))history.pushState({bon:1},'')},
+  hideBon=()=>{$('#bonW').classList.add('hide');document.body.classList.remove('noscroll');bonRes()},closeBon=()=>{hideBon();if(history.state&&history.state.bon)history.back()};
+// Geschlossen, ohne zu übernehmen? Dann bleibt der Einkauf über einen Knopf erreichbar
+const bonRes=()=>{const b=$('#pRes');b.classList.toggle('hide',!diff.length);b.textContent=`Einkauf weiter prüfen (${diff.length})`};
+// Zurück-Taste am Handy schließt das Fenster statt der App
+window.addEventListener('popstate',()=>{if(!$('#bonW').classList.contains('hide'))hideBon()});
+$('#bonX').onclick=closeBon;$('#pRes').onclick=openBon;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#dlg').classList.contains('hide')&&!$('#bonW').classList.contains('hide'))closeBon()});
 // Unbekanntes Getränk auf dem Bon? Pfand darunter ist sicher, Liter/ml, Flasche/Dose und Weinwörter sind starke Hinweise. Dann zeigen statt ausblenden
 const GETR=new Set(['proteindrink','milch','pflanzendrink','joghurt']);
 function drinkHint(o,mi,t19){
@@ -2353,15 +2361,18 @@ function check(lines,fromBon){
   // Gleicher Artikel mehrmals auf dem Bon -> eine Zeile mit Gesamtmenge
   const byKey=new Map();
   for(const o of src){const k=nameKey(cleanName(o.name));const p=byKey.get(k);
-    if(p){p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1})}
+    if(p){p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.pf)p.pf=true;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1})}
   src=[...byKey.values()];
   // Wurde dieser Bon schon einmal eingelesen? (gleiche Artikel innerhalb von 21 Tagen)
+  // Welcher Buchstabe steht für 19 %? Netto/REWE: A, Edeka/Lidl/Aldi: B – steht unten auf dem Bon. Unbekanntes mit 19 % ist fast nie etwas zu essen
+  const t19=fromBon?((String(window.__kkLast||'').match(/(?:^|\n)\s*([AB])\s*[=:]?\s*19(?:[,.]0+)?\s*%/)||[])[1]||''):'',t7=t19?(t19==='A'?'B':'A'):'B';
+  bonInf=fromBon?{un:lines.un||[],sk:lines.sk||[],tot:lines.tot,sum:lines.sum}:null;
   dupBon=null;
   if(fromBon&&src.length>=3){const keys=new Set(src.map(o=>nameKey(cleanName(o.name))));
     for(const b of bons){if(b.d<addDays(-21))continue;const inter=b.k.filter(k=>keys.has(k)).length,sim=inter/Math.max(keys.size,b.k.length);
       if(sim>=.75){dupBon=b;break}}}
   curBonKeys=fromBon?src.map(o=>nameKey(cleanName(o.name))):null;
-  diff=src.map(o=>{const mi=matchInfo(o.name);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
+  diff=src.map(o=>{const mi=drinkHint(o,matchInfo(o.name),t19);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
     const sz=sizeOf(o.name);let amt=1,unit='Stk';
     if(o.w){const g=Math.round(o.w*1000);if(g>=1000){amt=Math.round(o.w*1000)/1000;unit='kg'}else{amt=g;unit='g'}}
     else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else{amt=o.qty||1;unit=defUnit(ing);if(unit==='g'||unit==='ml')amt=Math.round(amt*pw(ing))}
@@ -2370,37 +2381,55 @@ function check(lines,fromBon){
     const there=items.some(i=>ing?i.ing===ing:nameKey(i.name)===nameKey(o.name));
     const sure=mi.score>=.75,guess=!sure&&!!ing;
     const nonfood=catOf(ing)==='nonfood';
-    const take=dupBon?false:nonfood?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax==='B')||!fromBon);
+    const hid=!!t19&&o.tax===t19&&!mi.learned&&!ing;                       // 19 % ohne Hinweis: anzeigen, aber nicht anhaken
+    const take=dupBon||nonfood||hid?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax===t7)||!fromBon);
     const loc=mi.loc||locOf(ing,o.name);
-    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
-  renderDiff();
+    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
+  renderDiff();if(diff.length)openBon();
   // Unbekannte Lebensmittel online nachschlagen (nur als Vorschlag)
-  if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&d.tax!=='A').slice(0,8);
+  if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&!d.hid).slice(0,8);
     unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=locOf(g,d.name);d.exp=defExp(g,d.loc,d.name);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
 }
 function renderDiff(){
-  const nRec=diff.filter(d=>d.ing).length,nRez=diff.filter(d=>d.ing&&IN_RECIPES.has(d.ing)).length,nNon=diff.filter(d=>catOf(d.ing)==='nonfood').length;
   $('#pDup').classList.toggle('hide',!dupBon);
   if(dupBon)$('#pDup').innerHTML=`<b>Dieser Bon wurde schon eingelesen</b> – am ${esc(pd(dupBon.d).toLocaleDateString('de-DE'))} mit ${dupBon.k.length} Artikeln. Damit nichts doppelt im Vorrat landet, ist nichts angehakt. Wenn du wirklich noch einmal dasselbe gekauft hast, hake die Artikel an.`;
-  const nFood=diff.length-nNon,nFoodRec=nRec-nNon;
-  $('#pMsg').textContent=diff.length?`${diff.length} Artikel gelesen: ${nFood} Lebensmittel, davon ${nFoodRec} erkannt (${nRez} kommen in Rezepten vor)${nNon?`. ${nNon} nicht essbare Artikel aussortiert`:''}. Zuordnung prüfen, Haken setzen, übernehmen.`:'Keine Produkte gefunden.';
-  const row=(d,k)=>{const tag=d.changed?(d.ing?['','zugeordnet']:['unk','nicht in Rezepten']):d.sure?['','erkannt']:d.guess?['gs',d.off?'Vorschlag (online)':'ähnlich?']:['unk','unbekannt'];
-    return`<div class="df ${d.take?'':'off'}">
-    <label class="dtop"><input type="checkbox" data-k="${k}" ${d.take?'checked':''}><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}${d.ing?`<small>${esc(K[d.ing].name)} · ${esc(catName(d.ing))}</small>`:''}${curBonKeys&&fromList(d)?`<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>`:d.there&&d.ing?`<small class="have">Schon im Vorrat: ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing),d.unit),d.unit))} → danach ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing)+d.amt,d.unit),d.unit))}</small>`:''}</span><span class="tag ${tag[0]}">${tag[1]}</span>${d.lines>1?`<span class="tag multi">${d.lines}× auf dem Bon</span>`:''}${d.bought>=2?`<span class="tag often">oft gekauft (${d.bought}×)</span>`:''}${d.there?'<span class="tag old">schon da</span>':''}</label>
-    <div class="dctl">
+  $('#pMsg').textContent=diff.length?'':'Keine Produkte gefunden.';
+  const row=(d,k,full)=>{const tag=d.changed?(d.ing?['','zugeordnet']:['unk','nicht in Rezepten']):d.sure?['','erkannt']:d.guess?['gs',d.off?'Vorschlag (online)':'ähnlich?']:['unk','nicht erkannt'],open=full||d.open;
+    return`<div class="df ${d.take?'':'off'}${open?'':' slim'}${d.hid&&!d.ing&&!d.changed?' ask':''}">
+    <div class="dhead"><label class="dtop"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen"><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}${d.ing?`<small>→ ${esc(K[d.ing].name)}${isNF(d.ing)?'':' · '+esc(fmtAmt(d.amt,d.unit))+(open?'':' · '+esc(LOCN[d.loc]||''))}</small>`:''}${curBonKeys&&fromList(d)?`<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>`:d.there&&d.ing?`<small class="have">Schon im Vorrat: ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing),d.unit),d.unit))} → danach ${esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing)+d.amt,d.unit),d.unit))}</small>`:''}</span></label>${full?`<span class="tag ${tag[0]}">${tag[1]}</span>`:`<button class="sec mini" data-o="${k}" aria-expanded="${!!d.open}">${d.open?'Fertig':'Ändern'}</button>`}</div>
+    ${d.lines>1||d.bought>=2?`<div class="dtags">${d.lines>1?`<span class="tag multi">${d.lines}× auf dem Bon</span>`:''}${d.bought>=2?`<span class="tag often">oft gekauft (${d.bought}×)</span>`:''}</div>`:''}
+    ${d.hid&&!d.ing&&!d.changed?`<div class="dbtn">${[['limo','Limo'],['bier','Bier'],['wein','Wein'],['spirituosen','Schnaps'],['saft','Saft'],['wasser','Wasser']].map(([v,t])=>`<button class="chip" data-g="${v}" data-gk="${k}">${t}</button>`).join('')}<button class="sec mini" data-nf="${k}">Kein Getränk oder Essen</button></div>`:open?`<div class="dctl">
       <select data-m="${k}" aria-label="Zutat">${catOpts(d.ing)}</select>
       <select data-l="${k}" aria-label="Ort">${locOpts(d.loc)}</select>
       <span class="amt sm"><input data-a="${k}" inputmode="decimal" value="${String(d.amt).replace('.',',')}" aria-label="Menge"><select data-u="${k}" aria-label="Einheit">${unitOpts(d.unit)}</select></span>
       <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Haltbar bis">
-    </div></div>`};
-  const idx=diff.map((d,k)=>k),fk=idx.filter(k=>!isNF(diff[k].ing)),nk=idx.filter(k=>isNF(diff[k].ing));
-  $('#pList').innerHTML=fk.map(k=>row(diff[k],k)).join('')+(nk.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Aussortiert: nicht essbar <b>${nk.length}</b><small>Drogerie, Haushalt, Tierfutter, Tüten … – kommt nicht in den Vorrat, wird aber auf der Einkaufsliste abgehakt. Falsch aussortiert? Aufklappen und Zuordnung ändern.</small></summary>${nk.map(k=>row(diff[k],k)).join('')}</details>`:'');
-  $('#pDo').classList.toggle('hide',!diff.length);
+    </div>${full?`<div class="dbtn">${d.ing?`<button class="sec mini" data-ok="${k}">${icon('check','sm')} Stimmt</button>`:''}<button class="sec mini" data-nf="${k}">Kein Lebensmittel</button></div>`:''}`:''}</div>`};
+  const idx=diff.map((d,k)=>k),G={unk:[],gs:[],ok:[],nf:[]};
+  for(const k of idx){const d=diff[k];G[isNF(d.ing)?'nf':!d.ing&&!d.changed?'unk':d.guess&&!d.changed?'gs':'ok'].push(k)}
+  const I=bonInf||{un:[],sk:[]},eur2=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €',nu=G.unk.length+I.un.length;
+  $('#bonT').textContent=curBonKeys?`Einkauf prüfen${curStore?' · '+curStore:''}`:'Liste prüfen';
+  // Summenprobe: gelesene Artikel + Pfand − Rabatt müssen die Bonsumme ergeben
+  const df=I.sum!=null?Math.round((I.sum-I.tot)*100)/100:null;
+  $('#bonS').innerHTML=`<div class="bcnt"><span class="ok"><b>${G.ok.length}</b>erkannt</span><span class="${G.gs.length?'gs':'nul'}"><b>${G.gs.length}</b>unsicher</span><span class="${nu?'un':'nul'}"><b>${nu}</b>nicht erkannt</span></div>${df==null?'':Math.abs(df)<.02?`<p class="bsum good">${icon('check','sm')} Bonsumme stimmt: ${eur2(I.sum)}</p>`:`<p class="bsum bad">Bonsumme ${eur2(I.sum)}, gelesen ${eur2(I.tot)} (Differenz ${eur2(Math.abs(df))})</p>`}`;
+  const sec=(t,n,h,c='')=>n?`<h3 class="bh ${c}">${t} <b>${n}</b></h3>${h}`:'',top=$('#pList').scrollTop;
+  $('#pList').innerHTML=sec('Nicht erkannt',nu,(G.unk.length?`<p class="note">Zutat auswählen – die App merkt sie sich für den nächsten Einkauf.</p>`:'')+G.unk.map(k=>row(diff[k],k,1)).join('')+(I.un.length?`<div class="df bun"><b>Zeilen ohne lesbaren Artikel</b>${I.un.map(x=>`<code>${esc(x)}</code>`).join('')}</div>`:''),'un')
+    +sec('Unsicher',G.gs.length,G.gs.map(k=>row(diff[k],k,1)).join(''),'gs')
+    +sec('Erkannt',G.ok.length,G.ok.map(k=>row(diff[k],k)).join(''),'ok')
+    +(G.nf.length?`<details class="nfq" id="bNF" ${nfOpenB?'open':''}><summary>${G.nf.length} ausgeblendet (kein Essen)</summary>${G.nf.map(k=>row(diff[k],k)).join('')}</details>`:'')
+    +(I.sk.length?`<details class="nfq"><summary>Pfand und Rabatt</summary>${I.sk.map(x=>`<div class="bsk"><span>${esc(x.name)}</span><span>${eur2(x.price)}</span></div>`).join('')}</details>`:'');
+  $('#pList').scrollTop=top;takeN();
 }
+function takeN(){const n=diff.filter(d=>d.take).length,b=$('#pTake');b.disabled=!n;b.textContent=n?`${n} in den Vorrat übernehmen`:'Nichts angehakt'}
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-o],[data-nf],[data-ok],[data-g]');if(!b)return;const D=b.dataset;
+  if(D.o!=null)diff[D.o].open=!diff[D.o].open;
+  if(D.ok!=null){diff[D.ok].changed=true;diff[D.ok].take=true}
+  if(D.g){const d=diff[D.gk];d.ing=D.g;d.changed=true;d.take=true;d.loc=locOf(d.ing,d.name);d.exp=defExp(d.ing,d.loc,d.name);if(!sizeOf(d.name)){d.unit=defUnit(d.ing);d.amt=d.unit==='ml'||d.unit==='g'?Math.round((d.qty||1)*pw(d.ing)):d.qty||1}}
+  if(D.nf!=null)Object.assign(diff[D.nf],{ing:'nonfood',changed:true,take:false});
+  renderDiff()});
 $('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/))};
 $('#pList').addEventListener('toggle',e=>{if(e.target.id==='bNF')nfOpenB=e.target.open},true);
 $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
-  if(ds_.k!=null){diff[ds_.k].take=t.checked;t.closest('.df').classList.toggle('off',!t.checked)}
+  if(ds_.k!=null){diff[ds_.k].take=t.checked;takeN();t.closest('.df').classList.toggle('off',!t.checked)}
   if(ds_.e!=null)diff[ds_.e].exp=t.value;
   if(ds_.a!=null){const v=pNum(t.value);if(v!=null)diff[ds_.a].amt=v}
   if(ds_.l!=null){const d=diff[ds_.l];d.loc=t.value;d.locChanged=true;if(d.loc==='tk'&&d.exp&&left(d.exp)<30){d.exp=addDays(90)}renderDiff()}
@@ -2422,7 +2451,7 @@ $('#pTake').onclick=()=>{
   const same=(a,b)=>words(a).some(x=>words(b).some(y=>x===y||x.endsWith(y)||y.endsWith(x)||(x.length>=7&&y.startsWith(x))||(y.length>=7&&x.startsWith(y))));
   let ticked=0;for(const s of shop){if(s.done)continue;const si=s.ing||match(s.name);
     if(add.some(a=>(s.ing&&!isNF(s.ing)&&a.ing===s.ing)||nameKey(a.name)===nameKey(s.name))||((!si||isNF(si))&&nf.some(d=>same(d.name,s.name)))){s.done=true;ticked++}}
-  save();diff=[];dupBon=null;curBonKeys=null;$('#pDup').classList.add('hide');$('#pList').innerHTML='';$('#pDo').classList.add('hide');$('#pTxt').value='';
+  save();diff=[];dupBon=null;curBonKeys=null;$('#pDup').classList.add('hide');$('#pList').innerHTML='';bonInf=null;closeBon();$('#pTxt').value='';
   $('#pMsg').textContent=add.length+' Produkte eingetragen'+(ticked?`, ${ticked} auf der Einkaufsliste abgehakt`:'')+(swapped?`, ${swapped} davon standen schon von der Liste im Vorrat und wurden ersetzt`:'')+'.';renderAll();
   toast(add.length+' Produkte eingetragen',undo)};
 

@@ -131,13 +131,18 @@
     <div class="row"><button class="sec" id="pBtn">Neues erkennen</button></div>
   </details>
   <div id="ocrBar" class="prog hide"><i></i></div>
-  <div id="pDup" class="warnbox hide"></div>
-  <div id="pMsg" class="note pad"></div>
-  <div id="pList"></div>
-  <div class="row hide sticky" id="pDo"><button class="pri big" id="pTake">Übernehmen</button></div>
+  <div id="pMsg" class="note pad" role="status"></div>
+  <button class="sec big hide" id="pRes"></button>
 </section>
 </main>
 
+<!-- Einkauf prüfen: öffnet sich nach Bon, Foto oder eingefügter Liste -->
+<div id="bonW" class="hide" role="dialog" aria-modal="true" aria-labelledby="bonT">
+  <div class="bhead"><h2 id="bonT" tabindex="-1">Einkauf prüfen</h2><button class="dx" id="bonX" aria-label="Schließen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="bonS"></div></div>
+  <div id="pDup" class="warnbox hide"></div>
+  <div id="pList"></div>
+  <div class="bfoot"><button class="pri big" id="pTake">Übernehmen</button></div>
+</div>
 <div id="dlg" class="hide" role="dialog" aria-modal="true"><div id="dlgIn"></div></div>
 
 <div id="scan" class="hide" role="dialog" aria-modal="true" aria-label="Barcode scannen">
