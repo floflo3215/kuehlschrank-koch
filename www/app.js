@@ -69,18 +69,35 @@ const fKey=(ing,name)=>{const n=nq(name||''),g=ing?catOf(ing):'-',w=n&&FI_WORD.f
 const LOCS=[{id:'kuehl',name:'Kühlschrank',lab:'Kühl&shy;schrank'},{id:'kammer',name:'Speisekammer',lab:'Speise&shy;kammer'},{id:'tk',name:'Tiefkühler',lab:'Tief&shy;kühler'},{id:'suess',name:'Süßigkeiten',lab:'Süßig&shy;keiten'},{id:'getraenke',name:'Getränke',lab:'Ge&shy;tränke'}];
 const LOCN=Object.fromEntries(LOCS.map(l=>[l.id,l.name]));
 const DEFLOC={};
-'mais kidney kichererbsen passiert nudeln reis haferflocken mehl linsen kokosmilch knoblauch zwiebel kartoffel banane brot toast wraps apfel pesto gnocchi trockenobst thunfisch sauerkraut griess polenta'.split(' ').forEach(i=>DEFLOC[i]='kammer');DEFLOC.fischstaebchen='tk';
+'mais kidney kichererbsen passiert nudeln reis haferflocken mehl linsen kokosmilch knoblauch zwiebel kartoffel banane brot toast wraps apfel pesto gnocchi trockenobst thunfisch sauerkraut griess polenta tomate suesskartoffel kuerbis pflanzendrink'.split(' ').forEach(i=>DEFLOC[i]='kammer');DEFLOC.fischstaebchen='tk';
+// Obst, das ins Gemüsefach gehört (BZfE): Beeren, Trauben, Kirschen. Tomaten, Süßkartoffeln und Kürbis verlieren dagegen in der Kälte
+'beeren trauben kirschen'.split(' ').forEach(i=>DEFLOC[i]='kuehl');
+// Dieselbe Zutat, andere Verpackung: ungeöffnet haltbar (H-Milch, Dose, Glas) oder frisch aus dem Kühlregal. [Zutaten, Muster, nicht wenn, Ort, Tage]
+const ORT=[
+ ['milch',/kondensmilch/,null,'kammer',180],
+ ['milch',/\bh[ -]?(voll|mager)?milch|\bh-mi\b|\bhaltbare?\b|\buht\b/,/laenger/,'kammer',90],
+ ['sahne',/\bh[ -]?(schlag|koch)?sahne|\bhaltbare?\b|\buht\b/,/laenger/,'kammer',90],
+ ['pflanzendrink',/frisch|kuehlregal|gekuehlt/,null,'kuehl',10],
+ ['fisch',/\bdosen?\b|konserve|(sardinen?|makrelen?\w*|thunfisch) in |(hering|fisch)\w* in tomat/,/matjes|rollmops|bismarck|anchovi|sardelle|raeucher|frisch|gekuehlt/,'kammer',365],
+ ['fertiggericht',/\bdosen?\b|konserve|erasco|sonnen bassermann|instant|terrine|yum yum|mirac|tuetensuppe|heisse tasse|pulver/,/kuehlregal|gekuehlt|frisch/,'kammer',365],
+ ['wuerstchen aufschnitt leberwurst',/\bdosen?\b|\bglas\b|konserve/,/gekuehlt/,'kammer',365],
+ ['nudeln',/\bfrische?\b|kuehlregal|gekuehlt/,null,'kuehl',10],
+ ['zucker',/frisch\w* (back)?hefe|(back)?hefe,? frisch|frischhefe|hefewuerfel/,null,'kuehl',10],
+ ['saft',/smoothie|frisch gepresst/,null,'kuehl',7],
+ ['kaffee',/\bemmi\b|eiskaffee|iced|(latte|macchiato|cappuccino).*(becher|drink|to go)/,/pulver|pads?\b|kapsel|bohne|instant|sticks?\b/,'kuehl',21],
+ ['spinat',/rahmspinat|blubb/,/frisch/,'tk',300]].map(r=>[new Set(r[0].split(' ')),...r.slice(1)]);
+const ortOf=(ing,n)=>{if(!ing||!n)return null;const t=norm(n);return ORT.find(r=>r[0].has(ing)&&r[1].test(t)&&!(r[2]&&r[2].test(t)))||null};
 // Obst und Gemüse aus Dose oder Glas: Speisekammer und lange haltbar; frisches Thunfischsteak dagegen in den Kühlschrank
 const KONS=new Set(['mango','ananas','kirschen','pfirsich','pflaumen','rotkohl','erbsen','sauerkraut']),isKons=(ing,n)=>KONS.has(ing)&&/\b(dosen?|konserven?|glas)\b|schattenmorell|apfelrotkohl|gezuckert|sirup|syrup/.test(norm(n||'')),isFrF=(ing,n)=>ing==='thunfisch'&&/steak|sashimi|frisch/.test(norm(n||''));
-const locOf=(ing,n)=>isTK(n||'')?'tk':isKons(ing,n)?'kammer':isFrF(ing,n)?'kuehl':defLoc(ing);
+const locOf=(ing,n)=>isTK(n||'')?'tk':isKons(ing,n)?'kammer':isFrF(ing,n)?'kuehl':(ortOf(ing,n)||[])[3]||defLoc(ing);
 'pommes pizza'.split(' ').forEach(i=>DEFLOC[i]='tk');
 const catOf=ing=>ing&&K[ing]?K[ing].cat:null;
 const isNF=ing=>catOf(ing)==='nonfood';
 const catName=ing=>{const c=catOf(ing);return c&&CATS[c]?CATS[c][0]:''};
 const defLoc=ing=>DEFLOC[ing]||(catOf(ing)&&CATS[catOf(ing)]?CATS[catOf(ing)][1]:'kuehl');
-const isTK=name=>/(^|[^a-z])(tk|tiefk|tiefgek|gefr|frost|iglo|frosta)/.test(norm(name));
+const isTK=name=>/(^|[^a-z])(tk|tiefk|tiefgek|gefr|frost|iglo|frosta|eiswuerfel(?!b|f))/.test(norm(name));
 // Standard-Ablaufdatum: 0 Tage = ohne Datum (z. B. Drogerie); im Tiefkühler mindestens 90 Tage
-function defExp(ing,loc,n){if(!ing)return'';const k=K[ing],d=isKons(ing,n)?365:isFrF(ing,n)?2:k.days;if(!d)return'';return addDays(loc==='tk'&&k.cat!=='tk'?Math.max(90,d):d)}
+function defExp(ing,loc,n){if(!ing)return'';const k=K[ing],d=isKons(ing,n)?365:isFrF(ing,n)?2:(ortOf(ing,n)||[])[4]||k.days;if(!d)return'';return addDays(loc==='tk'&&k.cat!=='tk'?Math.max(90,d):d)}
 // Gewicht eines Stücks bzw. einer typischen Packung in g – damit lassen sich „Stk“ und Gramm umrechnen
 const PW={eier:60,paprika:150,zwiebel:80,tomate:90,zucchini:250,gurke:350,moehre:80,kartoffel:100,apfel:150,banane:120,avocado:170,zitrone:80,
  brokkoli:400,salat:300,lauch:250,knoblauch:5,fruehlingszwiebel:100,mozzarella:125,feta:200,tofu:200,haehnchen:400,wraps:370,toast:500,brot:500,
@@ -174,11 +191,24 @@ const boxLab=b=>{const l=LOCS.find(x=>x.name===b.name);return l?l.lab:esc(b.name
 const boxFood=()=>items.filter(i=>!isNF(i.ing));
 const boxCnt=n=>n===1?'1 Artikel':n+' Artikel';
 
+// Liegt laut App am falschen Ort (gekühlt statt ungekühlt oder umgekehrt). Selbst Einsortiertes, Geöffnetes und Eingefrorenes bleibt außen vor
+const boxHint=()=>boxFood().filter(i=>{if(!i.ing||i.opened||i.ortOk||i.loc==='tk'||boxMerk()[i.ing])return false;const l=locOf(i.ing,i.raw||i.name);return l!=='tk'&&boxCls(l)!==boxCls(i.loc)&&boxes().some(b=>boxCls(b.loc)===boxCls(l))});
+function boxOrt(){const L=boxHint().map(i=>[i,boxGuess(i.ing,locOf(i.ing,i.raw||i.name))]);if(!L.length)return boxDlg();
+  openD(`<h2>Anders lagern?</h2><p class="note">Was angehakt bleibt, wandert in den vorgeschlagenen Schrank.</p>
+  <div class="bxmv bxort">${L.map(([i,b])=>`<label class="bxi"><input type="checkbox" value="${esc(i.id)}" checked><span class="bxn"><b>${esc(i.name)}</b><small>${esc(boxN(i))} → ${esc(b.name)}</small></span></label>`).join('')}</div>
+  <div class="row"><button class="pri" id="boGo">Umräumen</button><button class="sec" id="boNo">Abbrechen</button></div>`);
+  $('#boNo').onclick=boxDlg;
+  $('#boGo').onclick=()=>{const undo=boxSnap(),on=new Set($$('#dlgIn .bxi input').filter(x=>x.checked).map(x=>x.value));let n=0;
+    for(const[i,b]of L)if(on.has(i.id)){i.box=b.id;i.loc=b.loc;n++}else i.ortOk=true;                      // abgewählt: nicht wieder vorschlagen
+    save();renderAll();closeD();toast(n?boxCnt(n)+' umgeräumt':'Bleibt, wie es ist',undo)}}
+
 function boxDlg(){
   const F=boxFood();
   openD(`<h2>Schränke</h2>
   <div class="bxl">${boxes().map((b,n,A)=>`<div class="bxrow"><button class="bxr" data-bx="${esc(b.id)}"><span class="lic loc-${b.loc}">${icon(b.loc)}</span><span class="bxn"><b>${esc(b.name)}</b><small>${boxCnt(F.filter(i=>boxOf(i).id===b.id).length)}</small></span>${icon('edit','sm')}</button>${A.length>1?[[-1,'nach oben',!n],[1,'nach unten',n===A.length-1]].map(([d,t,x])=>`<button class="bxmove${d<0?' up':''}" data-bm="${esc(b.id)}" data-d="${d}" aria-label="${esc(b.name)} ${t}" ${x?'disabled':''}>${icon('chev')}</button>`).join(''):''}</div>`).join('')}</div>
+  ${boxHint().length?`<button class="sec bxadd" id="bxOrt">${boxCnt(boxHint().length)} anders lagern?</button>`:''}
   <button class="pri big bxadd" id="bxAdd">${icon('plus')} Schrank hinzufügen</button>`);
+  if($('#bxOrt'))$('#bxOrt').onclick=boxOrt;
   $('#bxAdd').onclick=()=>boxEdit(null);
   $('#dlgIn .bxl').onclick=e=>{const m=e.target.closest('[data-bm]');
     if(m){const B=boxes(),k=B.findIndex(b=>b.id===m.dataset.bm),d=+m.dataset.d,D=$('#dlgIn'),y=D.scrollTop;if(k<0||!B[k+d])return;
