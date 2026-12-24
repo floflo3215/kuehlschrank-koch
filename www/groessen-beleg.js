@@ -162,7 +162,7 @@ const GRB_NIX=/^(tk|fett|tr|st|stk|pck|pack|packung)$/;   // sagt nichts über d
 // Wie gut passt ein Bon-Wort auf ein Tabellenwort? Ganz, ausgeschriebene Abkürzung oder abgeschnitten (mindestens k Buchstaben)
 const grbPasst=(w,t,k)=>w.r===t||w.e.some(e=>e===t||Math.min(e.length,t.length)>=5&&Math.abs(e.length-t.length)<=2&&(e.startsWith(t)||t.startsWith(e)))||w.r.length<t.length&&t.startsWith(w.r)&&(w.dot?w.r.length>=2:w.last&&w.r.length>=k);
 function grBeleg(name,store,preis){
-  const z=typeof sizeOf==='function'&&sizeOf(name);if(z&&/^(k?g|m?l)$/.test(z.unit))return null;           // Größe steht auf dem Bon
+  if(/\d\s*(kg|g|ml|cl|l)(?![a-zäöüß])/i.test(name))return null;                                       // Größe steht auf dem Bon
   const W=grWort(name).filter(w=>!GRB_NIX.test(w.r));if(!W.length)return null;W[W.length-1].last=String(name).trim().length>=14;   // nur lange Namen schneidet der Bon ab: „Butter“ ist kein Butterkäse
   // Getrennt geschriebenes zusätzlich zusammen lesen: „RAEUCHER SCHINKE“ = Räucherschinken
   const V=[];W.forEach((w,i)=>{V.push([w,1<<i]);const n=W[i+1];if(n&&!w.dot&&w.r&&n.r)V.push([{r:w.r+n.r,e:n.e.map(e=>w.r+e),dot:n.dot,last:n.last},3<<i])});
