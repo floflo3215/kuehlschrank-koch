@@ -285,7 +285,7 @@ boxStamp(items); // Altbestand sofort fest zuordnen, sonst zöge er beim Merken 
 const BK_PATH='KuehlschrankKoch/sicherung.json';
 // Sicherung, Format 4: selbstbeschreibend (siehe sicherung-format.js). Daten unter „daten“, Erklärungen daneben.
 let appVer='Browser';
-const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersStore:'kk-offers-store',offersScan:'kk-offers-scan',toStock:'kk-tostock',pins:'kk-pins',saved:'kk-saved',taste:'kk-taste',tasteSet:'kk-tasteset',schraenke:BOX_KEY,schrankMerk:BOXM_KEY};
+const SETK={noOff:'kk-nooff',diet:'kk-diet',gf:'kk-gf',base:'kk-base',time:'kk-time',offersMk:'kk-offers-mk',offersStore:'kk-offers-store',offersScan:'kk-offers-scan',toStock:'kk-tostock',pins:'kk-pins',saved:'kk-saved',taste:'kk-taste',tasteSet:'kk-tasteset',bonOrd:'kk-bonord',schraenke:BOX_KEY,schrankMerk:BOXM_KEY};
 function backupObj(){
   const settings={};for(const k in SETK){const v=load(SETK[k],undefined);if(v!==undefined)settings[k]=v}
   return{format:BK_FORMAT,formatVersion:BK_FORMAT_VERSION,gespeichert:new Date().toISOString(),appVersion:appVer,
@@ -2547,20 +2547,20 @@ function parseBon(text,ocr){
 const bonPrice=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
 function parseBon1(text,ocr,dir,vote){
   const L=String(text).split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').trim()).filter(Boolean);
-  const out=[],pend=[];let mul=null,inItems=false,last=null,lastSkip=false,bare='';
+  const out=[],pend=[];let mul=null,inItems=false,last=null,lastSkip=false,bare='',at=0,bareAt=0;
   // Für das Prüf-Fenster: un = Zeilen, mit denen nichts anzufangen war, sk = Pfand/Rabatt, tot/sum = Summenprobe
-  out.un=[];out.sk=[];out.tot=0;out.sum=null;
-  const drop=()=>{if(bare&&inItems)out.un.push(bare);bare=''},endP=x=>{const m=x.match(/(-?\d{1,4},\d\d)(-)?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);return m?bonPrice(m[2]?'-'+m[1]:m[1]):null};
-  const skip=x=>{let p=endP(x);if(ocr&&p>0&&/rabatt|preisvorteil|nachlass|coupon|gutschein|ersparnis/i.test(x))p=-p;if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.tot+=p}};
+  out.un=[];out.sk=[];out.tot=0;out.sum=null;out.z=[];   // z: dieselben Zeilen mit ihrer Stelle auf dem Bon (li)
+  const drop=()=>{if(bare&&inItems){out.un.push(bare);out.z.push({li:bareAt,un:bare})}bare=''},endP=x=>{const m=x.match(/(-?\d{1,4},\d\d)(-)?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);return m?bonPrice(m[2]?'-'+m[1]:m[1]):null};
+  const skip=x=>{let p=endP(x);if(ocr&&p>0&&/rabatt|preisvorteil|nachlass|coupon|gutschein|ersparnis/i.test(x))p=-p;if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.z.push({li:at,sk:out.sk[out.sk.length-1].name,price:p});out.tot+=p}};
   const near=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=.021;
   // Foto: sicher erkannte Produkte vor dem ersten lesbaren Preis nachtragen (Preis war nur unleserlich)
   const start=()=>{if(!inItems){inItems=true;out.push(...pend)}};
   const put=(it,m)=>{if(m.w)it.w=m.w;else it.qty=m.q;it.mq=1};
   const item=(name,price,tax,m)=>{start();tax=String(tax||'').toUpperCase().replace('8','B').replace('4','A');
-    last={name,qty:1,price,tax};if(m)put(last,m);out.push(last);lastSkip=false};
+    last={name,qty:1,price,tax,li:at};if(m)put(last,m);out.push(last);lastSkip=false};
   const clean=x=>{if(ocr)x=ocrFix(x);
     return x.replace(/\s+/g,' ').replace(/^\d{5,}\s+(?=\D)/,'').replace(/^[*#>•-]+\s*/,'').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim()};
-  for(let li=0;li<L.length;li++){const raw=L[li];
+  for(let li=0;li<L.length;li++){const raw=L[at=li];
     const l=raw.replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2');   // „2.69“, „2 ,69“, „0;99“ -> „2,69“
     const n=norm(l).replace(/\s+/g,' ');
     if(/^(summe|zu zahlen|gesamt(summe|betrag)?|total|endsumme|endbetrag|rechnungsbetrag)\b/.test(n)){drop();out.sum=endP(l);break}
@@ -2607,7 +2607,7 @@ function parseBon1(text,ocr,dir,vote){
       else{const z=gap[2].match(/^(\d{1,2})7(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i)||gap[2].match(/^(\d{1,2})(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i);if(z)price=+(z[1]+'.'+z[2])}
       const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
     else{const m=l1.match(/^(.+?)\s+(-?\d{1,3},\d\d-?)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);
-      if(!m){drop();bare=/[a-zäöüß]{3}/i.test(l1)&&(inItems||!SKIP.test(n))?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
+      if(!m){drop();bareAt=li;bare=/[a-zäöüß]{3}/i.test(l1)&&(inItems||!SKIP.test(n))?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
       name=m[1];price=bonPrice(m[2].endsWith('-')?'-'+m[2].slice(0,-1):m[2]);tax=/^[AB48]$/i.test((m[3]||'')[0]||'')&&!/\d\d/.test(m[3]||'')?m[3][0]:''}
     drop();
     const gq=gap&&gap[2].match(/^(\d{1,3},\d\d)\s*[x×X*]\s*(\d{1,3})\s+(\d{1,3},\d\d)/),gm=gq&&near(bonPrice(gq[1])*+gq[2],bonPrice(gq[3]))?{q:+gq[2]}:null;   // Foto, Lidl: Name | 0,89 x 2  1,78
@@ -2615,9 +2615,9 @@ function parseBon1(text,ocr,dir,vote){
     let im=null;const iq=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3},\d\d)\s*(?:€|EUR)?\s*[x×X*]\s*(\d{1,3})$/),iw=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(?:€|EUR)?\s*(?:\/\s*kg)?$/i),iv=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,2})\s*[x×X*]\s*(\d{1,3},\d\d)$/);
     if(iq){name=iq[1];im={q:+iq[3]}}else if(iw){name=iw[1];im={w:parseFloat(iw[2].replace(',','.'))}}else if(iv&&near(+iv[2]*bonPrice(iv[3]),price)){name=iv[1];im={q:+iv[2]}}
     name=clean(name);
-    if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){out.splice(x,1);mul=null;lastSkip=true;continue}}   // storniert
-    if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
-    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}|[A-ZÄÖÜ][a-zäöüß]\./i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
+    if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){const[o]=out.splice(x,1);out.z.push({li:o.li,sk:o.name,price:o.price,st:1},{li,sk:name,price,st:1});mul=null;lastSkip=true;continue}}   // storniert
+    if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:'',li});continue}                              // ohne Preis nur innerhalb des Artikelblocks
+    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}|[A-ZÄÖÜ][a-zäöüß]\./i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else{out.un.push(l1);out.z.push({li,un:l1})}}mul=null;lastSkip=true;continue}
     item(name,price,tax,im||gm||mul);mul=null;
   }
   for(const o of out){delete o.mq;out.tot+=o.price||0}
@@ -2676,6 +2676,8 @@ async function handleBon(file){
     const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file,true);if(run!==bonRun)return;
     window.__kkLast=t;curStore=(String(t).match(/\b(netto|lidl|rewe|edeka|aldi|kaufland|penny|norma|globus|marktkauf)\b/i)||[])[1]||'';curStore=curStore&&curStore[0].toUpperCase()+curStore.slice(1).toLowerCase();if(curStore==='Rewe')curStore='REWE';
     const L=parseBon(t,!isPdf);prog(null);
+    // Fotografierter Einkaufszettel ohne Preise: als Liste lesen, wenn die meisten Zeilen Lebensmittel sind
+    if(!L.length){const Z=t.split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[oO0]\s+(?=[A-Za-zÄÖÜäöü])/,'').trim()).filter(l=>/[a-zäöüß]{3}/i.test(l)&&!/^(einkaufs?|einkaufs ?(zettel|liste)|liste)\W*$/i.test(l)),n=Z.filter(l=>matchInfo(l).score>=.75).length;if(n>=2&&n>=Z.length*.5){curStore='';check(Z,false);return}}
     if(!L.length){bonShow('leer',isPdf?'In der Datei stehen keine Artikel mit Preis.':'Bon flach hinlegen, gut ausleuchten, ganz ins Bild nehmen.');return}
     check(L,true);
   }catch(e){if(run===bonRun)bonShow('leer','Konnte nicht gelesen werden: '+(e.message||e))}
@@ -2753,23 +2755,23 @@ async function bonGr(){const D=diff,mg=d=>d.unit==='g'||d.unit==='ml',offen=d=>!
   // nicht dazwischenfunken, während jemand gerade ein Feld bearbeitet
   const los=()=>{if(diff!==D||!bonVis())return;const a=document.activeElement;if(a&&$('#pList').contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.type!=='checkbox'){setTimeout(los,800);return}renderDiff()};los()}
 function check(lines,fromBon){
-  const seen=new Set();
-  let src=fromBon?lines:lines.map(l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^(\d+)\s*(x|×)\s+/i,(m,a)=>'').trim()).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(name=>({name,qty:1}));
+  const seen=new Map();
+  let src=fromBon?lines:lines.map((l,li)=>{l=l.replace(/^[\s\-•*·–]+/,'');const m=l.match(/^(\d{1,2})\s*[x×]\s+/i);return{name:(m?l.slice(m[0].length):l).trim(),qty:m&&+m[1]||1,li}}).filter(o=>o.name.length>1&&!/^https?:/i.test(o.name));
   // Gleicher Artikel mehrmals auf dem Bon -> eine Zeile mit Gesamtmenge
   const byKey=new Map();
-  for(const o of src){const k=nameKey(cleanName(o.name));const p=byKey.get(k);
-    if(p){p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.pf)p.pf=true;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1})}
+  for(const o of src){const k=nameKey(cleanName(o.name)),p=byKey.get(k),z={li:o.li||0,price:o.price,qty:o.qty||1};
+    if(p){p.pos.push(z);p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.pf)p.pf=true;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1,pos:[z]})}
   src=[...byKey.values()];
   // Wurde dieser Bon schon einmal eingelesen? (gleiche Artikel innerhalb von 21 Tagen)
   // Welcher Buchstabe steht für 19 %? Netto/REWE: A, Edeka/Lidl/Aldi: B – steht unten auf dem Bon. Unbekanntes mit 19 % ist fast nie etwas zu essen
   const t19=fromBon?((String(window.__kkLast||'').match(/(?:^|\n)\s*([AB])\s*[=:]?\s*19(?:[,.]0+)?\s*%/)||[])[1]||''):'',t7=t19?(t19==='A'?'B':'A'):'B';
-  bonInf=fromBon?{un:lines.un||[],sk:lines.sk||[],tot:lines.tot,sum:lines.sum}:null;
+  bonInf=fromBon?{un:lines.un||[],sk:lines.sk||[],z:lines.z||[],tot:lines.tot,sum:lines.sum}:null;
   dupBon=null;
   if(fromBon&&src.length>=3){const keys=new Set(src.map(o=>nameKey(cleanName(o.name))));
     for(const b of bons){if(b.d<addDays(-21))continue;const inter=b.k.filter(k=>keys.has(k)).length,sim=inter/Math.max(keys.size,b.k.length);
       if(sim>=.75){dupBon=b;break}}}
   curBonKeys=fromBon?src.map(o=>nameKey(cleanName(o.name))):null;
-  diff=src.map(o=>{const mi=drinkHint(o,matchInfo(o.name),t19);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
+  diff=src.map(o=>{const mi=drinkHint(o,matchInfo(o.name),t19);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key)){seen.get(key).push(...o.pos.map(z=>({...z,name:o.name})));return null}seen.set(key,o.pos);
     const sz=sizeOf(o.name);let amt=1,unit='Stk';
     if(o.w){const g=Math.round(o.w*1000);if(g>=1000){amt=Math.round(o.w*1000)/1000;unit='kg'}else{amt=g;unit='g'}}
     else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else if(ing==='broetchen'&&/^\d{1,2}\s+[a-zäöü]/i.test(o.name)){amt=parseInt(o.name,10)*(o.qty||1)}   // „6 Bauernbrötchen“
@@ -2782,7 +2784,7 @@ function check(lines,fromBon){
     const hid=!!t19&&o.tax===t19&&!mi.learned&&!ing;                       // 19 % ohne Hinweis: anzeigen, aber nicht anhaken
     const take=dupBon||nonfood||hid?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax===t7)||!fromBon);
     const loc=mi.loc||locOf(ing,o.name);
-    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,gw:!!o.w,bought:ing?buyCount(ing):0}}).filter(Boolean);
+    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,pos:o.pos,gw:!!o.w,bought:ing?buyCount(ing):0}}).filter(Boolean);
   renderDiff();if(fromBon)bonGr();
   // Unbekannte Lebensmittel online nachschlagen (nur als Vorschlag)
   if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&!d.hid).slice(0,8);
@@ -2794,6 +2796,8 @@ const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',(d.pq==='ca'
 function bonCount(){const n={ok:0,gs:0,unk:0,nf:0};for(const d of diff)n[bonG(d)]++;const t=diff.filter(d=>d.take).length,rest=!t&&curBonKeys&&!dupBon;
   $('#bonS').innerHTML=[['ok','erkannt'],['gs','unsicher'],['unk','nicht erkannt']].map(([g,l])=>`<button class="bst ${g}" data-g="${g}" ${n[g]?'':'disabled'}><b>${n[g]}</b> ${l}</button>`).join('');
   const b=$('#pTake');b.textContent=t?t+' übernehmen':rest?'Nur Liste und Ausgaben':'Nichts ausgewählt';b.disabled=!t&&!rest;return n}
+// Wie auf dem Zettel (Standard): Zeile für Zeile mit Nummer und Preis, zum Abhaken neben dem Papier. Sonst nach Erkennung gruppiert
+let bonOrd=load('kk-bonord','z');
 function renderDiff(){
   if(!diff.length){bonShow('leer','Keine Artikel im Text gefunden.');return}
   const P=$('#pList'),B=$('#bonB'),ae=document.activeElement,inP=P.contains(ae);
@@ -2805,12 +2809,13 @@ function renderDiff(){
   $('#pDup').classList.toggle('hide',!dupBon);
   if(dupBon)$('#pDup').innerHTML=`<b>Schon eingelesen</b> am ${esc(pd(dupBon.d).toLocaleDateString('de-DE'))} (${dupBon.k.length} Artikel). Deshalb ist nichts angehakt. <button class="sec" id="bonAll">Trotzdem anhaken</button>`;
   const n=bonCount(),L={unk:[],gs:[],ok:[],nf:[]};diff.forEach((d,k)=>L[bonPin.get(d)||bonG(d)].push(k));
-  const row=(k,g)=>{const d=diff[k],x=bonExp.has(d),sel=g==='unk'||g==='gs',tags=[d.changed&&d.ing?['','zugeordnet']:d.guess&&d.off&&!d.changed?['gs','online']:0,d.lines>1?['multi',d.lines+'× auf dem Bon']:0,d.there?['old','schon da']:0].filter(Boolean),
+  const zet=bonOrd==='z'&&!diff.some(d=>d.scan),row=(k,g,nr)=>{const d=diff[k],x=bonExp.has(d),sel=g==='unk'||g==='gs',tags=[d.changed&&d.ing?['','zugeordnet']:d.guess&&d.off&&!d.changed?['gs','online']:0,d.lines>1?['multi',d.lines+'× auf dem Bon']:0,d.there?['old','schon da']:0].filter(Boolean),
       ing=`<select data-m="${k}" aria-label="Zutat für ${esc(d.name)}" ${sel||x?'':'data-lazy="1"'}>${sel||x?catOpts(d.ing,sel?'Zutat wählen …':undefined):`<option value="${d.ing||''}" selected>${d.ing?esc(K[d.ing].name):''}</option>`}</select>`,
       st=u=>esc(fmtAmt(roundU(fromG(stockG(d.ing),d.unit,d.ing)+u,d.unit),d.unit));
-    return`<div class="df ${d.take?'':'off'}">
+    const tg=tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('');
+    return`<div class="df ${d.take?'':'off'}${nr?' zr '+g:''}">
     <div class="dtop"><label class="dck"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen"></label>
-      <button class="dmo" data-x="${k}" aria-expanded="${x}"><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}<small>${esc(bonLine(d))}</small></span>${tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}${icon('chev','sm')}</button></div>
+      <button class="dmo" data-x="${k}" aria-expanded="${x}">${nr?`<span class="zn">${nr}</span>`:''}<span class="dn">${(nr?d.pos[0].qty:d.qty)>1?(nr?d.pos[0].qty:d.qty)+'× ':''}${esc(d.name)}<small>${esc(bonLine(d))}</small>${nr&&tg?`<span class="ztg">${tg}</span>`:''}</span>${nr?(d.pos[0].price!=null?`<span class="zp">${eur(d.pos[0].price)}</span>`:curBonKeys?'<span class="zp zq">Preis?</span>':''):tg}${icon('chev','sm')}</button></div>
     ${d.scan&&(d.noName||d.named)?`<input class="dnm" data-n="${k}" value="${d.noName?'':esc(d.name)}" placeholder="Name, z. B. Tomatensoße" aria-label="Name für Barcode ${d.ean}" autocomplete="off">`:''}${d.hid&&!d.ing&&!d.changed?`<div class="chips wrapc dqk">${[['limo','Limo'],['bier','Bier'],['wein','Wein'],['spirituosen','Schnaps'],['saft','Saft'],['wasser','Wasser']].map(([v,t])=>`<button class="chip" data-gk="${k}" data-dr="${v}">${t}</button>`).join('')}<button class="chip" data-nf="${k}">Nicht essbar</button></div>`:''}${sel?ing:''}<div class="dctl${x?'':' hide'}">${d.alt&&d.alt.length>1?`<div class="dpk"><span class="lbl">Welche Packung?${d.qty>1?` (${d.qty} Stück)`:''}</span><div class="chips wrapc">${[...new Set([...d.alt,...((d.unit===d.altU)?[Math.round(d.amt/d.qty)]:[])])].sort((a,b)=>a-b).map(a=>`<button class="chip" data-pk="${k}" data-g="${a}" aria-pressed="${d.unit===d.altU&&Math.abs(a*d.qty-d.amt)<1}">${esc(fmtAmt(a,d.altU))}</button>`).join('')}</div></div>`:''}${sel?'':ing}
       <span class="amt sm"><input data-a="${k}" inputmode="decimal" value="${String(d.amt).replace('.',',')}" aria-label="Menge"><select data-u="${k}" aria-label="Einheit">${unitOpts(d.unit)}</select></span>
       <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
@@ -2822,12 +2827,21 @@ function renderDiff(){
   // Summenprobe: gelesene Artikel + Pfand − Rabatt müssen die Bonsumme ergeben
   const sd=bonInf&&bonInf.sum!=null?Math.round((bonInf.sum-bonInf.tot)*100)/100:null,
     sumH=sd==null?'':Math.abs(sd)<.02?`<p class="bsum good">${icon('check','sm')} Bonsumme stimmt: ${eur(bonInf.sum)}</p>`:`<p class="bsum bad">Bonsumme ${eur(bonInf.sum)}, gelesen ${eur(bonInf.tot)} (Differenz ${eur(Math.abs(sd))})</p>`;
-  P.innerHTML=sumH+grp('unk','Nicht erkannt')+(bonInf&&bonInf.un.length?`<div class="df bun"><b>Zeilen ohne lesbaren Artikel</b>${bonInf.un.map(l=>`<code>${esc(l)}</code>`).join('')}</div>`:'')+grp('gs','Unsicher')+grp('ok','Erkannt')+(L.nf.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Nicht essbar <b>${L.nf.length}</b><small>Kommt nicht in den Vorrat, hakt aber die Einkaufsliste ab</small></summary>${L.nf.map(k=>row(k,'nf')).join('')}</details>`:'')
-    +(bonInf&&bonInf.sk.length?`<details class="nfbox"><summary>Pfand und Rabatt <b>${bonInf.sk.length}</b></summary>${bonInf.sk.map(l=>`<div class="bsk"><span>${esc(l.name)}</span><span>${eur(l.price)}</span></div>`).join('')}</details>`:'');
+  // Zeilen in der Reihenfolge des Zettels; derselbe Artikel weiter unten bekommt dort eine eigene Zeile, die auf die erste verweist
+  const zettel=()=>{let i=0;const N=new Map(),Z=[...diff.flatMap((d,k)=>(d.pos||[{li:k}]).map((p,j)=>({li:p.li,k,j,p}))),...((bonInf&&bonInf.z)||[])].sort((a,b)=>a.li-b.li);
+    return Z.map(z=>{if(z.un)return`<div class="df zl zun"><span class="zn">?</span><span class="dn">${esc(z.un)}<small>nicht lesbar</small></span></div>`;
+      if(z.sk!=null)return`<div class="df zl${z.st?' zst':''}"><span class="zn"></span><span class="dn">${esc(z.sk)}${z.st?'<small>storniert</small>':''}</span><span class="zp">${eur(z.price)}</span></div>`;
+      const d=diff[z.k],nr=++i;if(z.j)return`<div class="df zl"><span class="zn">${nr}</span><span class="dn">${z.p.qty>1?z.p.qty+'× ':''}${esc(z.p.name||d.name)}<small>bei Nr. ${N.get(d)} mitgezählt</small></span>${z.p.price!=null?`<span class="zp">${eur(z.p.price)}</span>`:''}</div>`;
+      N.set(d,nr);return row(z.k,bonPin.get(d)||bonG(d),nr)}).join('')+(bonInf&&bonInf.sum!=null?`<div class="df zl zsum"><span class="zn"></span><span class="dn">Summe</span><span class="zp">${eur(bonInf.sum)}</span></div>`:'')};
+  const seg=diff.some(d=>d.scan)?'':`<div class="seg2 zord" role="group" aria-label="Reihenfolge"><button data-zo="z" aria-pressed="${zet}">Wie auf dem Zettel</button><button data-zo="g" aria-pressed="${!zet}">Nach Erkennung</button></div>`;
+  P.innerHTML=seg+sumH+(zet?`<div class="zet">${zettel()}</div>`:grp('unk','Nicht erkannt')+(bonInf&&bonInf.un.length?`<div class="df bun"><b>Zeilen ohne lesbaren Artikel</b>${bonInf.un.map(l=>`<code>${esc(l)}</code>`).join('')}</div>`:'')+grp('gs','Unsicher')+grp('ok','Erkannt')+(L.nf.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Nicht essbar <b>${L.nf.length}</b><small>Kommt nicht in den Vorrat, hakt aber die Einkaufsliste ab</small></summary>${L.nf.map(k=>row(k,'nf')).join('')}</details>`:'')
+    +(bonInf&&bonInf.sk.length?`<details class="nfbox"><summary>Pfand und Rabatt <b>${bonInf.sk.length}</b></summary>${bonInf.sk.map(l=>`<div class="bsk"><span>${esc(l.name)}</span><span>${eur(l.price)}</span></div>`).join('')}</details>`:''));
   if(!neu){B.scrollTop=y;if(fo){const f=$(`#pList [data-${fo[0]}="${fo[1]}"]`);if(f)f.focus({preventScroll:true})}}
 }
-$('#bonS').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;
-  const s=$('#bg-'+b.dataset.g)||[...$$('#pList .df')].find(x=>bonG(diff[x.querySelector('[data-k]').dataset.k])===b.dataset.g);if(s)$('#bonB').scrollTop+=s.getBoundingClientRect().top-$('#bonB').getBoundingClientRect().top-4};
+// Zähler antippen springt zum nächsten Artikel dieser Art, nach dem letzten wieder zum ersten
+$('#bonS').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const B=$('#bonB'),y=x=>x.getBoundingClientRect().top-B.getBoundingClientRect().top-4,h=$('#bg-'+b.dataset.g),
+  L=h?[h]:[...$$('#pList .df')].filter(x=>x.querySelector('[data-k]')&&bonG(diff[x.querySelector('[data-k]').dataset.k])===b.dataset.g),s=(B.scrollTop+B.clientHeight<B.scrollHeight-2&&L.find(x=>y(x)>8))||L[0];if(s)B.scrollTop+=y(s)};
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-zo]');if(!b||b.dataset.zo===bonOrd)return;bonOrd=b.dataset.zo;store('kk-bonord',bonOrd);renderDiff();$('#bonB').scrollTop=0});
 $('#pDup').onclick=e=>{if(!e.target.closest('#bonAll'))return;for(const d of diff)if(d.ing&&!isNF(d.ing))d.take=true;bonChg=diff;renderDiff()};
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const d=diff[b.dataset.x],x=!bonExp.has(d),R=b.closest('.df'),m=R.querySelector('[data-lazy]');
   if(x)bonExp.add(d);else bonExp.delete(d);b.setAttribute('aria-expanded',x);R.querySelector('.dctl').classList.toggle('hide',!x);

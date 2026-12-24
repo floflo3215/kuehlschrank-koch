@@ -996,4 +996,10 @@ button:active,.btnl:active,summary:active,a:active{transition:none}
 .ashop[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
 :focus-visible{outline-color:#ffb547}
 }
+/* Prüfen wie auf dem Zettel: Nummer links, Preis rechts, Farbstreifen = wie sicher erkannt */
+.zord{margin:10px 0 4px}.zn{flex:none;width:22px;text-align:right;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.zp{flex:none;font-size:14.5px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}.zq{color:var(--orange)}.ztg{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.ztg .tag{max-width:none}
+#pList .zr{border-left:4px solid var(--green)}#pList .zr.gs{border-left-color:var(--orange)}#pList .zr.unk{border-left-color:var(--red)}#pList .zr.nf{border-left-color:var(--line)}
+#pList .zl{display:flex;align-items:center;gap:6px;min-height:44px;padding-left:44px;border-left:4px solid transparent;color:var(--mute)}#pList .zl .dn{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}#pList .zl small{display:block;font-size:12.5px}
+#pList .zl .zp{padding-right:22px}#pList .zst .dn,#pList .zst .zp{text-decoration:line-through}#pList .zst small{display:inline-block;text-decoration:none;margin-left:6px}#pList .zun{border-left-color:var(--red)}#pList .zsum{color:var(--ink)}#pList .zsum .dn,#pList .zsum .zp{font-weight:750;font-size:15.5px}
 .dpk{flex:1 0 100%;grid-column:1/-1}.dpk .lbl{margin:2px 0 6px}.dpk .chip{min-height:42px}
