@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -105,7 +106,10 @@ public class KKWidgetProvider extends AppWidgetProvider {
                 if (n > 7) continue;
                 v.setTextViewText(NAMES[shown], it.optString("n"));
                 v.setTextViewText(DAYS[shown], dayText(n));
-                v.setTextColor(DAYS[shown], n <= 1 ? 0xFFE5432D : (n <= 3 ? 0xFFD97B0E : 0xFF5D7684));
+                int col = n <= 1 ? R.color.kkw_hot : (n <= 3 ? R.color.kkw_warm : R.color.kkw_mute);
+                // Als Verweis (ab Android 12) wechselt die Farbe mit, wenn das Handy auf hell oder dunkel umschaltet
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) v.setColor(DAYS[shown], "setTextColor", col);
+                else v.setTextColor(DAYS[shown], c.getColor(col));
                 shown++;
             }
         }
