@@ -25,6 +25,11 @@ const CAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatfo
 const plug=n=>CAP?(Capacitor.Plugins[n]||Capacitor.registerPlugin(n)):null;
 const FS=plug('Filesystem'),APP=plug('App'),UPD=plug('KKUpdate'),WIDGET=plug('KKWidget');
 
+// ================= Web-App (iPhone, Browser) =================
+const IOS=!CAP&&(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)),
+  HOME=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;   // vom Home-Bildschirm gestartet
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+
 // ================= Symbole =================
 const IC={
   thumb:'<path d="M7 10.5V20H4v-9.500zM7 10.500l4-7a2 2 0 0 1 2.500 2.300L12.800 9.500H18a2 2 0 0 1 2 2.400l-1.200 6.500a2 2 0 0 1-2 1.600H7"/>',
@@ -2810,7 +2815,10 @@ $('#pTake').onclick=()=>{
 async function bkExport(){
   if(FS){const p='KuehlschrankKoch/sicherung-'+today()+'.json';
     try{await FS.writeFile({path:p,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true});toast('Gespeichert: Dokumente/'+p)}catch(e){toast('Speichern ging nicht: '+(e.message||e))}return}
-  const b=new Blob([backupJSON()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kuehlschrank-sicherung-'+today()+'.json';
+  const b=new Blob([backupJSON()],{type:'application/json'}),fn='kuehlschrank-sicherung-'+today()+'.json';
+  // iPhone: Teilen-Menü mit „In Dateien sichern“; Herunterladen klappt dort als Home-Bildschirm-App nicht zuverlässig
+  if(IOS&&navigator.canShare){const f=new File([b],fn,{type:'application/json'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 async function bkImport(f){
   let r;try{r=readBackup(JSON.parse(await f.text()))}catch(err){toast('Diese Datei ist keine gültige Sicherung.');return false}
@@ -2854,8 +2862,9 @@ function bkDlg(){
   <div class="bkst"><span><b>${items.length}</b>im Vorrat</span><span><b>${staples.length}</b>Stammartikel</span><span><b>${shop.filter(s=>!s.done).length}</b>auf der Einkaufsliste</span><span><b>${own.length}</b>eigene Rezepte</span></div>
   <div class="row"><button class="pri" id="bExp">Speichern</button><label class="sec btnl">Laden<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
   <p class="note">Laden ergänzt nur, was fehlt.</p>
-  <h3>App</h3><p class="note" id="bVer">${APP?'Version …':'Browser-Version'}</p>
-  ${APP?'<div class="row"><button class="sec" id="bUpd">Nach Update suchen</button></div>':''}`);
+  <h3>App</h3><p class="note" id="bVer">${APP?'Version …':HOME?'Als App auf dem Home-Bildschirm':'Läuft im Browser'}</p>
+  ${APP?'<div class="row"><button class="sec" id="bUpd">Nach Update suchen</button></div>':!HOME&&(IOS||instEv)?'<div class="row"><button class="sec" id="bInst">Als App installieren</button></div>':''}`);
+  if($('#bInst'))$('#bInst').onclick=instDlg;
   $('#tasteBtn').onclick=tasteDlg;
   $('#bExp').onclick=bkExport;
   $('#bImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&await bkImport(f))closeD()};
@@ -3460,6 +3469,25 @@ function updDlg(url,tag,notes){
     }catch(e){$('#uMsg').textContent=(e&&e.message)||'Download fehlgeschlagen.';$('#uGo').disabled=false}
   };
 }
+// Web-App: Dateien für den Betrieb ohne Internet bereithalten, neue Fassung anbieten statt mitten im Tippen neu zu laden
+let swT=0;
+function swCheck(){if(CAP||!navigator.serviceWorker||!navigator.serviceWorker.controller||Date.now()-swT<6e5)return;swT=Date.now();navigator.serviceWorker.controller.postMessage('pruefen')}
+if(!CAP&&navigator.serviceWorker){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>setTimeout(swCheck,4000)).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data)return;if(e.data.fassung==='fehler'){swT=0;return}if(e.data.fassung!=='neu')return;   // ohne Netz: beim nächsten Öffnen wieder versuchen
+   
+    const u=$('#upd');u.innerHTML='<a href="#"><span>Neue Version ist da</span><span>Laden</span></a>';u.classList.remove('hide');u.querySelector('a').onclick=x=>{x.preventDefault();location.reload()}})}
+if(!CAP)document.addEventListener('visibilitychange',()=>{if(!document.hidden)swCheck()});
+// iPhone im Browser: Safari löscht gespeicherte Daten nach 7 Tagen ohne Besuch, auf dem Home-Bildschirm nicht
+function instDlg(){
+  if(instEv){const e=instEv;instEv=null;closeD();e.prompt();return}
+  openD(`<h2>Als App installieren</h2>
+  <ol class="inst"><li>Tippe auf das Teilen-Symbol <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>. Bei neueren iPhones steckt es hinter „…“.</li><li>Wähle <b>Zum Home-Bildschirm</b> und tippe auf <b>Hinzufügen</b>.</li><li>Öffne die App ab jetzt über das Symbol <b>Koch</b>.</li></ol>
+  <p class="note">Wichtig: Im Browser kann dein iPhone den Vorrat nach 7 Tagen ohne Besuch löschen. In der App bleibt er.</p>
+  ${items.length||shop.length?'<p class="note">Schon etwas eingetragen? Die App startet leer. Speichere hier zuerst eine Sicherung und lade sie danach in der App unter Einstellungen.</p><div class="row"><button class="sec" id="inBk">Sicherung speichern</button></div>':''}
+  <div class="row"><button class="pri" id="inOk">Verstanden</button></div>`);
+  if($('#inBk'))$('#inBk').onclick=bkExport;$('#inOk').onclick=()=>{store('kk-inst',today());$('#upd').classList.add('hide');closeD()}}
+if(IOS&&!HOME&&!(load('kk-inst','')>=addDays(-7))){const u=$('#upd');u.innerHTML='<a href="#"><span>Als App installieren</span><span>So geht’s</span></a>';u.classList.remove('hide');u.querySelector('a').onclick=e=>{e.preventDefault();instDlg()}}
 checkUpdate(true);
 if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);dayCheck();renderAll()}});
 

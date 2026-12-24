@@ -9,6 +9,12 @@ Neueste Version: **Releases** (rechts auf der Repository-Seite) → `kuehlschran
 Beim ersten Mal die Installation aus dieser Quelle erlauben. Bei Samsung ggf. kurz die **Automatische Sperre** (Einstellungen → Sicherheit und Datenschutz) ausschalten.
 Updates werden einfach über die alte Version installiert, die Daten bleiben. Die App zeigt selbst an, wenn eine neue Version da ist.
 
+## iPhone und Browser
+
+Adresse: **https://floflo3215.github.io/kuehlschrank-koch/** (ab iOS 16.4). Am iPhone in Safari öffnen, Teilen-Symbol → **Zum Home-Bildschirm**. Danach startet sie wie eine App im Vollbild und auch ohne Internet.
+Wichtig: Im normalen Safari-Fenster kann iOS gespeicherte Daten nach 7 Tagen ohne Besuch löschen, auf dem Home-Bildschirm nicht. Jedes Gerät hat seinen eigenen Vorrat; umziehen geht über Einstellungen → Sicherung.
+Technik: `www/manifest.webmanifest` (Name, Symbol), `www/sw.js` (Betrieb ohne Internet; holt neue Fassungen im Hintergrund, keine Versionsnummer nötig). Veröffentlicht wird über GitHub Pages bei jedem Push.
+
 ## Aufbau
 
 | Pfad | Inhalt |
