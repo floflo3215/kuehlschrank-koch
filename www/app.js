@@ -823,7 +823,8 @@ function addEntry(u,e){if(e.rid&&e.kind==='recipe')tasteEv(e.rid,'k');e.id=Math.
 // Eiweiß-Rechner: was heute noch fehlt, verteilt auf die restlichen Mahlzeiten, dazu passende Rezepte aus dem Vorrat
 function protHtml(G,n,restK){
   const have=n[NI.p],rest=Math.round(G.p-have);
-  if(rest<=0)return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">geschafft</div></div>${bar(have,G.p,'green')}</div>`;
+  const sh=load('kk-shake',{g:30,liq:'milch',ml:300}),shP=Math.round(shakeN(sh.g,sh.liq,sh.ml)[NI.p]),shB=`<button class="sec mini" id="hShake">${icon('plus','sm')} Shake · ${shP} g</button>`;
+  if(rest<=0)return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">geschafft</div></div>${bar(have,G.p,'green')}<div class="row2">${shB}</div></div>`;
   const h=new Date().getHours(),meals=h<10?3:h<15?2:1,per=Math.ceil(rest/meals),MAXM=60; // mehr als ~60 g in einer Mahlzeit ist kaum realistisch
   const kMax=restK>200?restK/meals*1.3:Infinity;
   const want=Math.min(per,MAXM),C=R.map(viewR).filter(Boolean).map(r=>evalR(r,1)).filter(e=>missN(e)<=1&&e.have.length&&e.p>0&&e.kcal<=kMax)
@@ -832,9 +833,36 @@ function protHtml(G,n,restK){
     ${bar(have,G.p,have>=G.p*0.6?'orange':'')}
     ${per>MAXM?'':`<p class="mute">≈ ${per} g pro Mahlzeit${meals>1?` · ${meals} Mahlzeiten`:''}</p>`}
     ${C.length?`<div class="lbl">Passt dazu aus dem Vorrat</div>${C.map(e=>`<button class="gsi" data-pr="${e.r.id}"><span>${esc(e.r.name)}<small>${e.p} g Eiweiß · ${e.kcal} kcal pro Portion${missN(e)?' · 1 Zutat fehlt':''}</small></span></button>`).join('')}`:''}
-    <button class="sec mini" id="hProtAll">Alle eiweißreichen Rezepte</button></div>`}
+    <div class="row2">${shB}<button class="sec mini" id="hProtAll">Alle eiweißreichen Rezepte</button></div></div>`}
+// Eiweißshake: Pulver (Werte von der Packung, wenn sie im Vorrat erfasst ist) + Flüssigkeit; zählt auch als Getränk
+const SH_LQ=[['wasser','Wasser'],['milch','Milch'],['haferdrink','Haferdrink'],['sojadrink','Sojadrink']];
+const shakePw=()=>items.filter(i=>i.ing==='proteinpulver'&&i.amt>0).sort((a,b)=>left(a.exp)-left(b.exp))[0];
+function shakeN(g,liq,ml){const pw=shakePw(),u=pw&&pw.nut&&pw.nut.p>0?pw.nut:null;let n;
+  if(u){n=NZERO();n[NI.kcal]=(u.kcal||0)*g/100;n[NI.p]=u.p*g/100;n[NI.ch]=(u.ch||0)*g/100;n[NI.f]=(u.f||0)*g/100}else n=nOfIng('proteinpulver',g);
+  return nAdd(n,nOfDrink(liq,ml))}
+function shakeDlg(u){
+  const S=load('kk-shake',{g:30,liq:'milch',ml:300}),pw=shakePw();let liq=S.liq;
+  openD(`<h2>Eiweißshake</h2>
+  <p class="note">${pw?'Pulver aus dem Vorrat: '+esc(cleanName(pw.name))+(pw.nut&&pw.nut.p>0?' · '+fmtN(pw.nut.p)+' g Eiweiß je 100 g':''):'Kein Proteinpulver im Vorrat – gerechnet wird mit typischen Werten.'}</p>
+  <div class="grid2"><label class="fl">Pulver (g)<input id="shG" type="number" inputmode="decimal" value="${S.g}"></label><label class="fl">Flüssigkeit (ml)<input id="shM" type="number" inputmode="numeric" value="${S.ml}"></label></div>
+  <div class="chips wrapc" id="shL">${SH_LQ.map(([v,t])=>`<button class="chip" data-l="${v}" aria-pressed="${liq===v}">${t}</button>`).join('')}</div>
+  <p class="hk" id="shInfo"></p>
+  <div class="row"><button class="pri" id="shOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
+  const val=()=>({g:pNum($('#shG').value)||0,ml:Math.round(pNum($('#shM').value)||0)});
+  const info=()=>{const{g,ml}=val(),n=shakeN(g,liq,ml);$('#shInfo').innerHTML=`<b>${fmtN(n[NI.p])} g</b><span> Eiweiß · ${Math.round(n[NI.kcal])} kcal</span>`};
+  $('#shL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;liq=b.dataset.l;$$('#shL .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.l===liq));info()};
+  $('#shG').oninput=info;$('#shM').oninput=info;info();
+  $('#shOk').onclick=()=>{const{g,ml}=val();if(!g){toast('Wie viel Pulver?');return}
+    store('kk-shake',{g,liq,ml});const n=shakeN(g,liq,ml),undo=snapshot(),old=clone(dlog);
+    // aus dem Vorrat nehmen: Pulver und – falls da – Milch/Pflanzendrink
+    if(pw)consume('proteinpulver',g);
+    const lst=liq!=='wasser'&&ml>0&&drinkStock().find(it=>drinkOf(it)===liq);if(lst)consume(lst.ing,ml);
+    if(pw||lst)save();closeD();
+    addEntry(u.id,{kind:'drink',name:'Eiweißshake',desc:`${fmtN(g)} g Pulver${ml?` + ${ml} ml ${SH_LQ.find(x=>x[0]===liq)[1]}`:''}`,amt:ml,drink:liq,n});
+    toast('Eiweißshake eingetragen',()=>{undo();dlog=old;saveH();renderHeute()})}}
 function bindHeute(u,G){
   $$('[data-pr]').forEach(b=>b.onclick=()=>openR(b.dataset.pr,1));
+  {const b=$('#hShake');if(b)b.onclick=()=>shakeDlg(u)}
   {const b=$('#hProtAll');if(b)b.onclick=()=>{fSort='protein';fMiss=9;renderSortChips();chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'alle']],()=>fMiss,v=>fMiss=v);show('rez');renderRez()}}
   $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderHeute()};
   $('#hNext').onclick=()=>{if(hDate<today()){hDate=shiftD(hDate,1);renderHeute()}};
