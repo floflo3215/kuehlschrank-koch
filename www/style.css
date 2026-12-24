@@ -961,3 +961,4 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .rw .ings{height:55px;overflow:hidden;align-content:flex-start}.rw .topwhy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rw .toplb{white-space:nowrap;overflow:hidden}@media(max-width:380px){.rw .toplb{font-size:11px;letter-spacing:.02em}}
 .rw>.rc{padding-top:9px;padding-bottom:8px}
+.ao:has([data-ax]){display:flex;align-items:center;gap:6px}.ao:has([data-ax]) .aon{flex:1;min-width:0}.ao [data-ax]{flex:none;width:44px;padding:0;background:transparent;border:0}
