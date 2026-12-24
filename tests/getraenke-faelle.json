@@ -1,0 +1,1814 @@
+[
+{
+"name": "Gerolsteiner Medium 1,5L",
+"ing": "wasser"
+},
+{
+"name": "Volvic Naturelle 6x1,5L",
+"ing": "wasser"
+},
+{
+"name": "Saskia Still 1,5L",
+"ing": "wasser"
+},
+{
+"name": "Vilsa Classic",
+"ing": "wasser"
+},
+{
+"name": "Adelholzener Classic",
+"ing": "wasser"
+},
+{
+"name": "Rosbacher Medium",
+"ing": "wasser"
+},
+{
+"name": "Quellbrunn Classic",
+"ing": "wasser"
+},
+{
+"name": "Bad Pyrmonter Medium",
+"ing": "wasser"
+},
+{
+"name": "S.Pellegrino 0,75L",
+"ing": "wasser"
+},
+{
+"name": "Acqua Panna",
+"ing": "wasser"
+},
+{
+"name": "Apollinaris Medium",
+"ing": "wasser"
+},
+{
+"name": "Fürst Bismarck still",
+"ing": "wasser"
+},
+{
+"name": "Lichtenauer Pur Mineralwasser",
+"ing": "wasser"
+},
+{
+"name": "Hella Mineralwasser",
+"ing": "wasser"
+},
+{
+"name": "Extaler Mineralquelle",
+"ing": "wasser"
+},
+{
+"name": "Aqua Culinaris Naturell",
+"ing": "wasser"
+},
+{
+"name": "Evian 1,5L",
+"ing": "wasser"
+},
+{
+"name": "Vittel 1,5L",
+"ing": "wasser"
+},
+{
+"name": "Römerquelle still",
+"ing": "wasser"
+},
+{
+"name": "Black Forest Still",
+"ing": "wasser"
+},
+{
+"name": "Rhönsprudel Medium",
+"ing": "wasser"
+},
+{
+"name": "Staatl. Fachingen Medium",
+"ing": "wasser"
+},
+{
+"name": "Perrier 0,75L",
+"ing": "wasser"
+},
+{
+"name": "Elitess Medium",
+"ing": "wasser"
+},
+{
+"name": "Wasser spritzig",
+"ing": "wasser"
+},
+{
+"name": "Sprudelwasser 1,5L",
+"ing": "wasser"
+},
+{
+"name": "stilles Wasser 1,5L",
+"ing": "wasser"
+},
+{
+"name": "Tafelwasser",
+"ing": "wasser"
+},
+{
+"name": "Rhenser Classic",
+"ing": "wasser"
+},
+{
+"name": "Sinziger Classic",
+"ing": "wasser"
+},
+{
+"name": "Hohes C Orange 1L",
+"ing": "saft"
+},
+{
+"name": "Granini Orangennektar",
+"ing": "saft"
+},
+{
+"name": "Rio d'Oro Apfelsaft",
+"ing": "saft"
+},
+{
+"name": "Solevita Multivitaminsaft",
+"ing": "saft"
+},
+{
+"name": "Albi Apfel naturtrüb",
+"ing": "saft"
+},
+{
+"name": "Amecke Sanfte Säfte",
+"ing": "saft"
+},
+{
+"name": "Innocent Smoothie",
+"ing": "saft"
+},
+{
+"name": "True Fruits white",
+"ing": "saft"
+},
+{
+"name": "Rabenhorst Rotbäckchen",
+"ing": "saft"
+},
+{
+"name": "Valensina Orange",
+"ing": "saft"
+},
+{
+"name": "O-Saft 1L",
+"ing": "saft"
+},
+{
+"name": "Apfelschorle 1,5L",
+"ing": "saft"
+},
+{
+"name": "Rhabarberschorle 0,5L",
+"ing": "saft"
+},
+{
+"name": "Johannisbeerschorle",
+"ing": "saft"
+},
+{
+"name": "Traubenschorle",
+"ing": "saft"
+},
+{
+"name": "Kirschnektar 1L",
+"ing": "saft"
+},
+{
+"name": "Bananennektar",
+"ing": "saft"
+},
+{
+"name": "Karottensaft 0,5L",
+"ing": "saft"
+},
+{
+"name": "Rote Bete Saft",
+"ing": "saft"
+},
+{
+"name": "Sauerkrautsaft",
+"ing": "saft"
+},
+{
+"name": "Ingwer Shot 60ml",
+"ing": "saft"
+},
+{
+"name": "Beckers Bester Apfel",
+"ing": "saft"
+},
+{
+"name": "Happy Day Orange",
+"ing": "saft"
+},
+{
+"name": "Vaihinger Multivitamin Nektar",
+"ing": "saft"
+},
+{
+"name": "Orangendirektsaft",
+"ing": "saft"
+},
+{
+"name": "Apfeldirektsaft",
+"ing": "saft"
+},
+{
+"name": "Mehrfruchtsaft 1L",
+"ing": "saft"
+},
+{
+"name": "ACE Saft",
+"ing": "saft"
+},
+{
+"name": "Pfirsichnektar",
+"ing": "saft"
+},
+{
+"name": "Kinderpunsch 1L",
+"ing": "saft"
+},
+{
+"name": "Apfelpunsch 1L",
+"ing": "saft"
+},
+{
+"name": "Van Nahmen Rhabarber",
+"ing": "saft"
+},
+{
+"name": "Biotta Randensaft",
+"ing": "saft"
+},
+{
+"name": "Cranberrysaft",
+"ing": "saft"
+},
+{
+"name": "Grapefruitsaft",
+"ing": "saft"
+},
+{
+"name": "Grüner Smoothie",
+"ing": "saft"
+},
+{
+"name": "Coca-Cola 1,5L",
+"ing": "limo"
+},
+{
+"name": "Coca Cola Zero 1L",
+"ing": "limo"
+},
+{
+"name": "Pepsi Max 1,5L",
+"ing": "limo"
+},
+{
+"name": "Schwip Schwap Zero",
+"ing": "limo"
+},
+{
+"name": "Freeway Cola 1,5L",
+"ing": "limo"
+},
+{
+"name": "River Cola",
+"ing": "limo"
+},
+{
+"name": "Fanta Exotic 0,5L",
+"ing": "limo"
+},
+{
+"name": "Sprite Zero",
+"ing": "limo"
+},
+{
+"name": "Mezzo Mix Zero",
+"ing": "limo"
+},
+{
+"name": "Paulaner Spezi",
+"ing": "limo"
+},
+{
+"name": "Seven Up 1,5L",
+"ing": "limo"
+},
+{
+"name": "Orangenlimonade 1,5L",
+"ing": "limo"
+},
+{
+"name": "Zitronenlimonade",
+"ing": "limo"
+},
+{
+"name": "Red Bull Sugarfree",
+"ing": "limo"
+},
+{
+"name": "Rockstar Energy",
+"ing": "limo"
+},
+{
+"name": "Kong Strong 0,5L",
+"ing": "limo"
+},
+{
+"name": "Gönrgy 0,5L",
+"ing": "limo"
+},
+{
+"name": "Crazy Wolf Energy",
+"ing": "limo"
+},
+{
+"name": "Monster Ultra White",
+"ing": "limo"
+},
+{
+"name": "Eistee Pfirsich 1,5L",
+"ing": "limo"
+},
+{
+"name": "Fuze Tea Zitrone",
+"ing": "limo"
+},
+{
+"name": "Pfanner Eistee",
+"ing": "limo"
+},
+{
+"name": "Durstlöscher Eistee",
+"ing": "limo"
+},
+{
+"name": "Volvic Tee Pfirsich",
+"ing": "limo"
+},
+{
+"name": "Bitter Lemon",
+"ing": "limo"
+},
+{
+"name": "Thomas Henry Tonic Water",
+"ing": "limo"
+},
+{
+"name": "Fever-Tree Ginger Beer",
+"ing": "limo"
+},
+{
+"name": "Schweppes Wild Berry",
+"ing": "limo"
+},
+{
+"name": "Club-Mate 0,5L",
+"ing": "limo"
+},
+{
+"name": "Mio Mio Mate",
+"ing": "limo"
+},
+{
+"name": "Bio Kombucha Ingwer",
+"ing": "limo"
+},
+{
+"name": "Fassbrause Zitrone",
+"ing": "limo"
+},
+{
+"name": "Gaffels Fassbrause",
+"ing": "limo"
+},
+{
+"name": "Fritz-Kola 0,33L",
+"ing": "limo"
+},
+{
+"name": "Bionade Holunder",
+"ing": "limo"
+},
+{
+"name": "Lemonaid Limette",
+"ing": "limo"
+},
+{
+"name": "Sinalco Cola",
+"ing": "limo"
+},
+{
+"name": "Deit Zitrone",
+"ing": "limo"
+},
+{
+"name": "Karamalz 0,33L",
+"ing": "limo"
+},
+{
+"name": "Malzbier 0,5L",
+"ing": "limo"
+},
+{
+"name": "Vitamalz 0,5L",
+"ing": "limo"
+},
+{
+"name": "Powerade Mountain Blast",
+"ing": "limo"
+},
+{
+"name": "Capri-Sun Multivitamin",
+"ing": "limo"
+},
+{
+"name": "Almdudler",
+"ing": "limo"
+},
+{
+"name": "Rivella Rot",
+"ing": "limo"
+},
+{
+"name": "Vita Cola",
+"ing": "limo"
+},
+{
+"name": "Tri Top Orange",
+"ing": "limo"
+},
+{
+"name": "Sodastream Sirup Cola",
+"ing": "limo"
+},
+{
+"name": "Schloss Quelle Orangenlimonade",
+"ing": "limo"
+},
+{
+"name": "Durstlöscher Apfel",
+"ing": "limo"
+},
+{
+"name": "Orangina 0,5L",
+"ing": "limo"
+},
+{
+"name": "Libella Orange",
+"ing": "limo"
+},
+{
+"name": "Afri Cola",
+"ing": "limo"
+},
+{
+"name": "Uludag Gazoz",
+"ing": "limo"
+},
+{
+"name": "Dr Pepper 0,33L",
+"ing": "limo"
+},
+{
+"name": "Rudy's Kombucha",
+"ing": "limo"
+},
+{
+"name": "Holunderlimonade",
+"ing": "limo"
+},
+{
+"name": "Krombacher Pils 0,5L",
+"ing": "bier"
+},
+{
+"name": "Bitburger Pils 20x0,5",
+"ing": "bier"
+},
+{
+"name": "Früh Kölsch",
+"ing": "bier"
+},
+{
+"name": "Gaffel Kölsch 0,5L",
+"ing": "bier"
+},
+{
+"name": "Reissdorf Kölsch",
+"ing": "bier"
+},
+{
+"name": "Sion Kölsch",
+"ing": "bier"
+},
+{
+"name": "Mühlen Kölsch",
+"ing": "bier"
+},
+{
+"name": "Dom Kölsch",
+"ing": "bier"
+},
+{
+"name": "Sünner Kölsch",
+"ing": "bier"
+},
+{
+"name": "Diebels Alt",
+"ing": "bier"
+},
+{
+"name": "Schlösser Alt",
+"ing": "bier"
+},
+{
+"name": "Bolten Alt",
+"ing": "bier"
+},
+{
+"name": "Frankenheim Alt",
+"ing": "bier"
+},
+{
+"name": "Füchschen Alt",
+"ing": "bier"
+},
+{
+"name": "Bitburger Alkoholfrei",
+"ing": "bier"
+},
+{
+"name": "Krombacher Radler",
+"ing": "bier"
+},
+{
+"name": "Veltins V+ Curuba",
+"ing": "bier"
+},
+{
+"name": "Veltins Pülleken",
+"ing": "bier"
+},
+{
+"name": "Becks Gold",
+"ing": "bier"
+},
+{
+"name": "Becks Green Lemon",
+"ing": "bier"
+},
+{
+"name": "Beck's Blue",
+"ing": "bier"
+},
+{
+"name": "Corona Extra 0,355L",
+"ing": "bier"
+},
+{
+"name": "Corona Cero",
+"ing": "bier"
+},
+{
+"name": "Desperados 0,33L",
+"ing": "bier"
+},
+{
+"name": "Perlenbacher Pils",
+"ing": "bier"
+},
+{
+"name": "Karlskrone Radler",
+"ing": "bier"
+},
+{
+"name": "Schultenbräu Pilsener",
+"ing": "bier"
+},
+{
+"name": "Grafenwalder Pils",
+"ing": "bier"
+},
+{
+"name": "Paulaner Hefeweißbier",
+"ing": "bier"
+},
+{
+"name": "Erdinger Alkoholfrei",
+"ing": "bier"
+},
+{
+"name": "Franziskaner Weißbier",
+"ing": "bier"
+},
+{
+"name": "Schöfferhofer Grapefruit",
+"ing": "bier"
+},
+{
+"name": "Stauder Pils",
+"ing": "bier"
+},
+{
+"name": "König Pilsener",
+"ing": "bier"
+},
+{
+"name": "Tannenzäpfle 0,33",
+"ing": "bier"
+},
+{
+"name": "Rothaus Pils",
+"ing": "bier"
+},
+{
+"name": "Augustiner Helles",
+"ing": "bier"
+},
+{
+"name": "Tegernseer Hell",
+"ing": "bier"
+},
+{
+"name": "Bayreuther Hell",
+"ing": "bier"
+},
+{
+"name": "Oberdorfer Helles",
+"ing": "bier"
+},
+{
+"name": "Heineken 0,33L",
+"ing": "bier"
+},
+{
+"name": "Guinness Draught",
+"ing": "bier"
+},
+{
+"name": "Tyskie 0,5L",
+"ing": "bier"
+},
+{
+"name": "Altbier 0,5L",
+"ing": "bier"
+},
+{
+"name": "Berliner Kindl",
+"ing": "bier"
+},
+{
+"name": "Jever Fun",
+"ing": "bier"
+},
+{
+"name": "Clausthaler Original",
+"ing": "bier"
+},
+{
+"name": "Radler alkoholfrei",
+"ing": "bier"
+},
+{
+"name": "Störtebeker Atlantik Ale",
+"ing": "bier"
+},
+{
+"name": "Mixery Bier Cola",
+"ing": "bier"
+},
+{
+"name": "Benediktiner Weissbier",
+"ing": "bier"
+},
+{
+"name": "Hansa Pils",
+"ing": "bier"
+},
+{
+"name": "Oettinger Export",
+"ing": "bier"
+},
+{
+"name": "Weizenbier alkoholfrei",
+"ing": "bier"
+},
+{
+"name": "Schwarzbier",
+"ing": "bier"
+},
+{
+"name": "Naturradler 0,0%",
+"ing": "bier"
+},
+{
+"name": "Gösser Radler",
+"ing": "bier"
+},
+{
+"name": "Dortmunder Union Export",
+"ing": "bier"
+},
+{
+"name": "Brinkhoffs No.1",
+"ing": "bier"
+},
+{
+"name": "Budweiser Budvar",
+"ing": "bier"
+},
+{
+"name": "Riesling trocken 0,75L",
+"ing": "wein"
+},
+{
+"name": "Grauburgunder QbA",
+"ing": "wein"
+},
+{
+"name": "Dornfelder lieblich",
+"ing": "wein"
+},
+{
+"name": "Primitivo Puglia",
+"ing": "wein"
+},
+{
+"name": "Müller Thurgau",
+"ing": "wein"
+},
+{
+"name": "Chardonnay",
+"ing": "wein"
+},
+{
+"name": "Merlot 0,75",
+"ing": "wein"
+},
+{
+"name": "Spätburgunder Rose",
+"ing": "wein"
+},
+{
+"name": "Gewürztraminer",
+"ing": "wein"
+},
+{
+"name": "Scheurebe",
+"ing": "wein"
+},
+{
+"name": "Lugana DOC",
+"ing": "wein"
+},
+{
+"name": "Montepulciano d'Abruzzo",
+"ing": "wein"
+},
+{
+"name": "Rioja Crianza",
+"ing": "wein"
+},
+{
+"name": "Tempranillo",
+"ing": "wein"
+},
+{
+"name": "Chianti DOCG",
+"ing": "wein"
+},
+{
+"name": "Bordeaux AOC",
+"ing": "wein"
+},
+{
+"name": "Cotes du Rhone",
+"ing": "wein"
+},
+{
+"name": "Grüner Veltliner",
+"ing": "wein"
+},
+{
+"name": "Blanc de Noir",
+"ing": "wein"
+},
+{
+"name": "Pinot Grigio",
+"ing": "wein"
+},
+{
+"name": "Rotkäppchen Sekt",
+"ing": "wein"
+},
+{
+"name": "Freixenet Carta Nevada",
+"ing": "wein"
+},
+{
+"name": "Mumm Sekt dry",
+"ing": "wein"
+},
+{
+"name": "Henkell Trocken",
+"ing": "wein"
+},
+{
+"name": "Söhnlein Brillant",
+"ing": "wein"
+},
+{
+"name": "Prosecco Frizzante",
+"ing": "wein"
+},
+{
+"name": "Scavi & Ray Secco",
+"ing": "wein"
+},
+{
+"name": "Cremant de Loire",
+"ing": "wein"
+},
+{
+"name": "Moet Chandon",
+"ing": "wein"
+},
+{
+"name": "Glühwein 1L",
+"ing": "wein"
+},
+{
+"name": "Gerstacker Glühwein",
+"ing": "wein"
+},
+{
+"name": "Lillet Blanc",
+"ing": "wein"
+},
+{
+"name": "Martini Bianco",
+"ing": "wein"
+},
+{
+"name": "Sekt alkoholfrei",
+"ing": "wein"
+},
+{
+"name": "Freixenet alkoholfrei",
+"ing": "wein"
+},
+{
+"name": "Light Live Sekt",
+"ing": "wein"
+},
+{
+"name": "Weinschorle 0,5L",
+"ing": "wein"
+},
+{
+"name": "Weisswein halbtrocken",
+"ing": "wein"
+},
+{
+"name": "Sangria 1,5L",
+"ing": "wein"
+},
+{
+"name": "Portwein Tawny",
+"ing": "wein"
+},
+{
+"name": "Erdbeerwein",
+"ing": "wein"
+},
+{
+"name": "Vinho Verde",
+"ing": "wein"
+},
+{
+"name": "JP Chenet Rose",
+"ing": "wein"
+},
+{
+"name": "Doppio Passo Rosato",
+"ing": "wein"
+},
+{
+"name": "Weißherbst",
+"ing": "wein"
+},
+{
+"name": "Asti Spumante",
+"ing": "wein"
+},
+{
+"name": "Apfelwein 1L",
+"ing": "wein"
+},
+{
+"name": "Jack Daniel's 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Jim Beam Bourbon",
+"ing": "spirituosen"
+},
+{
+"name": "Whisky Cola Dose",
+"ing": "spirituosen"
+},
+{
+"name": "Jack Daniels Cola 0,33L",
+"ing": "spirituosen"
+},
+{
+"name": "Bacardi Carta Blanca",
+"ing": "spirituosen"
+},
+{
+"name": "Captain Morgan Spiced Gold",
+"ing": "spirituosen"
+},
+{
+"name": "Havana Club 3",
+"ing": "spirituosen"
+},
+{
+"name": "Wodka Gorbatschow",
+"ing": "spirituosen"
+},
+{
+"name": "Absolut Vodka",
+"ing": "spirituosen"
+},
+{
+"name": "Three Sixty Vodka",
+"ing": "spirituosen"
+},
+{
+"name": "Smirnoff Ice",
+"ing": "spirituosen"
+},
+{
+"name": "Gordons Gin 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Gin Tonic Dose",
+"ing": "spirituosen"
+},
+{
+"name": "Bombay Sapphire",
+"ing": "spirituosen"
+},
+{
+"name": "Hendricks Gin",
+"ing": "spirituosen"
+},
+{
+"name": "Asbach Uralt",
+"ing": "spirituosen"
+},
+{
+"name": "Chantre 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Mariacron Weinbrand",
+"ing": "spirituosen"
+},
+{
+"name": "Jägermeister 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Kümmerling",
+"ing": "spirituosen"
+},
+{
+"name": "Underberg 3er",
+"ing": "spirituosen"
+},
+{
+"name": "Fernet Branca",
+"ing": "spirituosen"
+},
+{
+"name": "Averna Amaro",
+"ing": "spirituosen"
+},
+{
+"name": "Ramazzotti Amaro",
+"ing": "spirituosen"
+},
+{
+"name": "Licor 43",
+"ing": "spirituosen"
+},
+{
+"name": "Cointreau 0,5L",
+"ing": "spirituosen"
+},
+{
+"name": "Baileys Irish Cream",
+"ing": "spirituosen"
+},
+{
+"name": "Verpoorten Eierlikör",
+"ing": "spirituosen"
+},
+{
+"name": "Berliner Luft",
+"ing": "spirituosen"
+},
+{
+"name": "Kleiner Feigling",
+"ing": "spirituosen"
+},
+{
+"name": "Sambuca Molinari",
+"ing": "spirituosen"
+},
+{
+"name": "Ouzo 12",
+"ing": "spirituosen"
+},
+{
+"name": "Metaxa 5",
+"ing": "spirituosen"
+},
+{
+"name": "Sierra Tequila",
+"ing": "spirituosen"
+},
+{
+"name": "Pitu Cachaca",
+"ing": "spirituosen"
+},
+{
+"name": "Aperol 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Campari Bitter",
+"ing": "spirituosen"
+},
+{
+"name": "Doppelkorn 0,7L",
+"ing": "spirituosen"
+},
+{
+"name": "Malibu Coconut",
+"ing": "spirituosen"
+},
+{
+"name": "Nordhäuser Korn",
+"ing": "spirituosen"
+},
+{
+"name": "Glenfiddich 12",
+"ing": "spirituosen"
+},
+{
+"name": "Tullamore Dew",
+"ing": "spirituosen"
+},
+{
+"name": "Pernod",
+"ing": "spirituosen"
+},
+{
+"name": "Batida de Coco",
+"ing": "spirituosen"
+},
+{
+"name": "Limoncello",
+"ing": "spirituosen"
+},
+{
+"name": "Kirschwasser",
+"ing": "spirituosen"
+},
+{
+"name": "Els Kräuterlikör",
+"ing": "spirituosen"
+},
+{
+"name": "Killepitsch",
+"ing": "spirituosen"
+},
+{
+"name": "Rum Cola Dose",
+"ing": "spirituosen"
+},
+{
+"name": "Mojito Dose",
+"ing": "spirituosen"
+},
+{
+"name": "Jacobs Krönung 500g",
+"ing": "kaffee"
+},
+{
+"name": "Melitta Auslese",
+"ing": "kaffee"
+},
+{
+"name": "Dallmayr Prodomo",
+"ing": "kaffee"
+},
+{
+"name": "Tchibo Feine Milde",
+"ing": "kaffee"
+},
+{
+"name": "Bellarom Caffe Crema",
+"ing": "kaffee"
+},
+{
+"name": "Barissimo Espresso",
+"ing": "kaffee"
+},
+{
+"name": "Amaroy Extra",
+"ing": "kaffee"
+},
+{
+"name": "Lavazza Crema e Gusto",
+"ing": "kaffee"
+},
+{
+"name": "Senseo Pads Classic",
+"ing": "kaffee"
+},
+{
+"name": "Tassimo Kapseln",
+"ing": "kaffee"
+},
+{
+"name": "Nespresso Kapseln",
+"ing": "kaffee"
+},
+{
+"name": "Cafe Royal Lungo",
+"ing": "kaffee"
+},
+{
+"name": "Nescafe Gold",
+"ing": "kaffee"
+},
+{
+"name": "Eduscho Gala",
+"ing": "kaffee"
+},
+{
+"name": "Kaffee gemahlen",
+"ing": "kaffee"
+},
+{
+"name": "Ganze Bohnen 1kg",
+"ing": "kaffee"
+},
+{
+"name": "Caffe Crema Bohnen",
+"ing": "kaffee"
+},
+{
+"name": "Löslicher Kaffee",
+"ing": "kaffee"
+},
+{
+"name": "Krüger Family Cappuccino",
+"ing": "kaffee"
+},
+{
+"name": "Kaffee entkoffeiniert",
+"ing": "kaffee"
+},
+{
+"name": "Emmi Caffe Latte",
+"ing": "kaffee"
+},
+{
+"name": "Starbucks Caffe Latte",
+"ing": "kaffee"
+},
+{
+"name": "Starbucks Frappuccino",
+"ing": "kaffee"
+},
+{
+"name": "Mövenpick Caffe Crema",
+"ing": "kaffee"
+},
+{
+"name": "Espressobohnen",
+"ing": "kaffee"
+},
+{
+"name": "Caro Landkaffee",
+"ing": "kaffee"
+},
+{
+"name": "Illy Espresso",
+"ing": "kaffee"
+},
+{
+"name": "Segafredo Intermezzo",
+"ing": "kaffee"
+},
+{
+"name": "Mount Hagen Instant",
+"ing": "kaffee"
+},
+{
+"name": "Latte Macchiato Drink",
+"ing": "kaffee"
+},
+{
+"name": "Teekanne Pfefferminze",
+"ing": "tee"
+},
+{
+"name": "Meßmer Kamille",
+"ing": "tee"
+},
+{
+"name": "Lord Nelson Früchtetee",
+"ing": "tee"
+},
+{
+"name": "Westminster Schwarztee",
+"ing": "tee"
+},
+{
+"name": "Bad Heilbrunner Magentee",
+"ing": "tee"
+},
+{
+"name": "Yogi Tea Ingwer",
+"ing": "tee"
+},
+{
+"name": "Earl Grey",
+"ing": "tee"
+},
+{
+"name": "Darjeeling 50 Btl",
+"ing": "tee"
+},
+{
+"name": "Ostfriesentee",
+"ing": "tee"
+},
+{
+"name": "Bünting Grünpack",
+"ing": "tee"
+},
+{
+"name": "Fencheltee",
+"ing": "tee"
+},
+{
+"name": "Fenchel-Anis-Kümmel",
+"ing": "tee"
+},
+{
+"name": "Rooibos Vanille",
+"ing": "tee"
+},
+{
+"name": "Hagebuttentee",
+"ing": "tee"
+},
+{
+"name": "Kamillentee 25 Btl",
+"ing": "tee"
+},
+{
+"name": "Grüner Tee Zitrone",
+"ing": "tee"
+},
+{
+"name": "Matcha Tee",
+"ing": "tee"
+},
+{
+"name": "Goldmännchen Früchtetee",
+"ing": "tee"
+},
+{
+"name": "Twinings English Breakfast",
+"ing": "tee"
+},
+{
+"name": "Pukka Three Ginger",
+"ing": "tee"
+},
+{
+"name": "Meßmer Cold Tea",
+"ing": "tee"
+},
+{
+"name": "Chai Latte",
+"ing": "tee"
+},
+{
+"name": "Mate Tee lose",
+"ing": "tee"
+},
+{
+"name": "Brennnesseltee",
+"ing": "tee"
+},
+{
+"name": "H-Milch 1,5%",
+"ing": "milch"
+},
+{
+"name": "Frische Vollmilch 3,8%",
+"ing": "milch"
+},
+{
+"name": "Weidemilch 1L",
+"ing": "milch"
+},
+{
+"name": "Kaffeesahne 10%",
+"ing": "milch"
+},
+{
+"name": "Kondensmilch 7,5%",
+"ing": "milch"
+},
+{
+"name": "Kaffeemilch 4%",
+"ing": "milch"
+},
+{
+"name": "Müllermilch Schoko",
+"ing": "milch"
+},
+{
+"name": "Müllermilch Banane",
+"ing": "milch"
+},
+{
+"name": "Kakao 0,5L",
+"ing": "milch"
+},
+{
+"name": "Kakaodrink 1L",
+"ing": "milch"
+},
+{
+"name": "Schokomilch",
+"ing": "milch"
+},
+{
+"name": "Schokodrink 1L",
+"ing": "milch"
+},
+{
+"name": "Bärenmarke Alpenfrische",
+"ing": "milch"
+},
+{
+"name": "Landliebe Landmilch",
+"ing": "milch"
+},
+{
+"name": "Laktosefreie Milch",
+"ing": "milch"
+},
+{
+"name": "MinusL H-Milch",
+"ing": "milch"
+},
+{
+"name": "Bananenmilch",
+"ing": "milch"
+},
+{
+"name": "Vanillemilch",
+"ing": "milch"
+},
+{
+"name": "Nesquik Drink",
+"ing": "milch"
+},
+{
+"name": "Heumilch 1L",
+"ing": "milch"
+},
+{
+"name": "Oatly Barista",
+"ing": "pflanzendrink"
+},
+{
+"name": "Alpro Haferdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Alpro Soja Vanille",
+"ing": "pflanzendrink"
+},
+{
+"name": "Vemondo Haferdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Mandeldrink ungesüßt",
+"ing": "pflanzendrink"
+},
+{
+"name": "Hafermilch",
+"ing": "pflanzendrink"
+},
+{
+"name": "Reisdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Kokosdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Dinkeldrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Sojadrink natur",
+"ing": "pflanzendrink"
+},
+{
+"name": "Cashewdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Erbsendrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "Berief Bio Hafer",
+"ing": "pflanzendrink"
+},
+{
+"name": "Not Milk",
+"ing": "pflanzendrink"
+},
+{
+"name": "Natumi Hafer",
+"ing": "pflanzendrink"
+},
+{
+"name": "Haferdrink Schoko",
+"ing": "pflanzendrink"
+},
+{
+"name": "Haselnussdrink",
+"ing": "pflanzendrink"
+},
+{
+"name": "High Protein Drink Schoko 350ml",
+"ing": "proteindrink"
+},
+{
+"name": "Müllermilch Protein",
+"ing": "proteindrink"
+},
+{
+"name": "yfood Drink Classic 500ml",
+"ing": "proteindrink"
+},
+{
+"name": "Ehrmann High Protein Drink",
+"ing": "proteindrink"
+},
+{
+"name": "Protein Shake Vanille 330ml",
+"ing": "proteindrink"
+},
+{
+"name": "Eiweißdrink 250ml",
+"ing": "proteindrink"
+},
+{
+"name": "Whey Protein Vanille 1kg",
+"ing": "proteinpulver"
+},
+{
+"name": "ESN Designer Whey 908g",
+"ing": "proteinpulver"
+},
+{
+"name": "Isoclear Whey Isolate",
+"ing": "proteinpulver"
+},
+{
+"name": "Vegan Protein Pulver",
+"ing": "proteinpulver"
+},
+{
+"name": "Eiweißpulver 500g",
+"ing": "proteinpulver"
+},
+{
+"name": "Casein Protein 1kg",
+"ing": "proteinpulver"
+},
+{
+"name": "Weinessig 0,75L",
+"ing": "essig"
+},
+{
+"name": "Rotweinessig",
+"ing": "essig"
+},
+{
+"name": "Weißweinessig 500ml",
+"ing": "essig"
+},
+{
+"name": "Apfelessig",
+"ing": "essig"
+},
+{
+"name": "Branntweinessig",
+"ing": "essig"
+},
+{
+"name": "Aceto Balsamico",
+"ing": "essig"
+},
+{
+"name": "Bierschinken 200g",
+"ing": "aufschnitt"
+},
+{
+"name": "Saftschinken",
+"ing": "aufschnitt"
+},
+{
+"name": "Bierwurst",
+"ing": "aufschnitt"
+},
+{
+"name": "Saftkochschinken",
+"ing": "kochschinken"
+},
+{
+"name": "Biersalami",
+"ing": "salami"
+},
+{
+"name": "Champagner Salami",
+"ing": "salami"
+},
+{
+"name": "Teewurst fein",
+"ing": "leberwurst"
+},
+{
+"name": "Teewurst grob",
+"ing": "leberwurst"
+},
+{
+"name": "Weingummi 200g",
+"ing": "gummi"
+},
+{
+"name": "Colakracher",
+"ing": "gummi"
+},
+{
+"name": "Cola Fläschchen",
+"ing": "gummi"
+},
+{
+"name": "Saure Cola Schnuller",
+"ing": "gummi"
+},
+{
+"name": "Haribo Happy Cola",
+"ing": "gummi"
+},
+{
+"name": "Sekt Gummibärchen",
+"ing": "gummi"
+},
+{
+"name": "Kaffeebonbons",
+"ing": "gummi"
+},
+{
+"name": "Saftbären Fruchtgummi",
+"ing": "gummi"
+},
+{
+"name": "Weinbrandbohnen",
+"ing": "schokolade"
+},
+{
+"name": "Rum Trauben Nuss Schokolade",
+"ing": "schokolade"
+},
+{
+"name": "Eierlikör Pralinen",
+"ing": "schokolade"
+},
+{
+"name": "Champagner Trüffel",
+"ing": "schokolade"
+},
+{
+"name": "Kinder Schokolade",
+"ing": "schokolade"
+},
+{
+"name": "Verpoorten Eierlikör Ostereier",
+"ing": "schokolade"
+},
+{
+"name": "Asbach Pralinen",
+"ing": "schokolade"
+},
+{
+"name": "Milka Kakao Schokolade",
+"ing": "schokolade"
+},
+{
+"name": "Weinsauerkraut 500g",
+"ing": "sauerkraut"
+},
+{
+"name": "Biersenf 250ml",
+"ing": "senf"
+},
+{
+"name": "Altbiersenf",
+"ing": "senf"
+},
+{
+"name": "Teegebäck",
+"ing": "kekse"
+},
+{
+"name": "Kaffeegebäck",
+"ing": "kekse"
+},
+{
+"name": "Biskuit Löffel",
+"ing": "kekse"
+},
+{
+"name": "Kakaokekse",
+"ing": "kekse"
+},
+{
+"name": "Cola Wassereis",
+"ing": "eis"
+},
+{
+"name": "Bierbrot",
+"ing": "brot"
+},
+{
+"name": "Malzbrot",
+"ing": "brot"
+},
+{
+"name": "Rum Rosinen",
+"ing": "trockenobst"
+},
+{
+"name": "Kakaopulver 250g",
+"ing": "zucker"
+},
+{
+"name": "Teezucker Kandis",
+"ing": "zucker"
+},
+{
+"name": "Wasserkocher",
+"ing": "nonfood"
+},
+{
+"name": "Teelichte 50er",
+"ing": "nonfood"
+},
+{
+"name": "Kaffeefilter 1x4",
+"ing": "nonfood"
+},
+{
+"name": "Weinglas 2er",
+"ing": "nonfood"
+},
+{
+"name": "Bierdeckel",
+"ing": "nonfood"
+},
+{
+"name": "Teesieb",
+"ing": "nonfood"
+},
+{
+"name": "Bierglas",
+"ing": "nonfood"
+},
+{
+"name": "Sektglas",
+"ing": "nonfood"
+},
+{
+"name": "Wasserfilter",
+"ing": "nonfood"
+},
+{
+"name": "Trinkflasche",
+"ing": "nonfood"
+},
+{
+"name": "Eiswürfelbeutel",
+"ing": "nonfood"
+},
+{
+"name": "Teekanne Glas 1L",
+"ing": "nonfood"
+},
+{
+"name": "Paloma Taschentücher",
+"ing": "nonfood"
+},
+{
+"name": "Weichspüler blue",
+"ing": "nonfood"
+},
+{
+"name": "Kaffeemaschine",
+"ing": "nonfood"
+},
+{
+"name": "Weintrauben hell",
+"ing": "trauben"
+},
+{
+"name": "Tafeltrauben rose",
+"ing": "trauben"
+},
+{
+"name": "Wassermelone",
+"ing": "melone"
+},
+{
+"name": "Kokosmilch 400ml",
+"ing": "kokosmilch"
+},
+{
+"name": "Trinkjoghurt Erdbeer",
+"ing": "joghurt"
+},
+{
+"name": "Buttermilch Zitrone",
+"ing": "joghurt"
+},
+{
+"name": "Kefir mild",
+"ing": "joghurt"
+},
+{
+"name": "Ayran 0,25L",
+"ing": "joghurt"
+},
+{
+"name": "Sahne 30%",
+"ing": "sahne"
+},
+{
+"name": "H-Sahne",
+"ing": "sahne"
+},
+{
+"name": "Pink Lady Äpfel",
+"ing": "apfel"
+},
+{
+"name": "Spitzkohl",
+"ing": "kohl"
+}
+]
