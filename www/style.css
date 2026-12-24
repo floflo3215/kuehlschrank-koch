@@ -962,3 +962,8 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 .rw .toplb{white-space:nowrap;overflow:hidden}@media(max-width:380px){.rw .toplb{font-size:11px;letter-spacing:.02em}}
 .rw>.rc{padding-top:9px;padding-bottom:8px}
 .ao:has([data-ax]){display:flex;align-items:center;gap:6px}.ao:has([data-ax]) .aon{flex:1;min-width:0}.ao [data-ax]{flex:none;width:44px;padding:0;background:transparent;border:0}
+
+/* Bon: Summenprobe, unlesbare Zeilen, Pfand/Rabatt, Schnellwahl */
+.bsum{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;margin:8px 0 0}.bsum.good{color:var(--green)}.bsum.bad{color:var(--orange)}
+.bun code{display:block;font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin-top:4px}.bsk{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:14px}
+.dqk{margin:0 0 10px 44px}.dqk .chip{min-height:44px}

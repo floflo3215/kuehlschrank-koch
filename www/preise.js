@@ -12,7 +12,7 @@ const PRICE={
  spinat:[6.0,'kg'],salat:[3.0,'kg'],lauch:[2.5,'kg'],mais:[3.12,'kg'],kidney:[2.71,'kg'],kichererbsen:[2.2,'kg'],passiert:[1.3,'kg'],nudeln:[1.18,'kg'],reis:[1.39,'kg'],
  toast:[1.7,'kg'],brot:[2.2,'kg'],wraps:[3.21,'kg'],haferflocken:[1.5,'kg'],apfel:[2.3,'kg'],banane:[1.19,'kg'],zitrone:[2.98,'kg'],avocado:[4.5,'kg'],pesto:[5.21,'kg'],
  kokosmilch:[3.6,'l'],gnocchi:[1.98,'kg'],fruehlingszwiebel:[6.0,'kg'],linsen:[2.9,'kg'],mehl:[0.59,'kg'],pommes:[1.59,'kg'],pizza:[4.0,'kg'],broetchen:[1.97,'kg'],baguette:[2.6,'kg'],
- croissant:[4.09,'kg'],knaecke:[5.16,'kg'],kuchen:[4.73,'kg'],milch:[0.95,'l'],pflanzendrink:[0.9,'l'],sahne:[3.0,'l'],pudding:[2.45,'kg'],margarine:[3.0,'kg'],parmesan:[18,'kg'],
+ croissant:[4.09,'kg'],knaecke:[5.16,'kg'],kuchen:[4.73,'kg'],milch:[0.95,'l'],pflanzendrink:[0.9,'l'],proteindrink:[4.5,'l'],sahne:[3.0,'l'],pudding:[2.45,'kg'],margarine:[3.0,'kg'],parmesan:[18,'kg'],
  camembert:[8.5,'kg'],harzer:[6.45,'kg'],salami:[8.9,'kg'],aufschnitt:[5.0,'kg'],leberwurst:[5.16,'kg'],pute:[11.0,'kg'],schwein:[7.5,'kg'],rind:[13.5,'kg'],haehnchenteile:[4.5,'kg'],
  fisch:[10.0,'kg'],pilze:[3.98,'kg'],blumenkohl:[2.5,'kg'],kohlrabi:[2.5,'kg'],aubergine:[3.5,'kg'],kohl:[1.2,'kg'],bohnen:[5.0,'kg'],suesskartoffel:[3.0,'kg'],ingwer:[6.0,'kg'],
  kraeuter:[33,'kg'],radieschen:[4.0,'kg'],sellerie:[2.4,'kg'],kuerbis:[2.0,'kg'],chili:[15,'kg'],mais_frisch:[4.0,'kg'],orange:[1.2,'kg'],trauben:[4.58,'kg'],beeren:[13.3,'kg'],

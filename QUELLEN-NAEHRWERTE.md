@@ -12,7 +12,7 @@ Lizenz: CC BY 4.0 (Creative Commons Namensnennung 4.0 International). Bezug: htt
 - Nudeln, Reis, Linsen, Couscous: Trockengewicht (roh), weil die Rezepte die Trockenmenge angeben. Fleisch, Fisch, Gemüse, Obst: roh.
 - Sammelprodukte (z. B. „Beeren“, „Steinobst“, „Kohl“) = Mittelwert der unten genannten BLS-Einträge.
 - Übernommen: Energie, Wasser, Eiweiß, Fett, Kohlenhydrate, Ballaststoffe, Alkohol, Zucker, gesättigte Fettsäuren, Salz, Vitamine A, D, E, K, B1, B2, Niacin, B6, Folat, B12, C sowie Natrium, Kalium, Calcium, Magnesium, Phosphor, Eisen, Zink, Jod.
-- Die Einträge vor „eier“ in der Tabelle enthalten nur Energie, Hauptnährstoffe, Ballaststoffe, Zucker, gesättigte Fettsäuren und Salz; Vitamine und Mineralstoffe sind dort leer. „proteinpulver“ ist näherungsweise Sojaproteinisolat, „babynahrung“ ein Mittelwert von Beikost-Breien.
+- Die Einträge vor „eier“ in der Tabelle enthalten nur Energie, Hauptnährstoffe, Ballaststoffe, Zucker, gesättigte Fettsäuren und Salz; Vitamine und Mineralstoffe sind dort leer. „proteinpulver“ ist näherungsweise Sojaproteinisolat, „proteindrink“ ein typischer Etikettwert trinkfertiger Protein-Drinks (nicht aus dem BLS), „babynahrung“ ein Mittelwert von Beikost-Breien.
 - Fehlt im BLS ein Wert, bleibt er leer und wird nicht mitgezählt.
 
 ## Zuordnung App-Produkt → BLS-Eintrag

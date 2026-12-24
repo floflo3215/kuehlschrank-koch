@@ -127,7 +127,7 @@ function cleanName(n){
 }
 // Packungsgröße aus dem Namen lesen: „450g“, „0,5L“, „3x0,25L“, „10er“, „6ST“
 function sizeOf(s){
-  const t=String(s).toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+  const t=String(s).toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/(\d\s*(?:ml|l|kg|g))(fl|ds|pet|ew|mw|gl|bt|vke)\b/g,'$1 ');
   let m=t.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-z])/),k=1,v,u;
   if(m){k=+m[1];v=+m[2];u=m[3]}
   else if((m=t.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-z])/))){v=+m[1];u=m[2]}
@@ -341,46 +341,59 @@ const STOP=new Set(['ds','st','fl','stk','bio','rot','gruen','gelb','frisch','cl
 function toks(s){
   const raw=String(s).replace(/([a-zäöüß])([A-ZÄÖÜ])/g,'$1 $2');          // „SchlossRadlAF“ -> „Schloss Radl AF“
   const glued=[...String(s).matchAll(/[A-Za-zÄÖÜäöüß]*[a-zäöüß][A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*/g)].map(m=>norm(m[0])).filter(w=>w.length>=4&&w.length<=10);
-  const parts=raw.split(/(?<=\.)|\s+|-/).filter(Boolean);
   const out=[];
-  for(const p of parts){
+  // „Birnen-Feigen-Haselnuss-Baguette“: im Bindestrich-Wort ist der letzte Teil das Grundwort (hy = Teile danach)
+  const parts=[];raw.split(/\s+/).filter(Boolean).forEach((w,wi)=>{const sub=w.split(/(?<=\.)|-/).filter(Boolean);sub.forEach((x,k)=>parts.push({x,wi,hy:sub.length-1-k}))});
+  for(const {x:p,wi,hy} of parts){
     const abbr=/\.$/.test(p);
     for(let t of norm(p).replace(/\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*(g|kg|ml|l|st|er|stk)?(?![a-z])/g,' ').split(/[^a-z]+/)){
       if(t.length<2||STOP.has(t))continue;
-      if(ABBR[t])for(const w of ABBR[t].split(' '))out.push({t:w,abbr});
-      else if(t.length>=3)out.push({t,abbr});
+      if(ABBR[t])for(const w of ABBR[t].split(' '))out.push({t:w,abbr,wi,hy});
+      else if(t.length>=3)out.push({t,abbr,wi,hy});
     }
   }
-  for(const g of glued)if(!out.some(o=>o.t===g))out.push({t:g,abbr:false,glued:true});
+  for(const g of glued)if(!out.some(o=>o.t===g))out.push({t:g,abbr:false,glued:true,wi:99,hy:0});
   return out;
 }
 function bigr(w){const r=[];for(let i=0;i<w.length-1;i++)r.push(w.slice(i,i+2));return r}
 function dice(a,b){const A=bigr(a),B=bigr(b);let m=0;const used=B.slice();for(const x of A){const i=used.indexOf(x);if(i>=0){m++;used.splice(i,1)}}return 2*m/(A.length+B.length)}
 const subseq=(t,a)=>{let i=0;for(const ch of a)if(ch===t[i])i++;return i===t.length};
 const PLS=['s','n','e','en','er','es','nen'];
+// Nur Bestimmungswort ohne bekanntes Grundwort: „Hähnchen|steaks“, „Oliven|variationen“ sind sicher. Unsicher (nur Vorschlag), wenn
+// das Grundwort selbst ein anderes Produkt ist („Kinder|punsch“, „Pfirsich|geschmack“, „Milch|creme“) oder das Bestimmungswort zu allgemein ist
+const HEADX=/^(n|s|en|es|e|er)?(geschmack|aroma|aufstrich|creme|fuellung|saeure\w*|mus|mark|bluete\w*|saus|sauce|sosse|suppe\w*|bruehe|bouill\w*|fett|protein|splitter|likoer|punsch|tee|saft|limo\w*|schorle|wasser|bier|wein|sirup|essig|oel|eis|riegel|kekse?|schnitten|chips|brot|toast|kuchen|torte|nudeln|knoedel|stangen?|snacks?|flakes|drink|shake)$/;
+const NOMOD=new Set(['spezi','kinder','monte','champ','aroma','trolli','tempo','ente','lamm','nektar','piment','kohl','limo','zitrone','staerke','eier','wild','frucht','fruechte','salz']);
+// Kürzel ohne Punkt sehen aus wie ein Konsonantengerüst („Zwb“, „Hbrst“), echte Wörter haben Vokale
+const skel=t=>(t.match(/[aeiouy]/g)||[]).length/t.length<.2;
 function simTok(o,a){
   const t=o.t;
   if(o.pair&&(o.abbr||o.pair[0].length>=4)){const[x,y]=o.pair;                                                   // „Fruehl.“+„zwiebeln“ -> fruehlingszwiebel
     if(x.length>=3&&y.length>=3&&a.startsWith(x)&&a.indexOf(y.slice(0,Math.min(y.length,6)),x.length)>=0)return 1.02;}
   if(t===a)return 1;
-  if(a.length>=4&&(PLS.some(x=>t===a+x)||PLS.some(x=>a===t+x)))return .97;          // Einzahl/Mehrzahl: Avocado/Avocados, Tomate/Tomaten
-  const minP=o.abbr?3:4;
-  if(t.length>=minP&&a.startsWith(t))return .7+.2*(t.length/a.length);           // Abkürzung: „Kart.“ -> kartoffel
-  if(a.length>=4&&t.length>a.length&&t.endsWith(a))return .9;                      // Kopfwort am Ende: Rispen|tomaten, Apfel|saft
+  // Einzahl/Mehrzahl: Avocado/Avocados, Tomate/Tomaten. Kurze Wörter nur mit -s/-n/-e: sonst „Gold“ -> golden, „Hell“ -> helles, „Beer“ -> beeren
+  if(a.length>=4&&(PLS.some(x=>t===a+x)||PLS.some(x=>a===t+x))&&(t.length>=5||a.length-t.length<=1))return .97;
+  const minP=o.abbr?3:4,sk=skel(t);
+  // Abkürzung: „Kart.“ -> kartoffel. Ein ausgeschriebenes Wort ist meist ein eigenes Wort („trocken“ ist kein Trockenobst, „Snack“ keine Snackwurst): dann nur Vorschlag
+  if(t.length>=minP&&a.startsWith(t)){const r=t.length/a.length;return (o.abbr||sk||r>=.75)?.7+.2*r:.5+.2*r}
+  // Kopfwort am Ende: Rispen|tomaten, Apfel|saft. Nicht bei Eigenschaftswörtern auf -frei („alkoholfreier“ enthält kein „eier“)
+  if(a.length>=4&&t.length>a.length&&t.endsWith(a)&&!/frei(e[mnrs]?)?$/.test(t)&&!(a==='mate'&&/tomate$/.test(t)))return .9;
   if(a.length===3&&t.length>=6&&t.endsWith(a))return .85;                          // Kräuter|tee, Speise|eis, Raps|oel
-  if(a.length>=4&&t.length>a.length&&t.startsWith(a))return .75;                  // nur Bestimmungswort: Saft|schinken
-  if(a.length>=5&&t.includes(a))return .7;                                         // mittendrin
-  if(((o.abbr&&t.length>=3)||t.length>=4)&&t[0]===a[0]&&subseq(t,a)&&t.length/a.length>=.4)return .55+.25*(t.length/a.length); // „Zwb.“ -> zwiebel
-  if(a.length>=5&&t.length>=5){const d=dice(t,a);if(d>=.6)return d*.9}            // Tippfehler / Texterkennung
+  // nur Bestimmungswort: Kinder|punsch, Saft|schinken. Das Grundwort fehlt -> nur Vorschlag, nicht automatisch übernehmen
+  if(a.length>=4&&t.length>a.length&&t.startsWith(a))return (NOMOD.has(a)||HEADX.test(t.slice(a.length)))?.64:.75;
+  if(a.length>=5&&t.includes(a))return .6;                                         // mittendrin
+  if(((o.abbr&&t.length>=3)||(sk&&t.length>=4))&&t[0]===a[0]&&subseq(t,a)&&t.length/a.length>=.4)return .55+.25*(t.length/a.length); // „Zwb.“ -> zwiebel
+  if(a.length>=5&&t.length>=5&&t[0]===a[0]&&Math.abs(t.length-a.length)<=2){const d=dice(t,a);if(d>=.7)return d*.88}  // Tippfehler / Texterkennung
   return 0;
 }
 const RAW=new Set(['gemuese','obst']);
+const GENCUT=new Set(['braten','geschnetzeltes','gulasch','schnitzel','steak','steaks','minutensteaks','filet','keule','keulen','spiess','hack','hackfleisch','gyros','rouladen','medaillons','kotelett','nacken','bauch']);
+const HL=new Set(['wasser','saft','limo','bier','wein','spirituosen','kaffee','tee','oel','essig']);
 const FLAV=new Set(['kraeuter','gewuerz','beeren','steinobst','mango','ananas','granatapfel','kirschen','pfirsich','pflaumen','obst_sonst','exoten','chili','knoblauch','zwiebel','honig','senf','zitrone','tomate','pilze','paprika','banane','apfel','birne','orange','trauben','ingwer','radieschen']);
 // Was hinter dem Komma als Sorte stehen kann: dann zählt das Produkt davor
-const FLAVH=new Set([...FLAV,'trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
+const FLAVH=new Set([...FLAV,'butter','trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
 const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
 // Wörter, die nur etwas verneinen („ohne Zucker“, „ohne Kohlensäure“), dürfen nicht als Zutat zählen
-const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
+const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\b(alkohol|laktose|lactose|gluten)frei(e[mnrs]?)?\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
 // Das Grundwort entscheidet, nicht die Geschmacksrichtung: „Schoko Müsli“ ist Müsli, „Paprika Chips“ sind Chips, „Vegane Salami“ ist keine Wurst
 const HEAD=[
   [/semmel ?broesel|paniermehl|\bpanko\b|bread ?crumb/,'paniermehl',/schnitzel|garnele|fisch|filet/],[/wein ?trauben?|tafel ?trauben?/,'trauben',/saft|zucker|kern|essig|gelee|schoko/],[/^(bio )?(basilikum|petersilie|schnittlauch|dill|koriander|minze|rosmarin|thymian)\b.*\b(topf|bund|frisch)/,'kraeuter'],
@@ -399,10 +412,10 @@ const HEAD=[
   [/haferflocken|hafer ?flocken|porridge|dinkelflocken|(vollkorn|korn|hafer)fleks|korn ?flocken|haferkissen/,'haferflocken'],
   [/marmelade|konfituere|konfiture|fruchtaufstrich|gelee(?!zucker)|preiselbeere|\bextra (aprikose|erdbeer|himbeer|kirsch|sauerkirsch|johannisbeer|brombeer|heidelbeer|pfirsich|pflaume|waldfrucht|marille|orange)|fruchtig (weniger|leicht)|zuckerreduziert (erdbeer|himbeer|aprikose|kirsch)/,'marmelade',/joghurt|quark|saft|tee|eis\b|kuchen|schorle|limo/],
   [/^(bio )?nuss ?nougat$|nuss ?nougat ?creme|nougatcreme|schoko ?(nuss ?)?creme|haselnusscreme|nutella|nusspli|nudossi|zartbitter ?creme|milch ?schoko ?creme/,'nussnougat',/kuchen|keks|joghurt|pudding|\beis\b/],
-  [/(apfel|frucht|bananen|birnen|aprikosen|mango|obst|pfirsich)\w* ?(mark|mus)\b|quetschi|fruchtpueree/,'obstkonserve'],
-  [/(hafer|soja|mandel|reis|dinkel|kokos|cashew|erbsen|haselnuss)\w*(drink|getraenk)|oatly|alpro|\boat ?(drink|milk)|milchersatz/,'pflanzendrink',/kokosmilch|riegel|schoko/],
+  [/(apfel|frucht|bananen|birnen|aprikosen|mango|obst|pfirsich)\w* ?(mark|mus)\b|quetschi|fruchtpueree/,'obstkonserve',/saft|nektar|smoothie|drink|schorle|limo/],
+  [/(hafer|soja|mandel|reis|dinkel|kokos|cashew|erbsen|haselnuss)\w*(drink|getraenk)|oatly|alpro|\boat ?(drink|milk)|milchersatz|\b(hafer|soja|mandel|dinkel|reis|kokos|cashew)\b.*\b(drink|barista)\b|\b(drink|barista)\b.*\b(hafer|soja|mandel|dinkel|reis|cashew)\b|^(bio )?(hafer|soja|mandel) ungesuesst/,'pflanzendrink',/kokosmilch|riegel|schoko/],
   [/pudding(?!pulver)|mousse|griessbrei|milchreis|\bdessert\b/,'pudding',/pulver|mehl/],
-  [/schokolade|chocolate|chocolat\b|kuvertuere|zartbitter|edelbitter|pralinen?\b|\bnougat\b|\bnugat\b|schoko ?(riegel|bons|eier|weihnachtsmann|osterhase|tafel)|chocolade|milch ?riegel|mon cheri|\bmerci\b|raffaello|toffifee|lindor|ferrero|maitre chocolatier/,'schokolade',/pudding|mousse|drink|getraenk|schoko ?milch|kakaogetraenk|kuchen|torte|croissant|\beis\b|keks|muesli|joghurt|kakao ?pulver|backkakao|aufstrich|creme\b/],
+  [/schokolade|chocolate|chocolat\b|kuvertuere|zartbitter|edelbitter|pralinen?\b|\bnougat\b|\bnugat\b|schoko ?(riegel|bons|eier|weihnachtsmann|osterhase|tafel)|chocolade|milch ?riegel|mon cheri|\bmerci\b|raffaello|toffifee|lindor|ferrero|maitre chocolatier/,'schokolade',/pudding|mousse|drink|getraenk|schoko ?milch|kakaogetraenk|kuchen|torte|croissant|\beis\b|keks|muesli|joghurt|kakao ?pulver|backkakao|aufstrich|creme\b|sauce|sosse|likoer/],
   [/(?<!schoko)(?<!schoko )chips\b|\bpringles/,'chips',/kartoffel(?!chips)/],
   [/marzipan/,'marzipan',/stollen|kuchen|schokolade|ritter|croissant|keks/],[/zaziki|tzatziki/,'dips'],[/zottarella/,'mozzarella'],
   [/\btee\b|teebeutel|kraeutertee|fruechtetee|fruchttee|\w+tee\b|\btea\b|infusion|rooibos|\bchai\b/,'tee',/eistee|ice ?tea|icetea|tee ?wurst|kombucha/],
@@ -424,7 +437,7 @@ const HEAD=[
   [/salami/,'salami',/pizza|baguette|brot|vegan|veggie|pflanzlich|vegetar|nudel|tortellini|ravioli|snack|stick/],
   [/\b(whole|fresh|semi skimmed|skimmed|organic) milk\b/,'milch',/chocolate|choco/]];
 // Drogerie & Haushalt geht vor: „Jolea Augenpads Vitamin C“ ist kein Saft
-const NFW=/jolea|tuchmaske|augenpad|gesichtsmaske|handcreme|bodylotion|duschgel|shampoo|haarspuelung|zahnpasta|zahncreme|zahnbuerste|\bdeo|rasier|wattepad|tampon|slipeinlage|windel|toilettenpapier|klopapier|kuechenrolle|taschentuech|spuelmittel|waschmittel|weichspueler|tragetasche|tragetuete|muellbeutel|alufolie|frischhaltefolie|backpapier|teelicht|kerze|batterie|feuchttuech/;
+const NFW=/jolea|tuchmaske|augenpad|gesichtsmaske|handcreme|bodylotion|duschgel|shampoo|haarspuelung|zahnpasta|zahncreme|zahnbuerste|\bdeo|rasier|wattepad|tampon|slipeinlage|windel|toilettenpapier|klopapier|kuechenrolle|taschentuech|spuelmittel|waschmittel|weichspueler|tragetasche|tragetuete|muellbeutel|alufolie|frischhaltefolie|backpapier|teelicht|kerze|batterie|feuchttuech|lotion|hand ?cream|foot ?cream|rasiergel|shaving|roll ?on\b|(?<!suess+stoff\s?)tabletten|nahrungsergaenzung|sauna|aufguss|frischhaltedose/;
 // Geflügel als Aufschnitt (Herta, Gutfried, kleine Packung in Scheiben) statt rohes Fleisch
 const POUL=/haehnchen|huhn|haehn|pute|puten|truthahn|gefluegel/,RAWCUT=/brust(?!aufschnitt)|schenkel|keule|fluegel|filet|schnitzel|geschnetzel|nugget|wings|ganz|minuten|innen|steak|spiess|gyros|doener|salat|suppe|pfanne|hack|bowl|curry/;
 function coldCut(nk,name){if(!POUL.test(nk)||/wiener|wuerstchen|frankfurter|bockwurst|bratwurst|nugget|knacker/.test(nk))return false;if(/aufschnitt|scheiben|hauchfein|herta|gutfried/.test(nk))return true;
@@ -445,7 +458,7 @@ const FEIN=[['maultaschen',/maultasch/,/supp|bruehe/,['fertiggericht','nudeln','
  ['sauerkraut',/sauerkraut|\bwein ?kraut/,/supp|eintopf|saft|salat/,FGK],['rotkohl',/rot ?(kohl|kraut)|blau ?kraut/,/salat/,FGK],['rosenkohl',/rosenkohl/,/pfanne|auflauf/,FGK],
  ['polenta',/polenta|mais ?griess/,null,['mehl','couscous','mais']],['griess',/griess|semolina/,/brei|pudding|kloess|noc?kerl|supp|traum|dessert/,['mehl','couscous']]];
 const fein=(id,name)=>{if(!id||!name)return id;const n=nameKey(name),T=FEIN.filter(([,re,no,von])=>von.includes(id)&&re.test(n)&&!(no&&no.test(n)));return T.length===1?T[0][0]:id};
-function matchInfo(name){const m=matchInfo0(name);if(m.id&&!m.learned)m.id=fein(m.id,name);return m}
+function matchInfo(name){const m=matchInfo0(name);if(m.id&&!m.learned)m.id=fein(m.id,bonExpand(name,ABBR));return m}
 function matchInfo0(name){
   const L=learnedOf(name);if(L)return{id:L.ing||null,score:L.ing?1:0,learned:true,loc:L.loc};
   const parts=String(name).split(','),m=matchCore(name);
@@ -454,28 +467,43 @@ function matchInfo0(name){
   return m}
 function matchCore(name){
   const cut=String(name).replace(NEG,' ').trim();if(cut)name=cut;
+  if(/\d\s?WL\b/.test(name))return{id:'nonfood',score:1};                    // „80WL“ = Waschladungen
+  const br=bonBrand(name);name=bonExpand(name,ABBR);
   const nk=nameKey(name);if(NFW.test(nk))return{id:'nonfood',score:1};
+  const pr=bonProtein(nk,sizeOf(name));if(pr)return{id:pr,score:1};
+  const bo=BONR.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(bo)return{id:bo[1],score:1};
+  const m=matchCore1(name,nk);
+  // Marke zählt, wenn sonst nichts sicher erkannt ist oder nur eine Sorte danebensteht („Almigh. Marille“)
+  if(br&&(!m.id||m.score<.75||(m.id!==br.id&&br.i===0&&BFLAV.has(m.id)&&!BFLAV.has(br.id)&&!(br.id==='nonfood'))))return{id:br.id,score:br.id==='nonfood'?1:.9};
+  return m}
+const BFLAV=new Set(['beeren','steinobst','kirschen','pfirsich','pflaumen','mango','ananas','granatapfel','apfel','birne','banane','orange','zitrone','exoten','obst_sonst','kraeuter','gewuerz']);
+function matchCore1(name,nk){
   const hd=HEAD.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(hd)return{id:hd[1],score:1};
   if(coldCut(nk,name))return{id:'aufschnitt',score:1};
   const m=matchRaw(name);if(VEG.test(nk)&&!/tafel|schoko|spaghetti|pizza|lasagne|suppe|eintopf|salat/.test(nk)&&(VEGW.test(nk)||m.id&&['fleisch','fisch'].includes(catOf(m.id))))return{id:'fleischersatz',score:1};
   return m}
 function matchRaw(name){
   name=String(name).replace(/\bgehackt\b|\bgeraspelt\b|\bgerieben\b|\bgemahlen\b/gi,' ');
-  const T=toks(name),line=' '+nameKey(name)+' ';
+  const T=toks(name),line=' '+nameKey(name)+' ',line0=' '+nameKey(name.split(',')[0])+' ';
   // Rang: frühere Wörter zuerst (auf dem Bon steht das Produkt vorn, Sorte/Geschmack dahinter), Abkürzungen zuletzt
-  T.forEach((t,i)=>t.rank=(t.abbr?50:0)+i);
+  T.forEach((t,i)=>t.rank=(t.abbr?500:0)+(t.wi??i)*10+(t.hy||0)+i/100);
   // auch benachbarte Teile zusammen prüfen: „Hä.Brustf.“ -> haebrustf
   const cand=T.slice();for(let i=0;i<T.length-1;i++)cand.push({t:T[i].t+T[i+1].t,abbr:T[i].abbr||T[i+1].abbr,pair:[T[i].t,T[i+1].t],rank:Math.min(T[i].rank,T[i+1].rank)});
   let best=null,bs=0,alt=null;
   for(const c of Object.values(K))for(const a of c.al){
-    let sc=0,rk=99,tk=null;
+    let sc=0,rk=9999,tk=null,tw=-1,th=0;
     if(a.includes(' ')){if(line.includes(' '+a+' ')){sc=1;rk=-1;tk=a}}
-    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank;tk=t.t}}
+    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank;tk=t.t;tw=(t.wi??99)*100-(t.hy||0);th=t.hy||0}}
     if(sc<=0)continue;
     // Gleichstand im selben Wort: längerer Begriff (Rucola > Cola). Zwischen Wörtern: Verarbeitetes schlägt rohes Obst/Gemüse (Baguette > Knoblauch), dann frühere Wortstelle
     const raw=RAW.has(c.cat)?1:0;
-    const better=!best||sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&(rk===best.rk?a.length>best.len:(raw<best.raw||(raw===best.raw&&rk<best.rk))));
-    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw,tk}}
+    // Getränk/Öl als Grundwort gewinnt auch hinten: „Haselnuss Likör“, „Appenzeller Bier“ – aber nicht als Beigabe („Thunfisch in Öl“)
+    // nur als Grundwort seines Worts (nicht „Saft-Kochschinken“) und nicht hinter dem Komma (Sorte: „Fruchtgummi, Saft Goldbären“)
+    const hl=HL.has(c.id)&&th===0&&line0.includes(' '+tk+' ')&&!new RegExp(' (in|im|mit|auf|aus|an|und) ([a-z]+ )?'+tk+' ').test(line)?1:0;
+    // Fleisch: Tierart vor allgemeinem Stück („Rinder Entrecôte-Braten“ bleibt Rind)
+    const meat=best&&c.cat==='fleisch'&&best.cat==='fleisch'&&tw!==best.tw&&(GENCUT.has(a)||GENCUT.has(best.a));
+    const better=!best||sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&(rk===best.rk?a.length>best.len:meat?tw<best.tw:(hl!==best.hl?hl>best.hl:(raw<best.raw||(raw===best.raw&&rk<best.rk)))));
+    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw,tk,hl,cat:c.cat,tw,a}}
     if(!FLAV.has(c.id)&&(!alt||sc>alt.sc+1e-9))alt={id:c.id,len:a.length,rk,raw,sc,tk};
   }
   // Geschmacksrichtung (Kräuter, Erdbeere, Paprika …) verliert gegen ein klares Grundwort: „Speisequark Kräuter“ ist Quark
@@ -785,7 +813,7 @@ const nAdd=(a,b,f=1)=>{for(let i=0;i<a.length;i++)a[i]+=(b[i]||0)*f;return a};
 const nOfIng=(ing,g)=>NUTR[ing]?nAdd(NZERO(),NUTR[ing],g/100):NZERO();
 // Getränke aus dem Vorrat: welche Getränke-Art ein Vorratseintrag ist (für Nährwerte und Glasgröße)
 function drinkOf(it){const n=nameKey(it.name);switch(it.ing){
-  case 'wasser':return'wasser';case 'milch':return /kakao|schoko/.test(n)?null:'milch';case 'pflanzendrink':return /soja/.test(n)?'sojadrink':'haferdrink';
+  case 'wasser':return'wasser';case 'milch':return /kakao|schoko/.test(n)?null:'milch';case 'proteindrink':return'proteindrink';case 'pflanzendrink':return /soja/.test(n)?'sojadrink':'haferdrink';
   case 'saft':return /schorle/.test(n)?'apfelschorle':/orange|o saft|blutorange/.test(n)?'orangensaft':'apfelsaft';
   case 'limo':return /eistee|ice ?tea/.test(n)?'eistee':/zero|light/.test(n)?'cola_zero':/cola/.test(n)?'cola':'limo';
   case 'bier':return /radler|alster/.test(n)?'radler':/alkoholfrei|\baf\b|0 0/.test(n)?'bier_af':/weizen|weiss/.test(n)?'weizen':'pils';
@@ -801,8 +829,10 @@ function drinkFrom(u,it,ml){const d=drinkOf(it),undo=snapshot(),old=clone(dlog);
   const left_=Math.max(0,toG(it)-ml),gone=left_<1;
   if(gone)items=items.filter(i=>i!==it);else{it.amt=roundU(fromG(left_,it.unit,it.ing),it.unit);
     if(d!=='wasser'&&!it.opened){const inf=markOpen(it);if(!inf){it.opened=today();if(it.loc!=='tk')it.loc='kuehl'}}}
-  save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});
+  save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfStock(it,d,ml)});
   const wasOpen=it.opened===today()&&!gone&&d!=='wasser';toast(gone?`${cleanName(it.name)} ausgetrunken`:wasOpen?`${cleanName(it.name)} offen → Kühlschrank`:`${cleanName(it.name)} −${ml} ml`,()=>{undo();dlog=old;saveH();renderDay()})}
+// Protein-Drinks unterscheiden sich stark: Werte von der Packung gehen vor, wenn sie per Barcode bekannt sind
+const nOfStock=(it,d,ml)=>{const u=it.nut;if(d!=='proteindrink'||!u||!(u.p>0))return nOfDrink(d,ml);const n=NZERO();n[NI.kcal]=(u.kcal||0)*ml/100;n[NI.p]=u.p*ml/100;n[NI.ch]=(u.ch||0)*ml/100;n[NI.f]=(u.f||0)*ml/100;return n};
 const nOfDrink=(d,ml)=>NUTR_DRINK[d]?nAdd(NZERO(),NUTR_DRINK[d],ml/100):NZERO();
 const rnd1=v=>Math.round(v*10)/10;
 const DRK=Object.fromEntries(DRINKS.map(d=>[d[0],d]));
@@ -816,6 +846,8 @@ const curU=()=>users.find(u=>u.id===hUid)||users[0]||null;
 const dayL=(u,d)=>((dlog[u]||{})[d]||[]);
 const shiftD=(iso,n)=>{const d=pd(iso);d.setDate(d.getDate()+n);return ds(d)};
 const PALS=[[1.4,'Vorwiegend sitzend','Büro, wenig Bewegung in der Freizeit'],[1.6,'Teils sitzend, teils gehend/stehend','z. B. Studium, Labor, Fahrer'],[1.8,'Überwiegend gehend/stehend','z. B. Verkauf, Handwerk, Gastronomie'],[2.0,'Körperlich anstrengend','z. B. Bau, Landwirtschaft, Leistungssport']];
+// Eiweißziel in g je kg Körpergewicht; 0 = DGE-Empfehlung (0,8, ab 65 Jahren 1,0)
+const PKS=[[0,'Standard (DGE)'],[1.2,'Sportlich · 1,2 g/kg'],[1.6,'Muskelaufbau · 1,6 g/kg'],[2,'Sehr viel · 2,0 g/kg']];
 const PLANS=[[0,'Gewicht halten'],[250,'Leicht abnehmen (−250 kcal/Tag)'],[500,'Abnehmen (−500 kcal/Tag)'],[750,'Stärker abnehmen (−750 kcal/Tag)'],[-300,'Zunehmen (+300 kcal/Tag)']];
 function bmrOf(u){const v=u.sex==='m'?(0.047*u.kg+1.009-0.01452*u.age+3.21)*239:(0.047*u.kg-0.01452*u.age+3.21)*239;return Math.round(v)}
 const bmiOf=u=>u.kg/((u.cm/100)**2);
@@ -825,7 +857,7 @@ function goals(u){
   const kcal=Math.max(bmr,Math.round((tee-plan)/10)*10);          // nie unter den Grundumsatz
   const m=u.sex==='m',old=u.age>=65;
   return{bmr,tee,kcal,plan,pal,
-    p:Math.round(u.kg*(old?1.0:0.8)),fib:30,drink:1500,salt:6,sugar:Math.round(kcal*0.10/4),f:Math.round(kcal*0.30/9),sfa:Math.round(kcal*0.10/9),ch:Math.round(kcal*0.50/4),
+    p:Math.round(u.kg*(u.pk||(old?1.0:0.8))),fib:30,drink:1500,salt:6,sugar:Math.round(kcal*0.10/4),f:Math.round(kcal*0.30/9),sfa:Math.round(kcal*0.10/9),ch:Math.round(kcal*0.50/4),
     // Vitamine & Mineralstoffe je Tag (DGE/ÖGE 2025, Erwachsene 25–64)
     ref:{vita:m?850:700,vitd:20,vite:8,vitk:m?70:60,vitc:m?110:95,b1:m?1.2:1.0,b2:m?1.4:1.1,nia:m?15:12,b6:m?1600:1400,fol:300,b12:4,
       ca:1000,k:4000,mg:m?350:300,phos:550,fe:m?11:(u.age>=51?14:16),zn:m?14:8,iod:150}}}
@@ -876,6 +908,7 @@ function renderHeute(){
     <div class="hk"><div><b>${fmtN(kc)}</b><span> / ${G.kcal.toLocaleString('de-DE')} kcal</span></div><div class="hrest ${rest<0?'over':''}">${rest>=0?'noch '+Math.round(rest).toLocaleString('de-DE'):Math.round(-rest).toLocaleString('de-DE')+' drüber'}</div></div>
     ${bar(kc,G.kcal,cls)}
   </div>
+  ${isT?protHtml(G,n,rest):''}
   <div class="row2 hadd"><button class="pri big" id="hAdd">${icon('plus')} Essen</button><button class="sec big" id="hFree">${icon('pot')} Restaurant</button></div>
   ${L.length?'<h3>Eingetragen</h3>':''}<div class="hlist">${L.length?L.map(e=>`<div class="he"><span class="hn">${esc(e.name)}<small>${esc([e.t,e.desc].filter(Boolean).join(' · '))}</small></span><span class="hkc">${Math.round(e.n[NI.kcal])} kcal</span><button class="sec mini" data-hx="${e.id}" aria-label="Eintrag löschen">×</button></div>`).join(''):''}</div>
   <div class="hcard">
@@ -904,7 +937,50 @@ function weekHtml(u,G){
   <p class="note">${logged.length?`Diese Woche (${logged.length} ${logged.length===1?'Tag':'Tage'} eingetragen): ${Math.round(sum).toLocaleString('de-DE')} von ${goal.toLocaleString('de-DE')} kcal Ziel. Gegenüber dem Bedarf ${bal<=0?'ein Defizit':'ein Überschuss'} von ${Math.abs(Math.round(bal)).toLocaleString('de-DE')} kcal ≈ ${(Math.abs(bal)/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg ${bal<=0?'weniger':'mehr'}.`:'Diese Woche ist noch nichts eingetragen.'}</p>`}
 function addEntry(u,e){if(e.rid&&e.kind==='recipe')tasteEv(e.rid,'k');e.id=Math.random().toString(36).slice(2,9);if(!e.t){const d=new Date();e.t=hDate===today()?String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'';}
   dlog[u]=dlog[u]||{};(dlog[u][hDate]=dlog[u][hDate]||[]).push(e);saveH();renderDay()}
+// Eiweiß-Rechner: was heute noch fehlt, verteilt auf die restlichen Mahlzeiten, dazu passende Rezepte aus dem Vorrat
+function protHtml(G,n,restK){
+  const have=n[NI.p],rest=Math.round(G.p-have);
+  const sh=load('kk-shake',{g:30,liq:'milch',ml:300}),shP=Math.round(shakeN(sh.g,sh.liq,sh.ml)[NI.p]),shB=`<button class="sec mini" id="hShake">${icon('plus','sm')} Shake · ${shP} g</button>`;
+  if(rest<=0)return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">geschafft</div></div>${bar(have,G.p,'green')}<div class="row2">${shB}</div></div>`;
+  const h=new Date().getHours(),meals=h<10?3:h<15?2:1,per=Math.ceil(rest/meals),MAXM=60; // mehr als ~60 g in einer Mahlzeit ist kaum realistisch
+  const kMax=restK>200?restK/meals*1.3:Infinity;
+  const want=Math.min(per,MAXM),C=R.map(viewR).filter(Boolean).map(r=>evalR(r,1)).filter(e=>missN(e)<=1&&e.have.length&&e.p>0&&e.kcal<=kMax)
+    .sort((a,b)=>Math.min(b.p,want)-Math.min(a.p,want)||missN(a)-missN(b)||b.p/Math.max(b.kcal,1)-a.p/Math.max(a.kcal,1)).slice(0,3);
+  return`<div class="hcard prot"><div class="hk"><div><b>${fmtN(have)}</b><span> / ${G.p} g Eiweiß</span></div><div class="hrest">noch ${rest} g</div></div>
+    ${bar(have,G.p,have>=G.p*0.6?'orange':'')}
+    ${per>MAXM?'':`<p class="mute">≈ ${per} g pro Mahlzeit${meals>1?` · ${meals} Mahlzeiten`:''}</p>`}
+    ${C.length?`<div class="lbl">Passt dazu aus dem Vorrat</div>${C.map(e=>`<button class="gsi" data-pr="${e.r.id}"><span>${esc(e.r.name)}<small>${e.p} g Eiweiß · ${e.kcal} kcal pro Portion${missN(e)?' · 1 Zutat fehlt':''}</small></span></button>`).join('')}`:''}
+    <div class="row2">${shB}<button class="sec mini" id="hProtAll">Alle eiweißreichen Rezepte</button></div></div>`}
+// Eiweißshake: Pulver (Werte von der Packung, wenn sie im Vorrat erfasst ist) + Flüssigkeit; zählt auch als Getränk
+const SH_LQ=[['wasser','Wasser'],['milch','Milch'],['haferdrink','Haferdrink'],['sojadrink','Sojadrink']];
+const shakePw=()=>items.filter(i=>i.ing==='proteinpulver'&&i.amt>0).sort((a,b)=>left(a.exp)-left(b.exp))[0];
+function shakeN(g,liq,ml){const pw=shakePw(),u=pw&&pw.nut&&pw.nut.p>0?pw.nut:null;let n;
+  if(u){n=NZERO();n[NI.kcal]=(u.kcal||0)*g/100;n[NI.p]=u.p*g/100;n[NI.ch]=(u.ch||0)*g/100;n[NI.f]=(u.f||0)*g/100}else n=nOfIng('proteinpulver',g);
+  return nAdd(n,nOfDrink(liq,ml))}
+function shakeDlg(u){
+  const S=load('kk-shake',{g:30,liq:'milch',ml:300}),pw=shakePw();let liq=S.liq;
+  openD(`<h2>Eiweißshake</h2>
+  <p class="note">${pw?'Pulver aus dem Vorrat: '+esc(cleanName(pw.name))+(pw.nut&&pw.nut.p>0?' · '+fmtN(pw.nut.p)+' g Eiweiß je 100 g':''):'Kein Proteinpulver im Vorrat – gerechnet wird mit typischen Werten.'}</p>
+  <div class="grid2"><label class="fl">Pulver (g)<input id="shG" type="number" inputmode="decimal" value="${S.g}"></label><label class="fl">Flüssigkeit (ml)<input id="shM" type="number" inputmode="numeric" value="${S.ml}"></label></div>
+  <div class="chips wrapc" id="shL">${SH_LQ.map(([v,t])=>`<button class="chip" data-l="${v}" aria-pressed="${liq===v}">${t}</button>`).join('')}</div>
+  <p class="hk" id="shInfo"></p>
+  <div class="row"><button class="pri" id="shOk">Eintragen</button><button class="sec" data-close>Abbrechen</button></div>`);
+  const val=()=>({g:pNum($('#shG').value)||0,ml:Math.round(pNum($('#shM').value)||0)});
+  const info=()=>{const{g,ml}=val(),n=shakeN(g,liq,ml);$('#shInfo').innerHTML=`<b>${fmtN(n[NI.p])} g</b><span> Eiweiß · ${Math.round(n[NI.kcal])} kcal</span>`};
+  $('#shL').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;liq=b.dataset.l;$$('#shL .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.l===liq));info()};
+  $('#shG').oninput=info;$('#shM').oninput=info;info();
+  $('#shOk').onclick=()=>{const{g,ml}=val();if(!g){toast('Wie viel Pulver?');return}
+    store('kk-shake',{g,liq,ml});const n=shakeN(g,liq,ml),undo=snapshot(),old=clone(dlog);
+    // aus dem Vorrat nehmen: Pulver und – falls da – Milch/Pflanzendrink
+    if(pw)consume('proteinpulver',g);
+    const lst=liq!=='wasser'&&ml>0&&drinkStock().find(it=>drinkOf(it)===liq);if(lst)consume(lst.ing,ml);
+    if(pw||lst)save();closeD();
+    addEntry(u.id,{kind:'drink',name:'Eiweißshake',desc:`${fmtN(g)} g Pulver${ml?` + ${ml} ml ${SH_LQ.find(x=>x[0]===liq)[1]}`:''}`,amt:ml,drink:liq,n});
+    toast('Eiweißshake eingetragen',()=>{undo();dlog=old;saveH();renderDay()})}}
 function bindHeute(u,G){
+  $$('[data-pr]').forEach(b=>b.onclick=()=>openR(b.dataset.pr,1));
+  {const b=$('#hShake');if(b)b.onclick=()=>shakeDlg(u)}
+  {const b=$('#hProtAll');if(b)b.onclick=()=>{fSort='protein';fMiss=9;show('rez');renderRez()}}
   $('#hPrev').onclick=()=>{hDate=shiftD(hDate,-1);renderDay()};
   $('#hNext').onclick=()=>{if(hDate<today()){hDate=shiftD(hDate,1);renderDay()}};
   const tb=$('#hToday');if(tb)tb.onclick=()=>{hDate=today();renderDay()};
@@ -933,14 +1009,16 @@ function userDlg(u){
   <label class="fl">Lebensmittel hinzufügen<input id="uNo" placeholder="z. B. Ei, Kokos, Koriander" enterkeyhint="done"></label>
   <p class="note">Kein Allergieschutz – bei Allergien selbst die Zutatenliste prüfen.</p>
   ${n?`<div class="lbl">Ziel</div><div class="opts" id="uPl">${PLANS.map(([v,t])=>`<button class="opt" data-pl="${v}" aria-pressed="${(u.plan||0)===v}"><b>${t}</b></button>`).join('')}</div>`:''}
+  <div class="lbl">Eiweißziel</div><div class="opts" id="uPk">${PKS.map(([v,t])=>`<button class="opt" data-pk="${v}" aria-pressed="${(u.pk||0)===v}"><b>${t}</b></button>`).join('')}</div>
   <div class="hcard" id="uCalc"></div>
   <div class="row"><button class="pri" id="uSave">${n?'Anlegen':'Speichern'}</button>${n?'':'<button class="sec" id="uDel">Person löschen</button>'}<button class="sec" data-close>Abbrechen</button></div>`);
-  let sex=u.sex,pal=u.pal,plan=u.plan||0,no=[...(u.no||[])];
-  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:n?pNum($('#uK').value)||70:u.kg,pal,sport:$('#uSp').checked,plan,no});
+  let sex=u.sex,pal=u.pal,plan=u.plan||0,pk=u.pk||0,no=[...(u.no||[])];
+  const cur=()=>({...u,name:$('#uN').value.trim(),sex,age:+$('#uA').value||30,cm:+$('#uC').value||170,kg:n?pNum($('#uK').value)||70:u.kg,pal,sport:$('#uSp').checked,plan,pk,no});
   const calc=()=>{const x=cur(),G=goals(x),bmi=bmiOf(x);
     $('#uCalc').innerHTML=`<p><b>Grundumsatz:</b> ${G.bmr.toLocaleString('de-DE')} kcal · <b>Bedarf:</b> ${G.tee.toLocaleString('de-DE')} kcal (PAL ${String(G.pal.toFixed(1)).replace('.',',')})</p>
     <p><b>Tagesziel:</b> ${G.kcal.toLocaleString('de-DE')} kcal · <b>Woche:</b> ${(G.kcal*7).toLocaleString('de-DE')} kcal${G.plan?` · etwa ${(Math.abs(G.tee-G.kcal)*7/7000).toLocaleString('de-DE',{maximumFractionDigits:2})} kg pro Woche ${G.plan>0?'weniger':'mehr'}`:''}</p>
-    <p><b>Eiweiß:</b> mind. ${G.p} g (${x.age>=65?'1,0':'0,8'} g je kg) · <b>Ballaststoffe:</b> mind. 30 g · <b>Trinken:</b> ca. 1,5 l</p>
+    <p><b>Eiweiß:</b> mind. ${G.p} g (${String(x.pk||(x.age>=65?1:0.8)).replace('.',',')} g je kg) · <b>Ballaststoffe:</b> mind. 30 g · <b>Trinken:</b> ca. 1,5 l</p>
+    ${pk>=1.6?'<p class="note">Mehr als etwa 2 g je kg bringt keinen zusätzlichen Nutzen. Bei Nierenerkrankungen das Eiweißziel bitte ärztlich abklären.</p>':''}
     ${plan>0&&bmi<18.5?'<p class="warnline">BMI unter 18,5: Die App rechnet hier ohne Defizit. Sprich eine Gewichtsabnahme bitte mit einer Ärztin oder einem Arzt ab.</p>':''}
     ${G.tee-plan<G.bmr&&plan>0?'<p class="warnline">Das Ziel würde unter den Grundumsatz fallen – die App setzt es deshalb auf den Grundumsatz.</p>':''}
     <p class="note">Berechnung nach den Richtwerten der Deutschen Gesellschaft für Ernährung (DGE). ${x.age<25||x.age>=65?'Für dein Alter weichen einzelne DGE-Werte leicht ab.':''}</p>`};
@@ -948,6 +1026,7 @@ function userDlg(u){
   ['#uN','#uA','#uC','#uK','#uSp'].forEach(s=>{if($(s))$(s).oninput=calc});$('#uSp').onchange=calc;
   $('#uS').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sex=b.dataset.s;$$('#uS .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===sex));calc()};
   $('#uP').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pal=+b.dataset.p;$$('#uP .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.p===pal));calc()};
+  $('#uPk').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;pk=+b.dataset.pk;$$('#uPk .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pk===pk));calc()};
   if(n)$('#uPl').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;plan=+b.dataset.pl;$$('#uPl .opt').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.pl===plan));calc()};
   const drawNo=()=>{$('#uNoL').innerHTML=no.map(k=>`<button type="button" class="chip nochip" data-n="${esc(k)}" aria-label="${esc(noName(k))} entfernen">${esc(noName(k))} ${icon('x','sm')}</button>`).join('')+NO_QUICK.filter(g=>!no.includes('g:'+g)).map(g=>`<button type="button" class="chip dim" data-a="g:${g}">+ ${esc(NO_GRP[g].n)}</button>`).join('')};
   const addNo=k=>{if(k&&!no.includes(k))no.push(k);drawNo()};drawNo();
@@ -1100,7 +1179,7 @@ const BASES=[['nudeln','Nudeln',r=>r.ings.some(x=>(x.id==='nudeln'||x.id==='tort
   ['salat','Salate',r=>/salat|bowl/i.test(r.name)],
   ['ofen','Aus dem Ofen',r=>/ofen|auflauf|gratin|lasagne|überbacken|gebacken|blech|muffins/i.test(r.name)],
   ['suess','Süßes',r=>/pfannkuchen|pancake|kaiserschmarrn|milchreis|pudding|porridge|bananenbrot|french toast|obstsalat|joghurt|müsli|quark|bowl/i.test(r.name)]];
-let fBase=[],fTime=0;
+let fBase=[],fTime=0,fProt=0;
 const nq=s=>norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 // Suche: jedes Wort muss im Rezeptnamen, in einer Zutat (auch deren Suchbegriffen) oder in den Schritten vorkommen
 const RHAY={};
@@ -1351,18 +1430,18 @@ function renderRez(){
   const pre=R.map(viewR).filter(r=>r&&fNowOk(r));
   const M=mealCur();$('#fMealB').innerHTML=Object.entries(MEALS).map(([k,v])=>`<button data-me="${k}" aria-selected="${M===k}" role="tab">${v[0]}</button>`).join('');
   const fehlt=missN;
-  const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
+  const by={ablauf:(a,b)=>b.score-a.score,protein:(a,b)=>b.p-a.p||b.score-a.score,pdichte:(a,b)=>b.p/Math.max(b.kcal,1)-a.p/Math.max(a.kcal,1)||b.p-a.p,kcal:(a,b)=>a.kcal-b.kcal,zeit:(a,b)=>a.r.min-b.r.min,sterne:(a,b)=>starOf(b.r.id)-starOf(a.r.id)||b.score-a.score,
     preis:(a,b)=>rPrice(a.r).e-rPrice(b.r).e||b.score-a.score,
     budget:(a,b)=>{const pm=perMeal()||9e9,oa=rPrice(a.r).e<=pm,ob=rPrice(b.r).e<=pm;return (ob-oa)||(nutriFit(b.r)+b.score/200)-(nutriFit(a.r)+a.score/200)}};
   daySync();rSug=!fQ.trim()&&!fOwn&&!fIng;const pins=rSug?pinL.map(id=>R.find(r=>r.id===id)).filter(Boolean):[],gap=rSug&&typeof weekGap==='function'?weekGap():null;
   let L,near=false,all,every=null,hitN=0;
   if(fQ.trim()){ // Suche: alle passenden Rezepte, auch wenn nichts davon im Vorrat ist
-    all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e}).filter(e=>fehlt(e)<=fMiss);hitN=all.length;
+    all=pre.map(r=>({r,m:matchR(r,fQ)})).filter(x=>x.m>0).map(x=>{const e=evalR(x.r,portions);e.m=x.m;return e}).filter(e=>fehlt(e)<=fMiss&&e.p>=fProt);hitN=all.length;
     L=all.sort((a,b)=>b.m-a.m||fehlt(a)-fehlt(b)||by[fSort](a,b));
   }else{
     // „Meine“ und „Rezepte mit …“ zeigen alles, sonst zählt die Tageszeit
     const anyT=fOwn||fIng;
-    all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0);hitN=all.filter(e=>fehlt(e)<=fMiss).length;
+    all=pre.map(r=>evalR(r,portions)).filter(e=>fOwn||e.have.length>0);for(const e of all)e.mr=anyT?0:mealRank(e.r,M);all=all.filter(e=>e.mr>=0&&e.p>=fProt);hitN=all.filter(e=>fehlt(e)<=fMiss).length;
     if(rSug){all=all.filter(e=>!isPin(e.r.id));for(const e of all)e.ds=dayScore(e,gap);every=all;all=all.filter(e=>!isSkip(e.r.id))}
     L=all.filter(e=>fehlt(e)<=fMiss);
     // weggewischt, bis kaum noch etwas übrig ist: die nächstbesten Rezepte rücken nach
@@ -1378,7 +1457,7 @@ function renderRez(){
   const full=L;let cut=0;if(rSug&&grp&&fSort==='ablauf'&&!mealAll){const c=[0,0,0],n=L.length;L=L.filter(e=>c[gi(e)]++<DAYCAP[gi(e)]);cut=n-L.length}
   else if(far.length>10&&!mealAll&&!fOwn){cut=far.length-8;L=L.slice(0,L.length-cut)}
   if(rSug){ // jede Kachel ist ein Platz, an dem man blättern kann; die Plätze bleiben, bis sich Vorrat, Filter oder Tag ändern
-    const key=JSON.stringify([today(),M,fSort,fMiss,fStar,fWho,mealAll,fDiets,fBase,fTime,fGF,portions,[...noSet().ids],noSet().txt,near,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]);
+    const key=JSON.stringify([today(),M,fSort,fMiss,fStar,fProt,fWho,mealAll,fDiets,fBase,fTime,fGF,portions,[...noSet().ids],noSet().txt,near,items.map(i=>[i.ing,i.amt,i.unit,i.exp,i.var,i.cookOk])]);
     slP={E:new Map(every.map(e=>[e.r.id,e])),top:topL,full:[...full,...every.filter(e=>!full.includes(e)).sort((a,b)=>fehlt(a)-fehlt(b)||b.ds-a.ds)],wann:MEALS[M][2],grp};
     if(!slots||slotKey!==key){slotKey=key;slots=[...(tid?[{t:1,g:-1,h:[tid],i:0}]:[]),...L.map(e=>({g:gi(e),h:[e.r.id],i:0}))]}
     else slots=slots.filter(s=>{if(slP.E.has(slId(s)))return true;s.h=s.h.filter(x=>slP.E.has(x));s.i=0;const n=slPick(s);if(!n)return false;s.h=[n];return true});
@@ -1394,12 +1473,12 @@ function chips(el,opts,get,set){if(!el)return; // Filterfenster zu: nichts zu ze
   el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;set(isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v);chips(el,opts,get,set);renderRez()};
 }
 // ---- Filter: „Jetzt“ gilt bis zum Neustart, „Immer“ bleibt gespeichert. Ein Fenster, und jede aktive Wahl steht als Chip über der Liste. ----
-const F_SORT=[['ablauf','Läuft bald ab'],['protein','Viel Eiweiß'],['kcal','Wenig kcal'],['zeit','Schnell'],['sterne','Beste Sterne'],['preis','Günstig'],['budget','Bestes fürs Budget']],
-  F_MISS=[[9,'Egal'],[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen']],F_TIME=[[0,'Egal'],[15,'bis 15 Min.'],[30,'bis 30 Min.'],[45,'bis 45 Min.']],F_STAR=[[0,'Egal'],[3,'ab 3 ★'],[4,'ab 4 ★'],[5,'5 ★'],[-1,'noch ohne']];
+const F_SORT=[['ablauf','Läuft bald ab'],['protein','Viel Eiweiß'],['pdichte','Eiweiß je kcal'],['kcal','Wenig kcal'],['zeit','Schnell'],['sterne','Beste Sterne'],['preis','Günstig'],['budget','Bestes fürs Budget']],
+  F_MISS=[[9,'Egal'],[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen']],F_TIME=[[0,'Egal'],[15,'bis 15 Min.'],[30,'bis 30 Min.'],[45,'bis 45 Min.']],F_PROT=[[0,'Egal'],[20,'ab 20 g'],[30,'ab 30 g'],[40,'ab 40 g']],F_STAR=[[0,'Egal'],[3,'ab 3 ★'],[4,'ab 4 ★'],[5,'5 ★'],[-1,'noch ohne']];
 const fTxt=(L,v)=>(L.find(x=>x[0]===v)||[0,''])[1],noTxt=u=>'ohne '+u.no.slice(0,3).map(noName).join(', ')+(u.no.length>3?' …':'');
 const fNowOk=r=>(!fOwn||r.own)&&(!fBase.length||fBase.some(b=>BASES.find(x=>x[0]===b)[2](r)))&&(!fTime||r.min<=fTime)&&(!fStar||(fStar<0?!starOf(r.id):starOf(r.id)>=fStar))&&(!fIng||r.ings.some(x=>src(x.id).id===fIng||x.id===fIng));
 // Aktive Filter als [Art, Wert, Text]
-function fNow(){const w=users.find(u=>u.id===fWho);return[...(fIng?[['ing','','mit '+K[fIng].name]]:[]),...(fOwn?[['own','','Meine']]:[]),...(fMiss!==9?[['miss',9,fTxt(F_MISS,fMiss)]]:[]),...(fTime?[['time',0,fTxt(F_TIME,fTime)]]:[]),
+function fNow(){const w=users.find(u=>u.id===fWho);return[...(fIng?[['ing','','mit '+K[fIng].name]]:[]),...(fOwn?[['own','','Meine']]:[]),...(fMiss!==9?[['miss',9,fTxt(F_MISS,fMiss)]]:[]),...(fTime?[['time',0,fTxt(F_TIME,fTime)]]:[]),...(fProt?[['prot',0,'Eiweiß '+fTxt(F_PROT,fProt)]]:[]),
   ...fBase.map(b=>['base',b,fTxt(BASES,b)]),...(fStar?[['star',0,(fStar<0?'ohne Sterne':fTxt(F_STAR,fStar))+(w?' '+w.name:'')]]:[])]}
 function fAlw(){return[...fDiets.map(d=>['diet',d,DIET_NAME[d]]),...(fGF?[['gf','','Glutenfrei']]:[]),...noUsers().filter(u=>!noOff.includes(u.id)).map(u=>['no',u.id,u.name+': '+noTxt(u)])]}
 function fSet(k,v){
@@ -1407,12 +1486,12 @@ function fSet(k,v){
   if(k==='gf')return setGF(!fGF);
   if(k==='no'){noOff=noOff.includes(v)?noOff.filter(x=>x!==v):[...noOff,v];store('kk-nooff',noOff);return noChanged()}
   if(k==='sort'){if(v==='budget'&&!budget)return fBudget();fSort=v}
-  else if(k==='ing')fIng=null;else if(k==='own')fOwn=!fOwn;else if(k==='miss')fMiss=+v;else if(k==='time')fTime=+v;else if(k==='star')fStar=+v;else if(k==='who')fWho=v;
+  else if(k==='ing')fIng=null;else if(k==='own')fOwn=!fOwn;else if(k==='miss')fMiss=+v;else if(k==='time')fTime=+v;else if(k==='prot')fProt=+v;else if(k==='star')fStar=+v;else if(k==='who')fWho=v;
   else if(k==='base')fBase=!v?[]:fBase.includes(v)?fBase.filter(x=>x!==v):[...fBase,v];
   renderRez()}
 // Nach Budget sortieren geht erst mit gespeichertem Budget; beim Abbrechen bleibt die alte Sortierung
 function fBudget(){budgetDlg(()=>{if(budget){fSort='budget';renderRez()}})}
-function fReset(meal){fIng=null;fOwn=false;fMiss=9;fTime=0;fBase=[];fStar=0;fWho='';if(meal)fMeal='alle';renderRez()}
+function fReset(meal){fIng=null;fOwn=false;fMiss=9;fTime=0;fProt=0;fBase=[];fStar=0;fWho='';if(meal)fMeal='alle';renderRez()}
 let fHitN=0;
 function drawFlt(n){fHitN=n;const N=fNow(),b=$('#fN');b.textContent=N.length;b.classList.toggle('hide',!N.length);$('#fBtn').setAttribute('aria-label',N.length?`Filter, ${N.length} aktiv`:'Filter');
   $('#fAct').innerHTML=[...N.map(x=>[x,'']),...fAlw().map(x=>[x,' im'])].map(([[k,v,t],c])=>`<button class="fa${c}" data-f="${k}" data-v="${esc(String(v))}" aria-label="${esc(t)} entfernen"><span>${esc(t)}</span>${icon('x','sm')}</button>`).join('');
@@ -1423,7 +1502,7 @@ $('#fAct').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;const{f
 function fltDlg(){const sec=(t,id,c='')=>`<div class="lbl">${t}</div><div class="chips wrapc${c}" id="${id}" role="group" aria-label="${t}"></div>`;
   openD(`<h2>Filter</h2><div id="fWin">
   <h3>Sortieren</h3><div class="fgrp"><div class="chips wrapc" id="fSort" role="group" aria-label="Sortieren"></div></div>
-  <h3>Jetzt <small>bis zum Neustart</small></h3><div class="fgrp">${sec('Was da sein muss','fMiss')}${sec('Dauer','fTime')}${sec('Grundlage','fBase')}${sec('Sterne','fStar')}<div class="chips wrapc" id="fWho" role="group" aria-label="Sterne von"></div><div id="fOwnW">${sec('Eigene','fOwn')}</div></div>
+  <h3>Jetzt <small>bis zum Neustart</small></h3><div class="fgrp">${sec('Was da sein muss','fMiss')}${sec('Dauer','fTime')}${sec('Eiweiß pro Portion','fProt')}${sec('Grundlage','fBase')}${sec('Sterne','fStar')}<div class="chips wrapc" id="fWho" role="group" aria-label="Sterne von"></div><div id="fOwnW">${sec('Eigene','fOwn')}</div></div>
   <h3>Immer <small>bleibt gespeichert</small></h3><div class="fgrp">${sec('Ernährung','fDiet')}<div id="fNo"></div></div>
   </div><div class="ffoot"><button class="sec" id="fRst">Zurücksetzen</button><button class="pri" id="fShow" data-close></button></div>`);
   $('#fWin').onclick=e=>{const b=e.target.closest('[data-f]');if(b)fSet(b.dataset.f,b.dataset.v)};
@@ -1431,7 +1510,7 @@ function fltDlg(){const sec=(t,id,c='')=>`<div class="lbl">${t}</div><div class=
 function fDraw(){if(!$('#fWin')||$('#dlg').classList.contains('hide'))return;
   const a=document.activeElement,q=a&&a.dataset&&a.dataset.f&&$('#fWin').contains(a)?`#fWin [data-f="${a.dataset.f}"][data-v="${a.dataset.v}"]`:'';
   const put=(id,k,L,on)=>$(id).innerHTML=L.map(([v,t])=>`<button class="chip" data-f="${k}" data-v="${esc(String(v))}" aria-pressed="${on(v)}">${esc(t)}</button>`).join('');
-  put('#fSort','sort',F_SORT,v=>fSort===v);put('#fMiss','miss',F_MISS,v=>fMiss===v);put('#fTime','time',F_TIME,v=>fTime===v);
+  put('#fSort','sort',F_SORT,v=>fSort===v);put('#fMiss','miss',F_MISS,v=>fMiss===v);put('#fTime','time',F_TIME,v=>fTime===v);put('#fProt','prot',F_PROT,v=>fProt===v);
   put('#fBase','base',[['','Alle'],...BASES],v=>v?fBase.includes(v):!fBase.length);put('#fStar','star',F_STAR,v=>fStar===v);
   $('#fWho').classList.toggle('hide',!fStar||users.length<2);put('#fWho','who',[['','Zusammen'],...users.map(u=>[u.id,u.name])],v=>fWho===v);
   $('#fOwnW').classList.toggle('hide',!own.length);put('#fOwn','own',[['','Meine '+own.length]],()=>fOwn);
@@ -1589,6 +1668,7 @@ function openR(id,P){tasteEv(id,'o');
       <span class="li-s t-${c}">${S.inc?'im '+esc(cleanName(S.vName))+' ✓':g>0?(S.sub?esc(S.vr?cleanName(S.vName):K[S.id].name)+' ':g<need*.9&&!x.opt?'nur ':'')+fmtAmt(g,'g')+(alt?' · abgelaufen':'')+(vp?' · verplant':c==='green'?' ✓':''):x.opt?'':'fehlt'}</span></li>`}).join('')+(r.repl||[]).map(o=>`<li><i class="fi"></i><span class="li-n">${esc(o.txt)} <span class="mute">statt ${esc(K[o.id].name)}</span></span><span class="li-s"></span></li>`).join('')
     +(r.extra||[]).map(x=>`<li class="${x.opt?'liopt':''}">${fKey(null,x.n)?fi(fKey(null,x.n)):'<i class="fi"></i>'}<span class="li-n"><b>${qLab(qS(x,f),x.q.unit)}</b> ${esc(x.n)}${x.opt?' <span class="mute">optional</span>':''}</span><span class="li-s t-${hasX(x)?'green':'red'}">${hasX(x)?'da ✓':x.opt?'':'fehlt'}</span></li>`).join('');
   const missing=[...r.ings.filter(x=>!x.opt&&miss1(x)),...missX(r)];
+  const allBuy=[...r.ings.filter(x=>!x.opt),...(r.extra||[]).filter(x=>!x.opt)];
   openD(`<h2>${esc(r.name)}</h2>
   <div class="meta">${icon('clock','sm')} ${r.min} Min. ${BREAKFAST_R.has(r.name)?'<span>·</span> Frühstück':''}${dietTag(r)}</div>
   <div class="rstw">${starRow(r.id)}${daysAgo(r.id)!=null?`<span class="note">Zuletzt ${agoTxt(daysAgo(r.id))}${(rate[r.id]||{}).n>1?' · '+rate[r.id].n+'× gekocht':''}</span>`:''}</div>
@@ -1604,16 +1684,24 @@ function openR(id,P){tasteEv(id,'o');
   ${r.staples?`<p class="spice"><span>+ ${esc(scaleTxt(r.staples,f))}${swTxt(r)?` <span class="mute">(${esc(swTxt(r))})</span>`:''}</span></p>`:''}
   ${r.steps.length?`<h3>So geht's</h3><ol class="steps">${r.steps.map(s=>{const ns=noStep(r,s);return`<li>${esc(scaleTxt(s,f))}${ns.length?` <span class="mute">(${esc(ns.join('; '))})</span>`:''}</li>`}).join('')}</ol>`:''}
   <div class="row">${r.steps.length?`<button class="pri" id="cookM">${icon('pot','sm')} Kochmodus</button>`:''}</div>
-  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${missing.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length} einkaufen</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
+  <div class="acts"><button class="sec" id="cook">${icon('check')}Gekocht</button><button class="sec" id="eat">${icon('users')}Gegessen</button><button class="sec${isSav(id)?' on':''}" id="savB">${icon('save')}${isSav(id)?'Gespeichert':'Speichern'}</button>${allBuy.length?`<button class="sec" id="toShop">${icon('cart')}${missing.length?missing.length+' einkaufen':'Alle einkaufen'}</button>`:''}${r0.own?`<button class="sec" id="ownE">${icon('edit')}Ändern</button>`:''}</div>`);
   $('#dpM').onclick=()=>openR(id,Math.max(1,P-1));$('#dpP').onclick=()=>openR(id,Math.min(12,P+1));
   $('#cook').onclick=()=>cookDlg(r,P,per=>finishDlg(r,P,per));$('#eat').onclick=()=>eatDlg(r,P);
   $('#savB').onclick=()=>{togPS('sav',id);const b=$('#savB');if(b){b.classList.toggle('on',isSav(id));b.innerHTML=icon('save')+(isSav(id)?'Gespeichert':'Speichern')}};
   if(r0.own)$('#ownE').onclick=()=>ownDlg(r0.id);
   if(r.steps.length)$('#cookM').onclick=()=>{closeD();if(typeof cookMode==='function')cookMode(r,P)};
-  if(missing.length)$('#toShop').onclick=()=>{
-    // dasselbe Rezept mit weniger Portionen: was jetzt reicht, fällt wieder weg
-    const k='r:'+id;shop=shop.filter(s=>{if(s.done||!s.q||!s.q[k]||missing.some(x=>x.id?x.id===s.ing:nameKey(x.n)===nameKey(s.name)))return true;s.q={...s.q};delete s.q[k];if(Object.keys(s.q).length)return true;delete s.q;return!!s.m});
-    const n=addShop(missing.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r,x.id?gx(x,f)-short(x):0),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste')};
+  // Einkaufen: fehlt nur ein Teil, wird gefragt – nur die fehlenden (abzüglich Vorrat) oder alle Zutaten in voller Rezeptmenge
+  const toList=(L,full,back)=>{
+    // dasselbe Rezept noch einmal: was jetzt nicht mehr gebraucht wird, fällt wieder weg
+    const k='r:'+id;shop=shop.filter(s=>{if(s.done||!s.q||!s.q[k]||L.some(x=>x.id?x.id===s.ing:nameKey(x.n)===nameKey(s.name)))return true;s.q={...s.q};delete s.q[k];if(Object.keys(s.q).length)return true;delete s.q;return!!s.m});
+    const n=addShop(L.map(x=>({name:x.n&&!x.no&&!x.from?x.n:K[x.id]?K[x.id].name:x.n,ing:x.id||null,q:buyQ(x,f,r,full?0:x.id?gx(x,f)-short(x):0),src:'r:'+id})).map(o=>({...o,q:{...o.q,p:P}})));toast(n?n+' auf die Einkaufsliste gesetzt':'Steht schon auf der Liste');if(back)openR(id,P)};
+  if(allBuy.length)$('#toShop').onclick=()=>{
+    if(!missing.length)return toList(allBuy,true);
+    if(missing.length>=allBuy.length)return toList(missing,false);
+    openD(`<h2>Was soll auf die Einkaufsliste?</h2>
+    <p class="note">Es fehlen: ${esc(missing.map(x=>x.n||(K[x.id]?K[x.id].name:'')).join(', '))}</p>
+    <div class="askb"><button class="pri" id="shMiss">Nur die fehlenden (${missing.length})</button><button class="sec" id="shAll">Alle Zutaten (${allBuy.length})</button><button class="sec" id="shNo">Zurück zum Rezept</button></div>`);
+    $('#shMiss').onclick=()=>toList(missing,false,1);$('#shAll').onclick=()=>toList(allBuy,true,1);$('#shNo').onclick=()=>openR(id,P)};
 }
 $('#rList').onclick=e=>{if(typeof onRest==='function'&&onRest(e))return;if(tileTap(e))return;if(Date.now()-rSwT<250)return;const b=e.target.closest('.rc');if(b)openR(b.dataset.r)};
 
@@ -1828,7 +1916,7 @@ $('#vQx').onclick=()=>{vQ='';$('#vQ').value='';$('#vQx').classList.add('hide');r
 const LIQW=/saft|drink|milch|wasser|schorle|limo|cola|bier|wein|sirup|essig|oel\b|sahne/i;
 function unitSus(i){return !i.unitOk&&((['Flasche','Glas','Dose','Becher'].includes(i.unit)&&i.amt>=50)||(i.unit==='Stk'&&i.amt>=50&&i.ing&&K[i.ing]&&['gemuese','obst'].includes(K[i.ing].cat)))}
 function unitAsk(){const L=items.filter(unitSus);if(!L.length)return'';
-  return`<div class="uask"><b>Stimmt das?</b>${L.slice(0,4).map(i=>{const to=catOf(i.ing)==='getraenke'||LIQW.test(i.name)||['milch','pflanzendrink','saft','wasser','limo','bier','wein'].includes(i.ing)?'ml':'g';
+  return`<div class="uask"><b>Stimmt das?</b>${L.slice(0,4).map(i=>{const to=catOf(i.ing)==='getraenke'||LIQW.test(i.name)||['milch','pflanzendrink','proteindrink','saft','wasser','limo','bier','wein'].includes(i.ing)?'ml':'g';
     return`<div class="uq"><span>${esc(i.name)}: <b>${esc(fmtAmt(i.amt,i.unit))}</b></span><button class="pri mini" data-ufix="${i.id}" data-to="${to}">${esc(i.amt+' '+to)}</button><button class="sec mini" data-uok="${i.id}">Stimmt so</button></div>`}).join('')}</div>`}
 $('#kList').addEventListener('click',e=>{const f=e.target.closest('[data-ufix]'),k=e.target.closest('[data-uok]');if(!f&&!k)return;e.stopPropagation();
   const i=items.find(x=>x.id===(f||k).dataset[f?'ufix':'uok']);if(!i)return;const undo=snapshot();
@@ -2076,7 +2164,9 @@ async function eanLocal(ean){
   const k=ean.slice(-2);if(!eanDB[k]){try{eanDB[k]=await (await fetch('eans/'+k+'.json')).json()}catch(e){eanDB[k]={}}}
   const D=eanDB[k],r=D[ean]||D['0'+ean]||D[ean.replace(/^0+/,'')];if(!r)return null;
   const [name,brand,pq,pu,ing,kcal,pr,ch,f]=r;
-  return{name,brand,qty:'',pq,pu,ing:ing&&K[ing]?ing:null,cats:'',nut:kcal!=null?{kcal,p:pr,ch,f}:null,src:'lokal'}}
+  // Trinkfertige Protein-Drinks stehen in der Liste teils als Pulver, Milch oder Schokolade
+  const trink=(!ing||['proteinpulver','milch','schokolade','pudding'].includes(ing))&&bonProtein(nameKey((brand||'')+' '+name),pu?{amt:+pq,unit:pu}:null)==='proteindrink'&&(pr==null||pr<25);
+  return{name,brand,qty:'',pq,pu,ing:trink?'proteindrink':ing&&K[ing]?ing:null,cats:'',nut:kcal!=null?{kcal,p:pr,ch,f}:null,src:'lokal'}}
 async function eanOnline(ean){
   try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
     const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json?fields=product_name,product_name_de,generic_name_de,brands,quantity,product_quantity,product_quantity_unit,nutriments,categories_tags',{signal:ctl.signal});
@@ -2164,7 +2254,7 @@ function scnRec(d){const full=d.unit===d.pk.unit?Math.max(d.amt,roundU(d.pk.amt*
   return{ean:d.ean,amt0:full,...(d.brand?{brand:d.brand}:{}),...(d.nut?{nut:d.nut}:{}),...(d.open?{opened:today()}:{}),...(v?{var:v}:{})}}
 async function scnEnd(){const m=scanM,L=scnL;await stopScan();if(!m||!L.length)return;
   if(scnP.size){bonShow('load','Produkte werden gesucht …');const run=bonRun;await Promise.race([Promise.all([...scnP]),new Promise(f=>setTimeout(f,8000))]);if(run!==bonRun)return}
-  dupBon=null;curBonKeys=null;curStore='';bonSeen=null;diff=L;renderDiff()}
+  dupBon=null;curBonKeys=null;curStore='';bonInf=null;bonSeen=null;diff=L;renderDiff()}
 $('#bonMore').onclick=()=>{const L=diff,c=bonChg===diff;$('#bonW').classList.add('hide');startSerie(L);if(c)bonChg=L};
 async function lookup(ean){
   let p=await getProd(ean);
@@ -2381,42 +2471,84 @@ $('#cSetB').onclick=()=>addSet(BREAKFAST);$('#cSetG').onclick=()=>addSet(BASICS)
 
 // ================= Kassenbon / Einkauf einlesen =================
 // Bon-Zeilen ohne Ware (Pfand, Rabatte, Zahlung …) – Wortgrenzen, damit „Hähnchenbrust“, „Pfannengemüse“, „Kasseler“ nicht rausfallen
-const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro)\b/;
+const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro|spende|aufrundung|aufrunden|treuepunkte|treuerabatt|preisnachlass|preisvorteil|nachlass|lidl plus|sofortrabatt|kundenkarte|deutschlandcard)\b/;
 // Texterkennungs-Fehler in Produktnamen korrigieren: „4509“ -> „450g“, „Minis37,5>9“ -> „37,5g“, „ı“ -> „i“
 const ocrFix=n=>n.replace(/ı/g,'i').replace(/(\d)\s?,\s(\d)/g,'$1,$2').replace(/(\d{2,4})9(?=\s|$)/g,'$1g').replace(/[>›»]9(?=\s|$)/g,'g').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').trim();
+// Mengen- und Gewichtszeilen stehen je nach Markt über (Edeka, Netto, Aldi) oder unter dem Artikel (REWE, Penny, Lidl, Kaufland).
+// Entschieden wird rechnerisch: Menge × Einzelpreis muss den Artikelpreis ergeben. Passt beides, gilt die Mehrheit auf diesem Bon.
 function parseBon(text,ocr){
+  const v={o:0,u:0},r=parseBon1(text,ocr,'',v);
+  return v.o&&v.u?r:(v.tie?parseBon1(text,ocr,v.o>v.u?'o':v.u>v.o?'u':'',{}):r)}
+const bonPrice=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
+function parseBon1(text,ocr,dir,vote){
   const L=String(text).split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').trim()).filter(Boolean);
-  const out=[],pend=[];let qty=1,inItems=false,last=null,lastSkip=false;
+  const out=[],pend=[];let mul=null,inItems=false,last=null,lastSkip=false,bare='';
+  // Für das Prüf-Fenster: un = Zeilen, mit denen nichts anzufangen war, sk = Pfand/Rabatt, tot/sum = Summenprobe
+  out.un=[];out.sk=[];out.tot=0;out.sum=null;
+  const drop=()=>{if(bare&&inItems)out.un.push(bare);bare=''},endP=x=>{const m=x.match(/(-?\d{1,4},\d\d)(-)?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);return m?bonPrice(m[2]?'-'+m[1]:m[1]):null};
+  const skip=x=>{const p=endP(x);if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.tot+=p}};
+  const near=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=.021;
   // Foto: sicher erkannte Produkte vor dem ersten lesbaren Preis nachtragen (Preis war nur unleserlich)
   const start=()=>{if(!inItems){inItems=true;out.push(...pend)}};
-  for(const raw of L){
+  const put=(it,m)=>{if(m.w)it.w=m.w;else it.qty=m.q;it.mq=1};
+  const item=(name,price,tax,m)=>{start();tax=String(tax||'').toUpperCase().replace('8','B').replace('4','A');
+    last={name,qty:1,price,tax};if(m)put(last,m);out.push(last);lastSkip=false};
+  const clean=x=>{if(ocr)x=ocrFix(x);
+    return x.replace(/\s+/g,' ').replace(/^\d{5,}\s+(?=\D)/,'').replace(/^[*#>•-]+\s*/,'').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim()};
+  for(let li=0;li<L.length;li++){const raw=L[li];
     const l=raw.replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2');   // „2.69“, „2 ,69“, „0;99“ -> „2,69“
     const n=norm(l).replace(/\s+/g,' ');
-    if(/^(summe|zu zahlen|gesamt|total)\b/.test(n))break;
+    if(/^(summe|zu zahlen|gesamt(summe|betrag)?|total|endsumme|endbetrag|rechnungsbetrag)\b/.test(n)){drop();out.sum=endP(l);break}
+    if(/^(zwischensumme|zw ?summe|posten|anzahl|artikelanzahl)\b/.test(n)){mul=null;drop();continue}
     const l1=l.replace(/\s+/g,' ');
-    // REWE & Co.: Menge/Gewicht steht UNTER dem Artikel – „2 Stk x 2,39“, „0,480 kg x 1,29 EUR/kg“
-    const qa=l1.match(/^(\d{1,3})\s*(stk|stck|st|5tk)\.?\s*[x×X*]\s*-?\d+,\d\d\b/i);
-    if(qa){if(last&&!lastSkip)last.qty=+qa[1];continue}
-    const wa=l1.match(/^(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(eur|€)?\s*\/\s*kg/i);
-    if(wa){if(last&&!lastSkip)last.w=parseFloat(wa[1].replace(',','.'));continue}
-    // Netto & Co.: Menge steht ÜBER dem Artikel – „3 x 0,49“
-    const q=l1.match(/^(\d{1,2})\s*[x×X*]\s*-?\d+,\d\d\b/);if(q){qty=+q[1];start();continue}
-    if(inItems&&SKIP.test(n)){qty=1;lastSkip=true;continue}       // Pfand-/Leergut-/Rabattzeile samt ihrer Mengenzeile überspringen
+    // Reine Mengen-/Gewichtszeile: „2 Stk x 2,39“, „3 x 0,49“, „0,480 kg x 1,29 EUR/kg“, „2 * 3,99 7,98 B“; auch „kg x 0,336 1,79 €/kg“
+    let m=null,rest='';
+    const wa=l1.match(/^(?:gewicht:?\s*)?(\d{1,3}[,.]\d{1,3})\s*kg\s*(?:[x×X*à@]\s*)?(\d+,\d\d)\s*(?:eur|€)?\s*(?:\/\s*(?:1\s*)?kg)?(.*)$/i);
+    if(wa)m={w:parseFloat(wa[1].replace(',','.')),e:bonPrice(wa[2]),below:0},rest=wa[3];
+    else{const q=l1.match(/^(\d{1,3})\s*(stk|stck|st|5tk|stueck|stück)?\.?\s*[x×X*]\s*(-?\d+,\d\d)(?!\d)\s*(?:eur|€)?(.*)$/i);
+      if(q&&+q[1]>0)m={q:+q[1],e:bonPrice(q[3]),stk:!!q[2]},rest=q[4]}
+    if(m){m.t=Math.round((m.w||m.q)*m.e*100)/100;rest=rest.trim();
+      const rp=rest.match(/^(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
+      const rn=!rp&&rest.match(/^([^\d\s].*?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
+      if(rp&&bare){if(!SKIP.test(norm(bare)))item(clean(bare),bonPrice(rp[1]),/^[AB48]$/i.test(rp[2]||'')?rp[2]:'',m);bare='';mul=null;continue}  // Kaufland: Name, darunter Menge und Gesamtpreis
+      if(rn&&!SKIP.test(norm(rn[1]))&&bonPrice(rn[2])>0){item(clean(rn[1]),bonPrice(rn[2]),/^[AB48]$/i.test(rn[3]||'')?rn[3]:'',m);mul=null;drop();continue} // dm: „2x 0,65 Riegel 1,30“
+      drop();
+      const up=last&&!lastSkip&&!last.mq&&near(last.price,m.t);
+      // Preis des nächsten Artikels ansehen, um „oben“ und „unten“ zu unterscheiden
+      let nx=null;for(let k=li+1;k<L.length&&k<li+3;k++){const z=L[k].replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2').match(/[A-Za-zÄÖÜäöüß]{3}.*?\s(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);if(z&&!/^\d+[,.]?\d*\s*(kg|stk|x)/i.test(L[k])){nx=bonPrice(z[1]);break}}
+      const dn=near(nx,m.t);
+      if(up&&dn)vote.tie=1;else if(up)vote.u=(vote.u||0)+1;else if(dn)vote.o=(vote.o||0)+1;
+      if(up&&!(dn&&dir==='o')){put(last,m);mul=null;continue}
+      if(dn){mul=m;start();continue}
+      // Rechnet sich nirgends (Preis unleserlich, Rabatt eingerechnet): Schreibweise entscheidet
+      if(m.stk||m.w){if(last&&!lastSkip&&!last.mq)put(last,m);mul=null;continue}
+      mul=lastSkip?null:m;start();continue}
+    if(inItems&&SKIP.test(n)){mul=null;drop();
+      if(last&&!lastSkip&&/pfand|leergut/.test(n)&&endP(l1)>0)last.pf=true;   // Pfand direkt unter dem Artikel: Es ist ein Getränk
+      skip(l1);
+      lastSkip=true;continue}       // Pfand-/Leergut-/Rabattzeile samt ihrer Mengenzeile überspringen
+    if(/^(sofort)?storno\b/.test(n)){drop();continue}
     let name,price=null,tax='';
     const gap=ocr&&l.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s{3,}(.*)$/);    // Foto: Name | große Lücke | Preis
-    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));
+    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)(?!.*\d,\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));
       // Komma als „7“ oder gar nicht gelesen: „1729 B“, „129 B“ -> 1,29 (nur mit Steuerkennzeichen dahinter)
       else{const z=gap[2].match(/^(\d{1,2})7(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i)||gap[2].match(/^(\d{1,2})(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i);if(z)price=+(z[1]+'.'+z[2])}
       const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
-    else{const m=l.replace(/\s+/g,' ').match(/^(.+?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);if(!m)continue;name=m[1];price=parseFloat(m[2].replace(',','.'));tax=/^[AB48]$/i.test(m[3]||'')?m[3]:''}
-    if(ocr)name=ocrFix(name);
-    name=name.replace(/\s+/g,' ').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim();
+    else{const m=l1.match(/^(.+?)\s+(-?\d{1,3},\d\d-?)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);
+      if(!m){drop();bare=inItems&&/[a-zäöüß]{3}/i.test(l1)?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
+      name=m[1];price=bonPrice(m[2].endsWith('-')?'-'+m[2].slice(0,-1):m[2]);tax=/^[AB48]$/i.test((m[3]||'')[0]||'')&&!/\d\d/.test(m[3]||'')?m[3][0]:''}
+    drop();
+    // Lidl: Menge in derselben Zeile – „Vollmilch 0,99 x 2   1,98 A“; auch „Bananen 0,858 kg x 1,19 €/kg 1,02“
+    let im=null;const iq=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3},\d\d)\s*(?:€|EUR)?\s*[x×X*]\s*(\d{1,3})$/),iw=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(?:€|EUR)?\s*(?:\/\s*kg)?$/i),iv=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,2})\s*[x×X*]\s*(\d{1,3},\d\d)$/);
+    if(iq){name=iq[1];im={q:+iq[3]}}else if(iw){name=iw[1];im={w:parseFloat(iw[2].replace(',','.'))}}else if(iv&&near(+iv[2]*bonPrice(iv[3]),price)){name=iv[1];im={q:+iv[2]}}
+    name=clean(name);
+    if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){out.splice(x,1);mul=null;lastSkip=true;continue}}   // storniert
     if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
-    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name)){qty=1;lastSkip=true;continue}
-    start();
-    tax=String(tax).toUpperCase().replace('8','B').replace('4','A');
-    last={name,qty,price,tax};out.push(last);qty=1;lastSkip=false;
+    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
+    item(name,price,tax,im||mul);mul=null;
   }
+  for(const o of out){delete o.mq;out.tot+=o.price||0}
+  out.tot=Math.round(out.tot*100)/100;
   return out;
 }
 async function pdfText(buf){
@@ -2499,7 +2631,7 @@ function bonShow(m,msg){const W=$('#bonW');bonRun++;bonM=m;
   if(m!=='res'){diff=[];$('#pList').innerHTML='';$('#pDup').classList.add('hide')}
   $('#bonN').classList.toggle('hide',m!=='leer');$('#bonN').innerHTML=m==='leer'?addTiles(['cam','file','text','hand']):'';
   $('#bonB').scrollTop=0;(m==='text'?$('#pTxt'):W).focus({preventScroll:true})}
-function bonEnd(){bonRun++;prog(null);diff=[];dupBon=null;curBonKeys=null;bonM='';$('#pList').innerHTML='';$('#bonW').classList.add('hide');if(bonF&&bonF.isConnected)bonF.focus({preventScroll:true});bonF=null}
+function bonEnd(){bonRun++;prog(null);diff=[];dupBon=null;curBonKeys=null;bonInf=null;bonM='';$('#pList').innerHTML='';$('#bonW').classList.add('hide');if(bonF&&bonF.isConnected)bonF.focus({preventScroll:true});bonF=null}
 const bonDirty=()=>bonVis()&&bonM==='res'&&diff.length>0&&bonChg===diff;
 // go: was nach dem Verwerfen kommt (z. B. ein neu geteilter Bon); ohne Änderungen ohne Nachfrage
 function bonAsk(go,yes){if(!bonDirty()){go();return}
@@ -2507,26 +2639,41 @@ function bonAsk(go,yes){if(!bonDirty()){go();return}
   $('#bkStay').onclick=closeD;$('#bkDrop').onclick=()=>{closeD();go()}}
 function bonClose(){if(bonM!=='res'){bonEnd();return}
   if(bonDirty()){bonAsk(()=>{bonEnd();$('#pTxt').value=''});return}
-  const s=[diff,dupBon,curBonKeys,curStore,window.__kkLast];bonEnd();$('#pTxt').value='';
-  toast('Einkauf nicht übernommen',()=>{[diff,dupBon,curBonKeys,curStore,window.__kkLast]=s;renderDiff()})}
+  const s=[diff,dupBon,curBonKeys,curStore,window.__kkLast,bonInf];bonEnd();$('#pTxt').value='';
+  toast('Einkauf nicht übernommen',()=>{[diff,dupBon,curBonKeys,curStore,window.__kkLast,bonInf]=s;renderDiff()})}
 $('#bonX').onclick=bonClose;
 
-let diff=[],dupBon=null,curBonKeys=null,curStore='';
+let diff=[],dupBon=null,curBonKeys=null,curStore='',bonInf=null;
+// Unbekanntes Getränk auf dem Bon? Pfand darunter ist sicher, Liter/ml, Flasche/Dose und Weinwörter sind starke Hinweise. Dann zeigen statt ausblenden
+const GETR=new Set(['proteindrink','milch','pflanzendrink','joghurt']);
+function drinkHint(o,mi,t19){
+  if(mi.learned)return mi;const isG=mi.id&&(catOf(mi.id)==='getraenke'||GETR.has(mi.id)),n=nameKey(o.name),raw=String(o.name);
+  if(o.pf)return isG?{...mi,trink:true}:{id:'limo',score:.7,trink:true};           // Pfand gibt es nur auf Getränke
+  if(mi.score>=.75||!t19||o.tax!==t19)return mi;
+  if(/\b(trocken|halbtrocken|feinherb|lieblich|brut|extra dry|qba|doc|docg|igt|igp|aoc|riserva|reserva|crianza|cuvee|rosso|bianco|rosato|blanc|noir|rouge|spaetlese|kabinett|auslese|winzer\w*|weingut|tinto|vino|vin|secco|frizzante|spumante)\b/.test(n))return{id:'wein',score:.7,trink:true};
+  if(/\b(vol|gin|rum|vodka|wodka|whisk\w*|korn|brandy|cognac|grappa|tequila|bitter|aperitif|schnaps|obstler|obstbrand|likoer\w*)\b/.test(n))return{id:'spirituosen',score:.7,trink:true};
+  if(/\b(pils\w*|lager|export|hell|helles|dunkel|weizen|weisse|ale|ipa|stout|bock|kellerbier|braeu|brauerei|radler)\b|braeu\b/.test(n))return{id:'bier',score:.7,trink:true};
+  const z=sizeOf(raw);
+  if((z&&(z.unit==='ml'||z.unit==='l'))||/\d[,.]\d+\s*L?\s*(DS|FL|PET|EW|MW|KA)?\s*$|\b(PET|EW|MW|Dose|Flasche|Fl\.|Kasten)\b/.test(raw))return isG?{...mi,trink:true}:{id:null,score:0,trink:true};
+  return isG?{...mi,trink:true}:{id:null,score:0,frag:true}}                       // 19 %, aber kein Hinweis: Getränk oder Haushalt? -> nachfragen
 function check(lines,fromBon){
   const seen=new Set();
   let src=fromBon?lines:lines.map(l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^(\d+)\s*(x|×)\s+/i,(m,a)=>'').trim()).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(name=>({name,qty:1}));
   // Gleicher Artikel mehrmals auf dem Bon -> eine Zeile mit Gesamtmenge
   const byKey=new Map();
   for(const o of src){const k=nameKey(cleanName(o.name));const p=byKey.get(k);
-    if(p){p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1})}
+    if(p){p.qty+=(o.qty||1);p.lines=(p.lines||1)+1;if(o.pf)p.pf=true;if(o.price!=null)p.price=(p.price||0)+o.price;if(o.w)p.w=(p.w||0)+o.w}else byKey.set(k,{...o,qty:o.qty||1})}
   src=[...byKey.values()];
   // Wurde dieser Bon schon einmal eingelesen? (gleiche Artikel innerhalb von 21 Tagen)
+  // Welcher Buchstabe steht für 19 %? Netto/REWE: A, Edeka/Lidl/Aldi: B – steht unten auf dem Bon. Unbekanntes mit 19 % ist fast nie etwas zu essen
+  const t19=fromBon?((String(window.__kkLast||'').match(/(?:^|\n)\s*([AB])\s*[=:]?\s*19(?:[,.]0+)?\s*%/)||[])[1]||''):'',t7=t19?(t19==='A'?'B':'A'):'B';
+  bonInf=fromBon?{un:lines.un||[],sk:lines.sk||[],tot:lines.tot,sum:lines.sum}:null;
   dupBon=null;
   if(fromBon&&src.length>=3){const keys=new Set(src.map(o=>nameKey(cleanName(o.name))));
     for(const b of bons){if(b.d<addDays(-21))continue;const inter=b.k.filter(k=>keys.has(k)).length,sim=inter/Math.max(keys.size,b.k.length);
       if(sim>=.75){dupBon=b;break}}}
   curBonKeys=fromBon?src.map(o=>nameKey(cleanName(o.name))):null;
-  diff=src.map(o=>{const mi=matchInfo(o.name);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
+  diff=src.map(o=>{const mi=drinkHint(o,matchInfo(o.name),t19);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
     const sz=sizeOf(o.name);let amt=1,unit='Stk';
     if(o.w){const g=Math.round(o.w*1000);if(g>=1000){amt=Math.round(o.w*1000)/1000;unit='kg'}else{amt=g;unit='g'}}
     else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else{amt=o.qty||1;unit=defUnit(ing);if(unit==='g'||unit==='ml')amt=Math.round(amt*pw(ing))}
@@ -2535,12 +2682,13 @@ function check(lines,fromBon){
     const there=items.some(i=>ing?i.ing===ing:nameKey(i.name)===nameKey(o.name));
     const sure=mi.score>=.75,guess=!sure&&!!ing;
     const nonfood=catOf(ing)==='nonfood';
-    const take=dupBon?false:nonfood?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax==='B')||!fromBon);
+    const hid=!!t19&&o.tax===t19&&!mi.learned&&!ing;                       // 19 % ohne Hinweis: anzeigen, aber nicht anhaken
+    const take=dupBon||nonfood||hid?false:((sure||(guess&&mi.score>=.65))||(!ing&&o.tax===t7)||!fromBon);
     const loc=mi.loc||locOf(ing,o.name);
-    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
+    return{name:o.name,price:fromBon&&o.price!=null?o.price:null,qty:o.qty||1,lines:o.lines||1,ing,sure,guess,learned:mi.learned,there,take,hid,amt,unit,loc,exp:defExp(ing,loc,o.name),tax:o.tax,bought:ing?buyCount(ing):0}}).filter(Boolean);
   renderDiff();
   // Unbekannte Lebensmittel online nachschlagen (nur als Vorschlag)
-  if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&d.tax!=='A').slice(0,8);
+  if(fromBon&&navigator.onLine!==false){const unk=diff.map((d,k)=>[d,k]).filter(([d])=>!d.ing&&!d.hid).slice(0,8);
     unk.forEach(async([d,k])=>{const g=await offGuess(d.name);if(g&&diff[k]===d&&!d.ing&&!d.changed){d.ing=g;d.guess=true;d.off=true;d.loc=locOf(g,d.name);d.exp=defExp(g,d.loc,d.name);if(catOf(g)!=='nonfood')d.take=true;renderDiff()}})}
 }
 // Gruppe eines Artikels. Wer selbst zuordnet, behält den Artikel an seiner Stelle (bonPin), sonst springt er beim Ändern weg
@@ -2566,7 +2714,7 @@ function renderDiff(){
     return`<div class="df ${d.take?'':'off'}">
     <div class="dtop"><label class="dck"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen"></label>
       <button class="dmo" data-x="${k}" aria-expanded="${x}"><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}<small>${esc(bonLine(d))}</small></span>${tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}${icon('chev','sm')}</button></div>
-    ${d.scan&&(d.noName||d.named)?`<input class="dnm" data-n="${k}" value="${d.noName?'':esc(d.name)}" placeholder="Name, z. B. Tomatensoße" aria-label="Name für Barcode ${d.ean}" autocomplete="off">`:''}${sel?ing:''}<div class="dctl${x?'':' hide'}">${sel?'':ing}
+    ${d.scan&&(d.noName||d.named)?`<input class="dnm" data-n="${k}" value="${d.noName?'':esc(d.name)}" placeholder="Name, z. B. Tomatensoße" aria-label="Name für Barcode ${d.ean}" autocomplete="off">`:''}${d.hid&&!d.ing&&!d.changed?`<div class="chips wrapc dqk">${[['limo','Limo'],['bier','Bier'],['wein','Wein'],['spirituosen','Schnaps'],['saft','Saft'],['wasser','Wasser']].map(([v,t])=>`<button class="chip" data-gk="${k}" data-dr="${v}">${t}</button>`).join('')}<button class="chip" data-nf="${k}">Nicht essbar</button></div>`:''}${sel?ing:''}<div class="dctl${x?'':' hide'}">${sel?'':ing}
       <span class="amt sm"><input data-a="${k}" inputmode="decimal" value="${String(d.amt).replace('.',',')}" aria-label="Menge"><select data-u="${k}" aria-label="Einheit">${unitOpts(d.unit)}</select></span>
       <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
       <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Haltbar bis">
@@ -2574,7 +2722,11 @@ function renderDiff(){
       ${curBonKeys&&fromList(d)?'<small class="have">Ersetzt den Eintrag von der Einkaufsliste</small>':d.there&&d.ing?`<small class="have">Im Vorrat: ${st(0)} → danach ${st(d.amt)}</small>`:''}${d.ing?`<small>${esc(catName(d.ing))}${d.bought>=2?` · ${d.bought}× gekauft`:''}</small>`:''}
     </div></div>`};
   const grp=(g,t)=>L[g].length?`<section class="bgr" id="bg-${g}"><h3>${t} ${n[g]?`<b>${n[g]}</b>`:icon('check','sm')}</h3>${L[g].map(k=>row(k,g)).join('')}</section>`:'';
-  P.innerHTML=grp('unk','Nicht erkannt')+grp('gs','Unsicher')+grp('ok','Erkannt')+(L.nf.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Nicht essbar <b>${L.nf.length}</b><small>Kommt nicht in den Vorrat, hakt aber die Einkaufsliste ab</small></summary>${L.nf.map(k=>row(k,'nf')).join('')}</details>`:'');
+  // Summenprobe: gelesene Artikel + Pfand − Rabatt müssen die Bonsumme ergeben
+  const sd=bonInf&&bonInf.sum!=null?Math.round((bonInf.sum-bonInf.tot)*100)/100:null,
+    sumH=sd==null?'':Math.abs(sd)<.02?`<p class="bsum good">${icon('check','sm')} Bonsumme stimmt: ${eur(bonInf.sum)}</p>`:`<p class="bsum bad">Bonsumme ${eur(bonInf.sum)}, gelesen ${eur(bonInf.tot)} (Differenz ${eur(Math.abs(sd))})</p>`;
+  P.innerHTML=sumH+grp('unk','Nicht erkannt')+(bonInf&&bonInf.un.length?`<div class="df bun"><b>Zeilen ohne lesbaren Artikel</b>${bonInf.un.map(l=>`<code>${esc(l)}</code>`).join('')}</div>`:'')+grp('gs','Unsicher')+grp('ok','Erkannt')+(L.nf.length?`<details class="nfbox" id="bNF" ${nfOpenB?'open':''}><summary>Nicht essbar <b>${L.nf.length}</b><small>Kommt nicht in den Vorrat, hakt aber die Einkaufsliste ab</small></summary>${L.nf.map(k=>row(k,'nf')).join('')}</details>`:'')
+    +(bonInf&&bonInf.sk.length?`<details class="nfbox"><summary>Pfand und Rabatt <b>${bonInf.sk.length}</b></summary>${bonInf.sk.map(l=>`<div class="bsk"><span>${esc(l.name)}</span><span>${eur(l.price)}</span></div>`).join('')}</details>`:'');
   if(!neu){B.scrollTop=y;if(fo){const f=$(`#pList [data-${fo[0]}="${fo[1]}"]`);if(f)f.focus({preventScroll:true})}}
 }
 $('#bonS').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;
@@ -2586,10 +2738,15 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if
 // Vor dem Ändern (capture): Platz festhalten, Ergebnis als geändert merken. Danach: Zähler und Kurzzeile nachziehen
 $('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.k??s.m??s.l??s.u??s.a??s.e;if(k==null)return;const d=diff[k];bonChg=diff;bonOwn=true;setTimeout(()=>{bonOwn=false});if(s.m!=null&&!bonPin.has(d))bonPin.set(d,bonG(d))},true);
 $('#pList').addEventListener('focusout',()=>{if(bonLate)setTimeout(()=>{if(bonLate&&diff.length&&bonVis())renderDiff()},400)});
+// Schnellwahl bei unbekannten Artikeln mit 19 %: Getränkeart oder „nicht essbar“
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-gk],[data-nf]');if(!b)return;const D=b.dataset,d=diff[D.gk??D.nf];bonChg=diff;
+  if(D.nf!=null)Object.assign(d,{ing:'nonfood',changed:true,take:false});
+  else{d.ing=D.dr;d.changed=true;d.take=true;delete d.box;d.loc=locOf(d.ing,d.name);d.exp=defExp(d.ing,d.loc,d.name);if(!sizeOf(d.name)){d.unit=defUnit(d.ing);d.amt=d.unit==='ml'||d.unit==='g'?Math.round((d.qty||1)*pw(d.ing)):d.qty||1}}
+  renderDiff()});
 $('#pBtn').onclick=()=>{window.__kkLast='';check($('#pTxt').value.split(/\n|;/))};
 $('#pList').addEventListener('toggle',e=>{if(e.target.id==='bNF')nfOpenB=e.target.open},true);
 $('#pList').onchange=e=>{const t=e.target,ds_=t.dataset;
-  if(ds_.k!=null){diff[ds_.k].take=t.checked;t.closest('.df').classList.toggle('off',!t.checked)}
+  if(ds_.k!=null){diff[ds_.k].take=t.checked;takeN();t.closest('.df').classList.toggle('off',!t.checked)}
   if(ds_.e!=null)diff[ds_.e].exp=t.value;
   if(ds_.n!=null){const d=diff[ds_.n],v=t.value.trim();if(v){const m=match(v);d.name=v;d.noName=false;d.named=true;d.take=true;if(m&&!d.changed){d.ing=m;d.changed=true;d.loc=locOf(m,v);delete d.box;d.exp=defExp(m,d.loc,v);if(!sizeOf(v)){d.unit=defUnit(m);d.amt=(isCount(d.unit)?1:pw(m))*d.qty;d.pk={amt:d.amt/d.qty,unit:d.unit}}}}renderDiff();return}
   if(ds_.o!=null){const d=diff[ds_.o],inf=openInfo({...d});d.open=t.checked;if(t.checked){d.exp0=d.exp;if(inf)d.exp=addDays(inf.days);if(d.loc!=='tk'){d.loc='kuehl';delete d.box}}else{d.exp=d.exp0||d.exp;delete d.box;d.loc=locOf(d.ing,d.name)}renderDiff();return}
