@@ -2686,13 +2686,18 @@ async function ocrText(blob,bon){
     return t}
   finally{w.terminate()}
 }
+// Welcher Markt? Kopfzeile, sonst Eigenmarken auf dem Bon („JA!“ gibt es nur bei REWE), sonst Name weiter unten.
+// „Netto“ steht als Steuerspalte auf jedem Bon und zählt nur oben oder als „Netto Marken-Discount“
+function marktOf(t){t=String(t);const N=/\b(netto|lidl|rewe|edeka|aldi|kaufland|penny|norma|globus|marktkauf)\b/i,Z=t.split(/\r?\n/).filter(l=>l.trim()),kopf=Z.slice(0,6).filter(l=>!/steuer|brutto|mwst/i.test(l)).join('\n');
+  const m=(kopf.match(N)||[])[1]||(/^\W*(ja[!|]\s?[a-zäöü]|rewe\b)/im.test(t)||/^\W*R\s?E\s?W?\s?E\b/m.test(kopf)?'rewe':/^\W*k-?(classic|bio)\b/im.test(t)?'kaufland':/\b(milbona|dulano)\b/i.test(t)?'lidl':/\b(milsani|gutbio)\b/i.test(t)?'aldi':/\bgut\s?&\s?g(ü|ue)nstig|^\W*g\s?&\s?g\b/im.test(t)?'edeka':/\b(gutes land|hofmaier|biobio|marken-?discount)\b/i.test(t)?'netto':(t.replace(/\bnetto\b/gi,'').match(N)||[])[1])||'';
+  return m.toLowerCase()==='rewe'?'REWE':m&&m[0].toUpperCase()+m.slice(1).toLowerCase()}
 async function handleBon(file){
   const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');
   bonShow('load',isPdf?'Kassenbon wird gelesen …':'Texterkennung läuft – das dauert beim ersten Mal ein paar Sekunden …');prog(.02);
   const run=bonRun;   // geschlossen oder etwas Neues geöffnet: spätes Ergebnis verwerfen
   try{
     const t=isPdf?await pdfText(new Uint8Array(await file.arrayBuffer())):await ocrText(file,true);if(run!==bonRun)return;
-    window.__kkLast=t;curStore=(String(t).match(/\b(netto|lidl|rewe|edeka|aldi|kaufland|penny|norma|globus|marktkauf)\b/i)||[])[1]||'';curStore=curStore&&curStore[0].toUpperCase()+curStore.slice(1).toLowerCase();if(curStore==='Rewe')curStore='REWE';
+    window.__kkLast=t;curStore=marktOf(t);
     const L=parseBon(t,!isPdf);prog(null);
     // Fotografierter Einkaufszettel ohne Preise: als Liste lesen, wenn die meisten Zeilen Lebensmittel sind
     if(!L.length){const Z=t.split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').replace(/^[oO0]\s+(?=[A-Za-zÄÖÜäöü])/,'').trim()).filter(l=>/[a-zäöüß]{3}/i.test(l)&&!/^(einkaufs?|einkaufs ?(zettel|liste)|liste)\W*$/i.test(l)),n=Z.filter(l=>matchInfo(l).score>=.75).length;if(n>=2&&n>=Z.length*.5){curStore='';check(Z,false);return}}
@@ -3608,5 +3613,5 @@ checkUpdate(true);
 if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);dayCheck();renderAll()}});
 
 // Für Tests im Browser
-window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,tasteDlg,tasteLists,get tasteSet(){return tasteSet},set tasteSet(v){tasteSet=v;tasteC=null},widgetData,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,startSerie,scnAdd,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
+window.__kk={marktOf,get pins(){return pinL},get saved(){return savL},togPS,skipRec,tasteDlg,tasteLists,get tasteSet(){return tasteSet},set tasteSet(v){tasteSet=v;tasteC=null},widgetData,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,startSerie,scnAdd,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
 }
