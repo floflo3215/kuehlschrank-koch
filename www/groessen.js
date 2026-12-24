@@ -17,7 +17,11 @@ function grWort(name){return String(name).replace(/\d+([.,]\d+)?\s*(kg|g|ml|cl|l
 let grOwn=new Map();   // selbst gescannte Produkte: Name ohne Marke -> Marke
 const grKey=n=>grNorm(n).replace(/['’`]/g,'').replace(/\b\d+([.,]\d+)?\s*(kg|g|gr|ml|cl|l|liter|stueck|stk|er|x)\b/g,' ').replace(/[^a-z0-9% ]+/g,' ').replace(/\s+/g,' ').trim();
 function grScans(P){grOwn=new Map();for(const p of Object.values(P||{}))if(p&&p.name){const m=grKey(p.brand||''),n=grKey(p.name);grOwn.set(m&&n.startsWith(m+' ')?n.slice(m.length+1):n,m)}}
-function groesse(L,name,ing,store,preis){
+// Belegte Größen (groessen-beleg.js) gehen vor; der Abgleich ergänzt dann nur weitere Packungen zur Auswahl
+function groesse(L,name,ing,store,preis){const b=grBeleg(name,store,preis),x=grAbgleich(L,name,ing,store,preis);if(!b)return x;
+  if(x&&x.unit===b.unit)for(const n of x.alt)if(b.alt.length<6&&n<=b.amt*4&&n>=b.amt/4&&b.alt.every(m=>Math.abs(m-n)>Math.min(m,n)*.11))b.alt.push(n);
+  b.alt.sort((p,q)=>p-q);return b}
+function grAbgleich(L,name,ing,store,preis){
   const pr=ing&&typeof PRICE!=='undefined'&&PRICE[ing],ref=pr&&pr[1]!=='Stk'?pr[0]:null,pw_=a=>{if(!preis||!ref)return 1;const q=Math.log(preis/a*1000/ref);return Math.exp(-q*q/.4)};
   const W=grWort(name);if(!W.length||!L.length)return null;
   W[W.length-1].dot=true;                                                              // das letzte Wort ist auf dem Bon oft abgeschnitten
