@@ -30,7 +30,7 @@ Der Signaturschlüssel liegt als Secret `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY
 
 ## Navigation
 
-Vier Bereiche auf einem Drehrad unten: **Rezepte**, **Vorrat** (Bestand, Check), **Einkauf** (Liste, Angebote & Plan) und **Tag** (Heute, Woche, Ziele). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
+Vier Bereiche auf einem Drehrad unten: **Rezepte**, **Vorrat** (Bestand, Check), **Einkauf** (Liste, Plan) und **Tag** (Heute, Woche, Ziele). Wischen dreht das Rad endlos weiter, ein Tipp auf die Mitte öffnet die Unterpunkte als Blasen, die Leiste oben wechselt zwischen den Unterpunkten.
 
 ## Kochen, Reste, Statistik
 
@@ -38,7 +38,7 @@ Vier Bereiche auf einem Drehrad unten: **Rezepte**, **Vorrat** (Bestand, Check),
 - **Kochmodus**: Schritt für Schritt, Bildschirm bleibt an, Timer aus dem Rezepttext; „Fertig“ trägt den Verbrauch aus, danach: wer hat gegessen, Reste übrig?
 - **Reste** landen als Portionen mit 3 Tagen Haltbarkeit im Kühlschrank und stehen oben in den Vorschlägen.
 - **Weggeworfen**: Beim Austragen fragt die App „Aufgebraucht“ oder „Weggeworfen“; Summe unter Vorrat › Check, Einzelheiten in der Monatsübersicht, Wert aus Bon-Preisen.
-- **Preise**: Preise vom Kassenbon werden je Zutat gemerkt; die Einkaufsliste (nach Gängen sortiert) zeigt letzten Preis und passende Angebote.
+- **Preise**: Preise vom Kassenbon werden je Zutat gemerkt; die Einkaufsliste (nach Gängen sortiert) zeigt letzten Preis und Angebote aus selbst eingelesenen Prospekten.
 - **Tag › Woche / Ziele**: Wochenverlauf mit Durchschnitt, Gewichtsverlauf mit Zielgewicht.
 - **Suche über alles**: Lupe oben – Vorrat, Rezepte und Einkaufsliste auf einmal.
 

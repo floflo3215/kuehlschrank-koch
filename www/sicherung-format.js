@@ -25,7 +25,7 @@ const BK_LIESMICH=[
  'Was: Alles, was du in der App eingibst, steht unter „daten“. „aufbau“ erklärt jeden Teil und jedes Feld, „verzeichnisse“ übersetzt Kürzel (Lagerorte, Schränke, Zutaten-IDs, Nährwert-Spalten) in Klartext.',
  'Wie: Datumsangaben sind JJJJ-MM-TT (Ortszeit), Zeitpunkte ISO 8601 (UTC). Mengen stehen in der jeweils angegebenen Einheit; Nährwertlisten folgen der Spaltenreihenfolge in verzeichnisse.naehrwertSpalten.',
  'Laden: Die App liest Sicherungen aller Formatversionen (1 bis aktuell). Unbekannte Felder aus neueren Versionen werden beim Laden übersprungen, aber in Vorratseinträgen unverändert mitgeführt.',
- 'Nicht enthalten: Angebots-Prospekte aus dem Internet (werden neu geladen) und reine Anzeige-Zustände.'
+ 'Nicht enthalten: reine Anzeige-Zustände.'
 ];
 // Teile unter „daten“: Name -> [was, wo in der App, {Feld: Bedeutung}]
 const BK_AUFBAU={
@@ -53,7 +53,7 @@ const BK_AUFBAU={
   id:'Kennung',kind:'food (Lebensmittel), recipe (Rezept), drink (Getränk) oder free (frei eingetragen, z. B. Restaurant)',name:'Bezeichnung',desc:'Kurztext zur Menge',amt:'Menge: g bei food, Portionen bei recipe, ml bei drink, immer 1 bei free',
   ing:'Zutat-ID (food)',rid:'Rezept-ID (recipe)',drink:'Getränke-ID (drink)',t:'Uhrzeit HH:MM (optional)',n:'Nährwerte dieses Eintrags als Liste, Reihenfolge = verzeichnisse.naehrwertSpalten'}],
  activeUser:['ID der zuletzt gewählten Person.','Tag › Heute',{}],
- plan:['Wochenplan aus Angeboten.','Einkauf › Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
+ plan:['Wochenplan.','Einkauf › Plan',{start:'erster Tag (JJJJ-MM-TT)',n:'Anzahl Tage',port:'Portionen',days:'Liste {d: Datum, rid: Rezept-ID, lock: festgehalten}',made:'erstellt am'}],
  waste:['Weggeworfen-Statistik: eine Zeile je weggeworfenem Eintrag.','Vorrat › Check › Weggeworfen',{d:'Datum',name:'Bezeichnung',ing:'Zutat-ID oder null',amt:'weggeworfene Menge in „unit“',unit:'Einheit',eur:'geschätzter Wert in Euro aus Bon-Preisen (null = unbekannt)',expired:'war abgelaufen (true/false)',part:'Anteil der Packung, der noch da war (0–1)'}],
  budget:['Budget für die Rezeptvorschläge.','Einkauf › Plan › Budget',{amt:'Betrag in Euro',per:'woche oder monat',who:'alle (zusammen) oder person',scope:'gerichte (nur geplante Gerichte) oder alles (gesamter Einkauf)'}],
  spend:['Ausgaben: ein Eintrag je eingelesenem Kassenbon.','Einkauf › Liste › Ausgaben',{id:'Kennung',d:'Einkaufsdatum laut Bon',store:'Laden',total:'Summe in Euro',cats:'Euro je Bereich (obst, fleisch, milch, brot, vorrat, suess, getraenke, nonfood, rest)',n:'Anzahl Artikelzeilen',est:'true = aus älteren Preisen nachgebildet'}],

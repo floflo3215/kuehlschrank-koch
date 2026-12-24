@@ -59,13 +59,14 @@
 <section id="v-pla" class="wrap hide">
   <h2>Plan</h2>
   <div id="plBody"></div>
+  <button class="bxopen bxquiet" id="proB"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg> Eigenen Prospekt einlesen</button>
 </section>
 <section id="v-ang" class="wrap hide">
-  <h2>Angebote</h2>
+  <button class="sec mini aback" id="aBack">‹ Plan</button>
+  <h2>Prospekt</h2>
   <div class="ashops" id="aShops" role="group" aria-label="Markt"></div>
-  <div class="astr"><p class="note" id="aStand"></p><button class="x" id="aLoad" aria-label="Angebote aktualisieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-3.500L3 10"/><path d="M3 4.500V10h5.500M4 13a8 8 0 0 0 14.500 3.500L21 14"/><path d="M21 19.500V14h-5.500"/></svg></button></div>
   <div id="aBody"></div>
-  <details class="fold" id="aFold"><summary><span class="fl">Prospekt einscannen</span><span class="fs"></span></summary><div class="fbody">
+  <details class="fold" id="aFold" open><summary><span class="fl">Prospekt einscannen</span><span class="fs"></span></summary><div class="fbody">
   <div class="row scanrow">
     <label class="sec mini btnl">Prospekt fotografieren<input type="file" id="aScan" accept="image/*" capture="environment" hidden></label>
     <label class="sec mini btnl">PDF / Bild<input type="file" id="aPdf" accept="application/pdf,image/*" hidden></label>

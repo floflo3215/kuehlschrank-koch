@@ -603,10 +603,10 @@ function suggest(inp,find,pick,keep){
 const sugFood=(list,sub)=>q=>sugTop(list,q,k=>[k.nq||(k.nq=nq(k.name)),k.als||(k.als=k.al.join(' '))]).map(k=>({v:k.name,s:sub?sub(k):'',o:k}));
 
 // ================= Angebote & Wochenplan =================
-// Angebote kommen aus angebote.json im GitHub-Repo (wird wöchentlich aktualisiert) und aus selbst gescannten Prospekten.
-const OFFER_URL='https://raw.githubusercontent.com/floflo3215/kuehlschrank-koch/main/www/angebote.json';
+// Angebote nur aus selbst eingelesenen Prospekten (bleiben auf dem Gerät); kein Abruf aus dem Netz
 const MARKETS=['Netto','Lidl','Aldi Süd','REWE','Edeka','Kaufland','Penny'];
-let feed=load('kk-offers-feed',null),scanned=load('kk-offers-scan',[]),plan=load('kk-plan',null);
+localStorage.removeItem('kk-offers-feed');
+let scanned=load('kk-offers-scan',[]),plan=load('kk-plan',null);
 const eur=v=>v==null?'':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 // Ersparnis: echter Streichpreis/Rabatt aus dem Prospekt, sonst Schätzung ggü. üblichem Normalpreis (€/kg bzw. €/Stück)
 const REF_KG={hack:10.98,fisch:18.99,haehnchen:11.3,haehnchenteile:5.5,schwein:5.99,wuerstchen:6.65,pute:13.9,rind:17.9,apfel:3.49,orange:2.49,birne:3.29,banane:1.69,trauben:5.98,brot:4.2,erdnussbutter:13.9};
@@ -618,20 +618,13 @@ function saving(o){if(o.alt&&o.alt>o.preis)return{p:o.rabatt||Math.round((1-o.pr
   if(!ref)return null;const p=Math.round((1-cur/ref)*100);return p>=5?{p,real:false}:null}
 const savTag=o=>{const v=saving(o);return v?`<span class="sv${v.real?'':' est'}" title="${v.real?'laut Prospekt':'geschätzt ggü. üblichem Preis'}">${v.real?'':'ca. '}−${v.p} %</span>`:''};
 const dDE=iso=>pd(iso).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
-const ofIng=new Map();
 function activeOffers(){const t=today(),out=[];
   // Jedes Angebot kann eigene Gültigkeit haben (z. B. schon die nächste Woche); Zutat notfalls aus dem Namen
-  if(feed&&feed.angebote)for(const o of feed.angebote){const x={...o,src:'feed',von:o.von||feed.von,bis:o.bis||feed.bis};if(x.bis&&x.bis<t)continue;if(x.ing==='')x.ing=null;else if(!x.ing){if(!ofIng.has(x.name)){const m=matchInfo(x.name);ofIng.set(x.name,m.score>=.75?m.id:null)}x.ing=ofIng.get(x.name)}else x.ing=fein(x.ing,x.name);out.push(x)}
   for(const o of scanned)if(!o.bis||o.bis>=t)out.push({...o,ing:fein(o.ing,o.name),src:'scan'});
   return out.filter(o=>!o.ing||catOf(o.ing)!=='nonfood')}
 // günstigstes Angebot je Zutat, das am Tag d gilt
 function offerMap(d=today()){const m={};for(const o of activeOffers()){if(!o.ing||(o.von&&o.von>d)||(o.bis&&o.bis<d))continue;const s=src(o.ing).id||o.ing;
   for(const k of new Set([o.ing,s])){const c=m[k];if(!c||(o.kg&&(!c.kg||o.kg<c.kg)))m[k]=o}}return m}
-async function loadFeed(manual){
-  const tryUrl=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
-  let j=null;try{j=await tryUrl(OFFER_URL+'?t='+Date.now())}catch(e){try{j=await tryUrl('angebote.json?t='+Date.now())}catch(e2){}}
-  if(j&&j.angebote){const neu=!feed||feed.stand!==j.stand;feed=j;store('kk-offers-feed',feed);if(manual)toast(neu?'Angebote aktualisiert':'Angebote sind aktuell');renderAngebote();renderPlan()}
-  else if(manual)toast('Angebote konnten nicht geladen werden – keine Verbindung?')}
 // ---- Wochenplan ----
 const MAINP=['hack','haehnchen','haehnchenteile','pute','rind','schwein','fisch','lachs','thunfisch','garnelen','fischstaebchen','maultaschen','wuerstchen','speck','kochschinken','tofu','eier','linsen','kichererbsen','kidney','feta','gouda','mozzarella'];
 const isMeal=r=>r.kinds?(r.kinds.includes('w')&&!r.kinds.startsWith('f')):!BREAKFAST_R.has(r.name)&&!/pudding|bananenbrot|obstsalat|bowl|porridge|joghurt mit|müsli|kaiserschmarrn|milchreis|pfannkuchen|pancake|bruschetta|krautsalat|tomaten-gurken|tomate-mozzarella|käsebrot|brotzeit/i.test(r.name);
@@ -721,8 +714,8 @@ function renderPlan(){
   const fe=af&&el.querySelector(af);if(fe)fe.focus({preventScroll:true})}
 function renderAngebote(){
   const el=$('#aBody');if(!el)return;const all=activeOffers(),mkOf=o=>o.src==='scan'&&!MARKETS.includes(o.markt)?'Gescannt':o.markt;
-  const stand=feed?`${dDE(feed.von)}–${dDE(feed.bis)}${feed.bis<today()?' <b>abgelaufen – neue Angebote noch nicht geladen</b>':''}`:'Noch nichts geladen';
-  $('#aStand').innerHTML=`${stand} · PLZ ${esc((feed&&feed.plz)||'52064')}`;
+
+
   // Laden wählen → alle Angebote dieses Ladens, nach Bereich sortiert, mit „auf die Liste“
   const cnt={};for(const o of all){const m=mkOf(o);cnt[m]=(cnt[m]||0)+1}
   const shops=[...MARKETS,'Gescannt'].filter(m=>m!=='Gescannt'||cnt[m]);if(!aSel||!cnt[aSel])aSel=shops.find(m=>cnt[m])||'';
@@ -733,15 +726,13 @@ function renderAngebote(){
   const row=o=>`<div class="ao${need(o)?' need':''}"><span class="aon">${esc(o.name)} ${savTag(o)}<small>${esc(o.menge||'')}${o.kg?' · '+eur(o.kg)+(/\d\s*-?\s*(m?l|liter)\b/i.test(o.menge||'')||catOf(o.ing)==='getraenke'?'/l':'/kg'):''}${o.info?' · '+esc(o.info):''}${o.von>today()?' · <b>ab '+esc(wd(o.von))+'</b>':''}${need(o)?' · <b class="t-green">brauchst du</b>':''}</small></span><b class="apr">${eur(o.preis)}${saving(o)&&saving(o).alt?`<s>${eur(saving(o).alt)}</s>`:''}</b>${onL(o)?`<span class="aonl" title="Steht auf der Einkaufsliste">${icon('check','sm')}</span>`:`<button class="sec mini aadd" data-aa="${esc(o.name)}" aria-label="${esc(o.name)} auf die Einkaufsliste">+</button>`}${o.src==='scan'?`<button class="sec mini" data-ax="${o.id}" aria-label="Löschen">×</button>`:''}</div>`;
   $('#aShops').innerHTML=shops.map(m=>`<button class="ashop mk-${m.toLowerCase().replace(/\W+/g,'')}" data-as="${esc(m)}" aria-pressed="${m===aSel}" ${cnt[m]?'':'disabled'}><b>${esc(m)}</b><small>${cnt[m]?cnt[m]+' Angebote':'keine'}</small></button>`).join('');
   el.innerHTML=`${aSel?SPG.filter(([k])=>G[k]).map(([k,n])=>`<h4 class="grp">${esc(k==='rest'?'Sonstiges':n)} <span>${G[k].length}</span></h4>${G[k].sort((a,b)=>(need(b)-need(a))||((saving(b)||{p:0}).p-(saving(a)||{p:0}).p)||a.name.localeCompare(b.name,'de')).map(row).join('')}`).join('')
-      :'<p class="note">Gerade keine Angebote geladen. Tippe oben auf Aktualisieren oder scanne unten einen Prospekt ein.</p>'}
-    ${feed&&feed.hinweis?`<p class="note src">${esc(feed.hinweis)}</p>`:''}`;
+      :'<p class="note">Noch kein Prospekt eingelesen.</p>'}`;
   $$('#aShops [data-as]').forEach(b=>b.onclick=()=>{aSel=b.dataset.as;store('kk-offers-store',aSel);autoBackup();renderAngebote();const x=$('#aShops [aria-pressed=true]');if(x)x.focus({preventScroll:true})});
   $$('#aBody [data-aa]').forEach(b=>b.onclick=()=>{const o=SL.find(x=>x.name===b.dataset.aa);if(!o)return;const n=addShop([{name:o.ing&&K[o.ing]?K[o.ing].name:o.name,ing:o.ing||null}]);
     toast(n?`${o.ing&&K[o.ing]?K[o.ing].name:o.name} auf die Liste (${o.markt} ${eur(o.preis)})`:'Steht schon auf der Liste');renderAngebote()});
   $$('#aBody [data-ax]').forEach(b=>b.onclick=()=>{scanned=scanned.filter(o=>o.id!==b.dataset.ax);store('kk-offers-scan',scanned);renderAngebote();renderPlan()});
 }
 let aSel=load('kk-offers-store','Netto');
-$('#aLoad').onclick=()=>loadFeed(true);
 // ---- Prospekt scannen (Foto, PDF oder kopierter Text) ----
 function parseOffers(t){const out=[],seen=new Set(),PR=/(\d{1,3})[,.](\d{2}|-)(?!\d)/g;
   for(let l of String(t).split(/\n+/)){l=l.replace(/\s+/g,' ').trim();if(l.length<5)continue;
@@ -779,6 +770,7 @@ async function scanOffers(file){toast('Prospekt wird gelesen …');
   catch(e){prog(null);toast('Konnte nicht gelesen werden: '+(e.message||e))}}
 $('#aScan').onchange=e=>{const f=e.target.files[0];if(f)scanOffers(f);e.target.value=''};
 $('#aPdf').onchange=e=>{const f=e.target.files[0];if(f)scanOffers(f);e.target.value=''};
+$('#proB').onclick=()=>show('ang');$('#aBack').onclick=()=>show('pla');
 $('#aTxt').onclick=()=>{openD(`<h2>Angebote einfügen</h2><p class="note">Je Zeile ein Produkt mit Preis.</p><textarea id="aT" rows="8" class="ta" placeholder="Hähnchenbrustfilet 1kg 6,99&#10;Bananen 1,29"></textarea><div class="row"><button class="pri" id="aTo">Lesen</button><button class="sec" data-close>Abbrechen</button></div>`);
   $('#aTo').onclick=()=>{const L=parseOffers($('#aT').value);if(!L.length){toast('Keine Zeilen mit Preis gefunden');return}scanReview(L)}};
 
@@ -2690,13 +2682,13 @@ $('#logo').onclick=bkDlg;
 const SECS=[
  {id:'rez',name:'Rezepte',ic:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20M9 6.5c0-1.2 1-1.8 1-3M14 6.5c0-1.2 1-1.8 1-3"/>',subs:[['rez','Rezepte'],['mrk','Gespeichert']]},
  {id:'vor',name:'Vorrat',ic:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/>',subs:[['kue','Bestand'],['chk','Check']]},
- {id:'ein',name:'Einkauf',ic:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',subs:[['ein','Liste'],['pla','Plan'],['ang','Angebote']]},
+ {id:'ein',name:'Einkauf',ic:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',subs:[['ein','Liste'],['pla','Plan']]},
  {id:'tag',name:'Tag',ic:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',subs:[['heu','Heute'],['woc','Woche'],['zie','Ziele']]}];
 const SUBIC={pla:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',mrk:'<path d="M6 4h12v17l-6-4.500L6 21z"/>',aus:'<path d="M4 20h16"/><path d="M6 20v-6M10 20V9M14 20v-4M18 20V5"/>',rez:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h20"/>',ang:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
  kue:'<path d="M4 7h16M4 12h16M4 17h10"/>',chk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',ein:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.5h11l2.2-8.5H6.1"/>',
  heu:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',woc:'<path d="M4 21V10M8 21V5M12 21v-8M16 21V8M20 21v-5"/>',zie:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 // Seiten ohne eigenen Reiter: gehören zu diesem Reiter, „Zurück“ führt dorthin
-let ausFrom='';const PARENT={aus:'ein'},tabOf=v=>PARENT[v]||v;
+let ausFrom='';const PARENT={aus:'ein',ang:'pla'},tabOf=v=>PARENT[v]||v;
 const secOf=v=>SECS.findIndex(s=>s.subs.some(x=>x[0]===tabOf(v)));
 const NSEC=SECS.length,NSLOT=20,STEP=18; // NSLOT*STEP = 360, NSLOT durch NSEC teilbar
 let rot=0,dOff=0,dDir=1,secI=0,curV='rez';const lastSub=SECS.map(s=>s.subs[0][0]);
@@ -3073,7 +3065,7 @@ function ppg(id){const L=(prices[id]||[]).filter(x=>x.d>=addDays(-120)&&x.eur>0&
 const NOPR=new Set(['fleisch_sonst','gewuerz','kraeuter','gemuese_sonst','obst_sonst','suessstoff','trockenobst','fertiggericht','feinkostsalat']);
 // t = Tag, für den gerechnet wird (Wochenplan: Einkaufstag)
 let ofC={};
-function ofNow(t=today()){const k=today()+'|'+(feed?feed.stand:'')+'|'+scanned.map(o=>[o.name,o.preis,o.von,o.bis,o.ing].join()).join(';');if(ofC.k!==k)ofC={k,d:{}};if(ofC.d[t])return ofC.d[t];const m={};
+function ofNow(t=today()){const k=today()+'|'+scanned.map(o=>[o.name,o.preis,o.von,o.bis,o.ing].join()).join(';');if(ofC.k!==k)ofC={k,d:{}};if(ofC.d[t])return ofC.d[t];const m={};
   for(const o of activeOffers()){if(!o.ing||o.np||NOPR.has(o.ing)||(o.von&&o.von>t)||(o.bis&&o.bis<t)||!(o.preis>0))continue;const z=o.kg?null:sizeOf(o.menge||'')||sizeOf(o.name),g=z?toG({...z,ing:o.ing}):0,e=o.kg?o.kg/1000:g>0?o.preis/g:0;
     if(e>0&&e<1&&(!m[o.ing]||e<m[o.ing].e))m[o.ing]={e,o}}
   return ofC.d[t]={k:t+'|'+k,m}}
@@ -3282,8 +3274,7 @@ function updDlg(url,tag,notes){
   };
 }
 checkUpdate(true);
-if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);dayCheck();renderAll();loadFeed(false)}});
-loadFeed(false);
+if(APP)APP.addListener('appStateChange',s=>{if(s.isActive){checkUpdate(false);dayCheck();renderAll()}});
 
 // Für Tests im Browser
 window.__kk={get pins(){return pinL},get saved(){return savL},togPS,skipRec,tasteDlg,tasteLists,get tasteSet(){return tasteSet},set tasteSet(v){tasteSet=v;tasteC=null},widgetData,tasteOf,tasteEv,get taste(){return taste},set taste(v){taste=v;tasteC=null},get slots(){return slots},dayScore,get shownD(){return shownD},get skipD(){return skipD},resetDay(){shownD=load('kk-shown',shownD);skipD=load('kk-skip',skipD)},scanShop,scanFor,tick,get shop(){return shop},lookup,scanSize,scanIng,matchInfo,sizeOf,get prodCache(){return prodCache},ownDlg,parseIng,openR,cookMode,cookHelp,backupJSON,restore,viewR,viewNo,noChanged,gerichte,R,K,show,saving,editDlg,get items(){return items},parseOffers,offerMap,activeOffers,buildPlan,planNeeds,makePlan,get plan(){return plan},goals,bmrOf,nOfRecipe,daySum,get users(){return users},get dlog(){return dlog},viewR,dietIng,openR,setDiet,get fDiets(){return fDiets},matchR,get hist(){return hist},get bons(){return bons},buyCount,check,startSerie,scnAdd,get diff(){return diff},get dupBon(){return dupBon},sameNote,cleanName,parseBon,matchInfo,sizeOf,evalR,fmtAmt,consume,toG,src,catName,get items(){return items},set items(v){items=v.map(migrate);save();renderAll()},stapleState,get staples(){return staples}};
