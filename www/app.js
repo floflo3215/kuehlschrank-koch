@@ -2471,7 +2471,7 @@ $('#cSetB').onclick=()=>addSet(BREAKFAST);$('#cSetG').onclick=()=>addSet(BASICS)
 
 // ================= Kassenbon / Einkauf einlesen =================
 // Bon-Zeilen ohne Ware (Pfand, Rabatte, Zahlung …) – Wortgrenzen, damit „Hähnchenbrust“, „Pfannengemüse“, „Kasseler“ nicht rausfallen
-const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro|spende|aufrundung|aufrunden|treuepunkte|treuerabatt|preisnachlass|preisvorteil|nachlass|lidl plus|sofortrabatt|kundenkarte|deutschlandcard)\b/;
+const SKIP=/pfand|leergut|rabatt|^stimmt so|(^|[\s\-])(zwsu|leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro|spende|aufrundung|aufrunden|treuepunkte|treuerabatt|preisnachlass|preisvorteil|nachlass|lidl plus|sofortrabatt|kundenkarte|deutschlandcard)\b/;
 // Texterkennungs-Fehler in Produktnamen korrigieren: „4509“ -> „450g“, „Minis37,5>9“ -> „37,5g“, „ı“ -> „i“
 const ocrFix=n=>n.replace(/ı/g,'i').replace(/(\d)\s?,\s(\d)/g,'$1,$2').replace(/(\d{2,4})9(?=\s|$)/g,'$1g').replace(/[>›»]9(?=\s|$)/g,'g').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').trim();
 // Mengen- und Gewichtszeilen stehen je nach Markt über (Edeka, Netto, Aldi) oder unter dem Artikel (REWE, Penny, Lidl, Kaufland).
@@ -2535,7 +2535,7 @@ function parseBon1(text,ocr,dir,vote){
       else{const z=gap[2].match(/^(\d{1,2})7(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i)||gap[2].match(/^(\d{1,2})(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i);if(z)price=+(z[1]+'.'+z[2])}
       const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
     else{const m=l1.match(/^(.+?)\s+(-?\d{1,3},\d\d-?)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);
-      if(!m){drop();bare=inItems&&/[a-zäöüß]{3}/i.test(l1)?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
+      if(!m){drop();bare=/[a-zäöüß]{3}/i.test(l1)&&(inItems||!SKIP.test(n))?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
       name=m[1];price=bonPrice(m[2].endsWith('-')?'-'+m[2].slice(0,-1):m[2]);tax=/^[AB48]$/i.test((m[3]||'')[0]||'')&&!/\d\d/.test(m[3]||'')?m[3][0]:''}
     drop();
     // Lidl: Menge in derselben Zeile – „Vollmilch 0,99 x 2   1,98 A“; auch „Bananen 0,858 kg x 1,19 €/kg 1,02“
@@ -2544,7 +2544,7 @@ function parseBon1(text,ocr,dir,vote){
     name=clean(name);
     if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){out.splice(x,1);mul=null;lastSkip=true;continue}}   // storniert
     if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
-    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
+    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}|[A-ZÄÖÜ][a-zäöüß]\./i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
     item(name,price,tax,im||mul);mul=null;
   }
   for(const o of out){delete o.mq;out.tot+=o.price||0}
