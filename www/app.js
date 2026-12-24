@@ -2674,8 +2674,13 @@ async function ocrText(blob,bon){
   if(!window.Tesseract)await loadScript('vendor/tesseract/tesseract.min.js');
   const base=new URL('vendor/tesseract/',location.href).href;
   const im=await loadImg(blob);
-  const w=await Tesseract.createWorker('deu',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),workerBlobURL:false,
-    logger:m=>{if(m.status==='recognizing text')prog(.15+m.progress*.85);else if(/load|init/.test(m.status||''))prog(.05+(m.progress||0)*.1)}});
+  // gzip:false: Der Android-Build entpackt Dateien mit der Endung .gz und benennt sie um. Die Sprachdatei heißt deshalb ohne .gz; ihr Inhalt ist gepackt, Tesseract erkennt das selbst.
+  // Tesseract meldet Ladefehler nur an errorHandler, createWorker selbst bliebe sonst für immer hängen. Ohne jeden Fortschritt ist nach 45 s Schluss.
+  let uhr;const w=await new Promise((res,rej)=>{let aus=false;
+    const ende=()=>{if(aus)return;aus=true;clearTimeout(uhr);rej(new Error('Texterkennung startet nicht. App neu öffnen und noch einmal versuchen.'))},lebt=()=>{clearTimeout(uhr);if(!aus)uhr=setTimeout(ende,45e3)};lebt();
+    Tesseract.createWorker('deu',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),gzip:false,workerBlobURL:false,errorHandler:ende,
+      logger:m=>{if(!aus)lebt();if(m.status==='recognizing text')prog(.15+m.progress*.85);else if(!aus&&/load|init/.test(m.status||''))prog(.05+(m.progress||0)*.1)}})
+      .then(w=>{if(aus){w.terminate();return}aus=true;clearTimeout(uhr);res(w)},ende)});
   try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
     const les=async cv=>(await w.recognize(cv)).data.text;
     if(!bon)return await les(prepImg(im));
