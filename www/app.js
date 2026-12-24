@@ -127,7 +127,7 @@ function cleanName(n){
 }
 // Packungsgröße aus dem Namen lesen: „450g“, „0,5L“, „3x0,25L“, „10er“, „6ST“
 function sizeOf(s){
-  const t=String(s).toLowerCase().replace(/(\d),(\d)/g,'$1.$2');
+  const t=String(s).toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/(\d\s*(?:ml|l|kg|g))(fl|ds|pet|ew|mw|gl|bt|vke)\b/g,'$1 ');
   let m=t.match(/(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-z])/),k=1,v,u;
   if(m){k=+m[1];v=+m[2];u=m[3]}
   else if((m=t.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l)(?![a-z])/))){v=+m[1];u=m[2]}
@@ -256,46 +256,59 @@ const STOP=new Set(['ds','st','fl','stk','bio','rot','gruen','gelb','frisch','cl
 function toks(s){
   const raw=String(s).replace(/([a-zäöüß])([A-ZÄÖÜ])/g,'$1 $2');          // „SchlossRadlAF“ -> „Schloss Radl AF“
   const glued=[...String(s).matchAll(/[A-Za-zÄÖÜäöüß]*[a-zäöüß][A-ZÄÖÜ][A-Za-zÄÖÜäöüß]*/g)].map(m=>norm(m[0])).filter(w=>w.length>=4&&w.length<=10);
-  const parts=raw.split(/(?<=\.)|\s+|-/).filter(Boolean);
   const out=[];
-  for(const p of parts){
+  // „Birnen-Feigen-Haselnuss-Baguette“: im Bindestrich-Wort ist der letzte Teil das Grundwort (hy = Teile danach)
+  const parts=[];raw.split(/\s+/).filter(Boolean).forEach((w,wi)=>{const sub=w.split(/(?<=\.)|-/).filter(Boolean);sub.forEach((x,k)=>parts.push({x,wi,hy:sub.length-1-k}))});
+  for(const {x:p,wi,hy} of parts){
     const abbr=/\.$/.test(p);
     for(let t of norm(p).replace(/\d+([.,]\d+)?\s*(x\s*\d+([.,]\d+)?)?\s*(g|kg|ml|l|st|er|stk)?(?![a-z])/g,' ').split(/[^a-z]+/)){
       if(t.length<2||STOP.has(t))continue;
-      if(ABBR[t])for(const w of ABBR[t].split(' '))out.push({t:w,abbr});
-      else if(t.length>=3)out.push({t,abbr});
+      if(ABBR[t])for(const w of ABBR[t].split(' '))out.push({t:w,abbr,wi,hy});
+      else if(t.length>=3)out.push({t,abbr,wi,hy});
     }
   }
-  for(const g of glued)if(!out.some(o=>o.t===g))out.push({t:g,abbr:false,glued:true});
+  for(const g of glued)if(!out.some(o=>o.t===g))out.push({t:g,abbr:false,glued:true,wi:99,hy:0});
   return out;
 }
 function bigr(w){const r=[];for(let i=0;i<w.length-1;i++)r.push(w.slice(i,i+2));return r}
 function dice(a,b){const A=bigr(a),B=bigr(b);let m=0;const used=B.slice();for(const x of A){const i=used.indexOf(x);if(i>=0){m++;used.splice(i,1)}}return 2*m/(A.length+B.length)}
 const subseq=(t,a)=>{let i=0;for(const ch of a)if(ch===t[i])i++;return i===t.length};
 const PLS=['s','n','e','en','er','es','nen'];
+// Nur Bestimmungswort ohne bekanntes Grundwort: „Hähnchen|steaks“, „Oliven|variationen“ sind sicher. Unsicher (nur Vorschlag), wenn
+// das Grundwort selbst ein anderes Produkt ist („Kinder|punsch“, „Pfirsich|geschmack“, „Milch|creme“) oder das Bestimmungswort zu allgemein ist
+const HEADX=/^(n|s|en|es|e|er)?(geschmack|aroma|aufstrich|creme|fuellung|saeure\w*|mus|mark|bluete\w*|saus|sauce|sosse|suppe\w*|bruehe|bouill\w*|fett|protein|splitter|likoer|punsch|tee|saft|limo\w*|schorle|wasser|bier|wein|sirup|essig|oel|eis|riegel|kekse?|schnitten|chips|brot|toast|kuchen|torte|nudeln|knoedel|stangen?|snacks?|flakes|drink|shake)$/;
+const NOMOD=new Set(['spezi','kinder','monte','champ','aroma','trolli','tempo','ente','lamm','nektar','piment','kohl','limo','zitrone','staerke','eier','wild','frucht','fruechte','salz']);
+// Kürzel ohne Punkt sehen aus wie ein Konsonantengerüst („Zwb“, „Hbrst“), echte Wörter haben Vokale
+const skel=t=>(t.match(/[aeiouy]/g)||[]).length/t.length<.2;
 function simTok(o,a){
   const t=o.t;
   if(o.pair&&(o.abbr||o.pair[0].length>=4)){const[x,y]=o.pair;                                                   // „Fruehl.“+„zwiebeln“ -> fruehlingszwiebel
     if(x.length>=3&&y.length>=3&&a.startsWith(x)&&a.indexOf(y.slice(0,Math.min(y.length,6)),x.length)>=0)return 1.02;}
   if(t===a)return 1;
-  if(a.length>=4&&(PLS.some(x=>t===a+x)||PLS.some(x=>a===t+x)))return .97;          // Einzahl/Mehrzahl: Avocado/Avocados, Tomate/Tomaten
-  const minP=o.abbr?3:4;
-  if(t.length>=minP&&a.startsWith(t))return .7+.2*(t.length/a.length);           // Abkürzung: „Kart.“ -> kartoffel
-  if(a.length>=4&&t.length>a.length&&t.endsWith(a))return .9;                      // Kopfwort am Ende: Rispen|tomaten, Apfel|saft
+  // Einzahl/Mehrzahl: Avocado/Avocados, Tomate/Tomaten. Kurze Wörter nur mit -s/-n/-e: sonst „Gold“ -> golden, „Hell“ -> helles, „Beer“ -> beeren
+  if(a.length>=4&&(PLS.some(x=>t===a+x)||PLS.some(x=>a===t+x))&&(t.length>=5||a.length-t.length<=1))return .97;
+  const minP=o.abbr?3:4,sk=skel(t);
+  // Abkürzung: „Kart.“ -> kartoffel. Ein ausgeschriebenes Wort ist meist ein eigenes Wort („trocken“ ist kein Trockenobst, „Snack“ keine Snackwurst): dann nur Vorschlag
+  if(t.length>=minP&&a.startsWith(t)){const r=t.length/a.length;return (o.abbr||sk||r>=.75)?.7+.2*r:.5+.2*r}
+  // Kopfwort am Ende: Rispen|tomaten, Apfel|saft. Nicht bei Eigenschaftswörtern auf -frei („alkoholfreier“ enthält kein „eier“)
+  if(a.length>=4&&t.length>a.length&&t.endsWith(a)&&!/frei(e[mnrs]?)?$/.test(t)&&!(a==='mate'&&/tomate$/.test(t)))return .9;
   if(a.length===3&&t.length>=6&&t.endsWith(a))return .85;                          // Kräuter|tee, Speise|eis, Raps|oel
-  if(a.length>=4&&t.length>a.length&&t.startsWith(a))return .75;                  // nur Bestimmungswort: Saft|schinken
-  if(a.length>=5&&t.includes(a))return .7;                                         // mittendrin
-  if(((o.abbr&&t.length>=3)||t.length>=4)&&t[0]===a[0]&&subseq(t,a)&&t.length/a.length>=.4)return .55+.25*(t.length/a.length); // „Zwb.“ -> zwiebel
-  if(a.length>=5&&t.length>=5){const d=dice(t,a);if(d>=.6)return d*.9}            // Tippfehler / Texterkennung
+  // nur Bestimmungswort: Kinder|punsch, Saft|schinken. Das Grundwort fehlt -> nur Vorschlag, nicht automatisch übernehmen
+  if(a.length>=4&&t.length>a.length&&t.startsWith(a))return (NOMOD.has(a)||HEADX.test(t.slice(a.length)))?.64:.75;
+  if(a.length>=5&&t.includes(a))return .6;                                         // mittendrin
+  if(((o.abbr&&t.length>=3)||(sk&&t.length>=4))&&t[0]===a[0]&&subseq(t,a)&&t.length/a.length>=.4)return .55+.25*(t.length/a.length); // „Zwb.“ -> zwiebel
+  if(a.length>=5&&t.length>=5&&t[0]===a[0]&&Math.abs(t.length-a.length)<=2){const d=dice(t,a);if(d>=.7)return d*.88}  // Tippfehler / Texterkennung
   return 0;
 }
 const RAW=new Set(['gemuese','obst']);
+const GENCUT=new Set(['braten','geschnetzeltes','gulasch','schnitzel','steak','steaks','minutensteaks','filet','keule','keulen','spiess','hack','hackfleisch','gyros','rouladen','medaillons','kotelett','nacken','bauch']);
+const HL=new Set(['wasser','saft','limo','bier','wein','spirituosen','kaffee','tee','oel','essig']);
 const FLAV=new Set(['kraeuter','gewuerz','beeren','steinobst','mango','ananas','granatapfel','kirschen','pfirsich','pflaumen','obst_sonst','exoten','chili','knoblauch','zwiebel','honig','senf','zitrone','tomate','pilze','paprika','banane','apfel','birne','orange','trauben','ingwer','radieschen']);
 // Was hinter dem Komma als Sorte stehen kann: dann zählt das Produkt davor
-const FLAVH=new Set([...FLAV,'trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
+const FLAVH=new Set([...FLAV,'butter','trockenobst','schokolade','gouda','sahne','milch','joghurt','kekse','muesli','marzipan','pudding','kaffee','nonfood','spirituosen','schmand','dips','frischkaese','mozzarella']);
 const IN_RECIPES=new Set(R.flatMap(r=>r.ings.map(x=>x.id)));
 // Wörter, die nur etwas verneinen („ohne Zucker“, „ohne Kohlensäure“), dürfen nicht als Zutat zählen
-const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
+const NEG=/\b(ohne|weniger|wenig|frei von)\s+(zugesetzte[nr]?\s+)?(zucker\S*|kohlens\S*|salz|zusatz\S*|alkohol|laktose|gluten)|\bzuckerfrei\b|\b(alkohol|laktose|lactose|gluten)frei(e[mnrs]?)?\b|\bmit\s+(viel|wenig)?\s*kohlens\S*/gi;
 // Das Grundwort entscheidet, nicht die Geschmacksrichtung: „Schoko Müsli“ ist Müsli, „Paprika Chips“ sind Chips, „Vegane Salami“ ist keine Wurst
 const HEAD=[
   [/semmel ?broesel|paniermehl|\bpanko\b|bread ?crumb/,'paniermehl',/schnitzel|garnele|fisch|filet/],[/wein ?trauben?|tafel ?trauben?/,'trauben',/saft|zucker|kern|essig|gelee|schoko/],[/^(bio )?(basilikum|petersilie|schnittlauch|dill|koriander|minze|rosmarin|thymian)\b.*\b(topf|bund|frisch)/,'kraeuter'],
@@ -314,10 +327,10 @@ const HEAD=[
   [/haferflocken|hafer ?flocken|porridge|dinkelflocken|(vollkorn|korn|hafer)fleks|korn ?flocken|haferkissen/,'haferflocken'],
   [/marmelade|konfituere|konfiture|fruchtaufstrich|gelee(?!zucker)|preiselbeere|\bextra (aprikose|erdbeer|himbeer|kirsch|sauerkirsch|johannisbeer|brombeer|heidelbeer|pfirsich|pflaume|waldfrucht|marille|orange)|fruchtig (weniger|leicht)|zuckerreduziert (erdbeer|himbeer|aprikose|kirsch)/,'marmelade',/joghurt|quark|saft|tee|eis\b|kuchen|schorle|limo/],
   [/^(bio )?nuss ?nougat$|nuss ?nougat ?creme|nougatcreme|schoko ?(nuss ?)?creme|haselnusscreme|nutella|nusspli|nudossi|zartbitter ?creme|milch ?schoko ?creme/,'nussnougat',/kuchen|keks|joghurt|pudding|\beis\b/],
-  [/(apfel|frucht|bananen|birnen|aprikosen|mango|obst|pfirsich)\w* ?(mark|mus)\b|quetschi|fruchtpueree/,'obstkonserve'],
-  [/(hafer|soja|mandel|reis|dinkel|kokos|cashew|erbsen|haselnuss)\w*(drink|getraenk)|oatly|alpro|\boat ?(drink|milk)|milchersatz/,'pflanzendrink',/kokosmilch|riegel|schoko/],
+  [/(apfel|frucht|bananen|birnen|aprikosen|mango|obst|pfirsich)\w* ?(mark|mus)\b|quetschi|fruchtpueree/,'obstkonserve',/saft|nektar|smoothie|drink|schorle|limo/],
+  [/(hafer|soja|mandel|reis|dinkel|kokos|cashew|erbsen|haselnuss)\w*(drink|getraenk)|oatly|alpro|\boat ?(drink|milk)|milchersatz|\b(hafer|soja|mandel|dinkel|reis|kokos|cashew)\b.*\b(drink|barista)\b|\b(drink|barista)\b.*\b(hafer|soja|mandel|dinkel|reis|cashew)\b|^(bio )?(hafer|soja|mandel) ungesuesst/,'pflanzendrink',/kokosmilch|riegel|schoko/],
   [/pudding(?!pulver)|mousse|griessbrei|milchreis|\bdessert\b/,'pudding',/pulver|mehl/],
-  [/schokolade|chocolate|chocolat\b|kuvertuere|zartbitter|edelbitter|pralinen?\b|\bnougat\b|\bnugat\b|schoko ?(riegel|bons|eier|weihnachtsmann|osterhase|tafel)|chocolade|milch ?riegel|mon cheri|\bmerci\b|raffaello|toffifee|lindor|ferrero|maitre chocolatier/,'schokolade',/pudding|mousse|drink|getraenk|schoko ?milch|kakaogetraenk|kuchen|torte|croissant|\beis\b|keks|muesli|joghurt|kakao ?pulver|backkakao|aufstrich|creme\b/],
+  [/schokolade|chocolate|chocolat\b|kuvertuere|zartbitter|edelbitter|pralinen?\b|\bnougat\b|\bnugat\b|schoko ?(riegel|bons|eier|weihnachtsmann|osterhase|tafel)|chocolade|milch ?riegel|mon cheri|\bmerci\b|raffaello|toffifee|lindor|ferrero|maitre chocolatier/,'schokolade',/pudding|mousse|drink|getraenk|schoko ?milch|kakaogetraenk|kuchen|torte|croissant|\beis\b|keks|muesli|joghurt|kakao ?pulver|backkakao|aufstrich|creme\b|sauce|sosse|likoer/],
   [/(?<!schoko)(?<!schoko )chips\b|\bpringles/,'chips',/kartoffel(?!chips)/],
   [/marzipan/,'marzipan',/stollen|kuchen|schokolade|ritter|croissant|keks/],[/zaziki|tzatziki/,'dips'],[/zottarella/,'mozzarella'],
   [/\btee\b|teebeutel|kraeutertee|fruechtetee|fruchttee|\w+tee\b|\btea\b|infusion|rooibos|\bchai\b/,'tee',/eistee|ice ?tea|icetea|tee ?wurst|kombucha/],
@@ -339,7 +352,7 @@ const HEAD=[
   [/salami/,'salami',/pizza|baguette|brot|vegan|veggie|pflanzlich|vegetar|nudel|tortellini|ravioli|snack|stick/],
   [/\b(whole|fresh|semi skimmed|skimmed|organic) milk\b/,'milch',/chocolate|choco/]];
 // Drogerie & Haushalt geht vor: „Jolea Augenpads Vitamin C“ ist kein Saft
-const NFW=/jolea|tuchmaske|augenpad|gesichtsmaske|handcreme|bodylotion|duschgel|shampoo|haarspuelung|zahnpasta|zahncreme|zahnbuerste|\bdeo|rasier|wattepad|tampon|slipeinlage|windel|toilettenpapier|klopapier|kuechenrolle|taschentuech|spuelmittel|waschmittel|weichspueler|tragetasche|tragetuete|muellbeutel|alufolie|frischhaltefolie|backpapier|teelicht|kerze|batterie|feuchttuech/;
+const NFW=/jolea|tuchmaske|augenpad|gesichtsmaske|handcreme|bodylotion|duschgel|shampoo|haarspuelung|zahnpasta|zahncreme|zahnbuerste|\bdeo|rasier|wattepad|tampon|slipeinlage|windel|toilettenpapier|klopapier|kuechenrolle|taschentuech|spuelmittel|waschmittel|weichspueler|tragetasche|tragetuete|muellbeutel|alufolie|frischhaltefolie|backpapier|teelicht|kerze|batterie|feuchttuech|lotion|hand ?cream|foot ?cream|rasiergel|shaving|roll ?on\b|(?<!suess+stoff\s?)tabletten|nahrungsergaenzung|sauna|aufguss|frischhaltedose/;
 // Geflügel als Aufschnitt (Herta, Gutfried, kleine Packung in Scheiben) statt rohes Fleisch
 const POUL=/haehnchen|huhn|haehn|pute|puten|truthahn|gefluegel/,RAWCUT=/brust(?!aufschnitt)|schenkel|keule|fluegel|filet|schnitzel|geschnetzel|nugget|wings|ganz|minuten|innen|steak|spiess|gyros|doener|salat|suppe|pfanne|hack|bowl|curry/;
 function coldCut(nk,name){if(!POUL.test(nk)||/wiener|wuerstchen|frankfurter|bockwurst|bratwurst|nugget|knacker/.test(nk))return false;if(/aufschnitt|scheiben|hauchfein|herta|gutfried/.test(nk))return true;
@@ -360,7 +373,7 @@ const FEIN=[['maultaschen',/maultasch/,/supp|bruehe/,['fertiggericht','nudeln','
  ['sauerkraut',/sauerkraut|\bwein ?kraut/,/supp|eintopf|saft|salat/,FGK],['rotkohl',/rot ?(kohl|kraut)|blau ?kraut/,/salat/,FGK],['rosenkohl',/rosenkohl/,/pfanne|auflauf/,FGK],
  ['polenta',/polenta|mais ?griess/,null,['mehl','couscous','mais']],['griess',/griess|semolina/,/brei|pudding|kloess|noc?kerl|supp|traum|dessert/,['mehl','couscous']]];
 const fein=(id,name)=>{if(!id||!name)return id;const n=nameKey(name),T=FEIN.filter(([,re,no,von])=>von.includes(id)&&re.test(n)&&!(no&&no.test(n)));return T.length===1?T[0][0]:id};
-function matchInfo(name){const m=matchInfo0(name);if(m.id&&!m.learned)m.id=fein(m.id,name);return m}
+function matchInfo(name){const m=matchInfo0(name);if(m.id&&!m.learned)m.id=fein(m.id,bonExpand(name,ABBR));return m}
 function matchInfo0(name){
   const L=learnedOf(name);if(L)return{id:L.ing||null,score:L.ing?1:0,learned:true,loc:L.loc};
   const parts=String(name).split(','),m=matchCore(name);
@@ -369,28 +382,43 @@ function matchInfo0(name){
   return m}
 function matchCore(name){
   const cut=String(name).replace(NEG,' ').trim();if(cut)name=cut;
+  if(/\d\s?WL\b/.test(name))return{id:'nonfood',score:1};                    // „80WL“ = Waschladungen
+  const br=bonBrand(name);name=bonExpand(name,ABBR);
   const nk=nameKey(name);if(NFW.test(nk))return{id:'nonfood',score:1};
+  const pr=bonProtein(nk,sizeOf(name));if(pr)return{id:pr,score:1};
+  const bo=BONR.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(bo)return{id:bo[1],score:1};
+  const m=matchCore1(name,nk);
+  // Marke zählt, wenn sonst nichts sicher erkannt ist oder nur eine Sorte danebensteht („Almigh. Marille“)
+  if(br&&(!m.id||m.score<.75||(m.id!==br.id&&br.i===0&&BFLAV.has(m.id)&&!BFLAV.has(br.id)&&!(br.id==='nonfood'))))return{id:br.id,score:br.id==='nonfood'?1:.9};
+  return m}
+const BFLAV=new Set(['beeren','steinobst','kirschen','pfirsich','pflaumen','mango','ananas','granatapfel','apfel','birne','banane','orange','zitrone','exoten','obst_sonst','kraeuter','gewuerz']);
+function matchCore1(name,nk){
   const hd=HEAD.find(([re,,no])=>re.test(nk)&&!(no&&no.test(nk)));if(hd)return{id:hd[1],score:1};
   if(coldCut(nk,name))return{id:'aufschnitt',score:1};
   const m=matchRaw(name);if(VEG.test(nk)&&!/tafel|schoko|spaghetti|pizza|lasagne|suppe|eintopf|salat/.test(nk)&&(VEGW.test(nk)||m.id&&['fleisch','fisch'].includes(catOf(m.id))))return{id:'fleischersatz',score:1};
   return m}
 function matchRaw(name){
   name=String(name).replace(/\bgehackt\b|\bgeraspelt\b|\bgerieben\b|\bgemahlen\b/gi,' ');
-  const T=toks(name),line=' '+nameKey(name)+' ';
+  const T=toks(name),line=' '+nameKey(name)+' ',line0=' '+nameKey(name.split(',')[0])+' ';
   // Rang: frühere Wörter zuerst (auf dem Bon steht das Produkt vorn, Sorte/Geschmack dahinter), Abkürzungen zuletzt
-  T.forEach((t,i)=>t.rank=(t.abbr?50:0)+i);
+  T.forEach((t,i)=>t.rank=(t.abbr?500:0)+(t.wi??i)*10+(t.hy||0)+i/100);
   // auch benachbarte Teile zusammen prüfen: „Hä.Brustf.“ -> haebrustf
   const cand=T.slice();for(let i=0;i<T.length-1;i++)cand.push({t:T[i].t+T[i+1].t,abbr:T[i].abbr||T[i+1].abbr,pair:[T[i].t,T[i+1].t],rank:Math.min(T[i].rank,T[i+1].rank)});
   let best=null,bs=0,alt=null;
   for(const c of Object.values(K))for(const a of c.al){
-    let sc=0,rk=99,tk=null;
+    let sc=0,rk=9999,tk=null,tw=-1,th=0;
     if(a.includes(' ')){if(line.includes(' '+a+' ')){sc=1;rk=-1;tk=a}}
-    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank;tk=t.t}}
+    else for(const t of cand){const v=simTok(t,a);if(v>sc+1e-9||(Math.abs(v-sc)<1e-9&&v>0&&t.rank<rk)){sc=v;rk=t.rank;tk=t.t;tw=(t.wi??99)*100-(t.hy||0);th=t.hy||0}}
     if(sc<=0)continue;
     // Gleichstand im selben Wort: längerer Begriff (Rucola > Cola). Zwischen Wörtern: Verarbeitetes schlägt rohes Obst/Gemüse (Baguette > Knoblauch), dann frühere Wortstelle
     const raw=RAW.has(c.cat)?1:0;
-    const better=!best||sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&(rk===best.rk?a.length>best.len:(raw<best.raw||(raw===best.raw&&rk<best.rk))));
-    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw,tk}}
+    // Getränk/Öl als Grundwort gewinnt auch hinten: „Haselnuss Likör“, „Appenzeller Bier“ – aber nicht als Beigabe („Thunfisch in Öl“)
+    // nur als Grundwort seines Worts (nicht „Saft-Kochschinken“) und nicht hinter dem Komma (Sorte: „Fruchtgummi, Saft Goldbären“)
+    const hl=HL.has(c.id)&&th===0&&line0.includes(' '+tk+' ')&&!new RegExp(' (in|im|mit|auf|aus|an|und) ([a-z]+ )?'+tk+' ').test(line)?1:0;
+    // Fleisch: Tierart vor allgemeinem Stück („Rinder Entrecôte-Braten“ bleibt Rind)
+    const meat=best&&c.cat==='fleisch'&&best.cat==='fleisch'&&tw!==best.tw&&(GENCUT.has(a)||GENCUT.has(best.a));
+    const better=!best||sc>bs+1e-9||(Math.abs(sc-bs)<1e-9&&(rk===best.rk?a.length>best.len:meat?tw<best.tw:(hl!==best.hl?hl>best.hl:(raw<best.raw||(raw===best.raw&&rk<best.rk)))));
+    if(better){bs=sc;best={id:c.id,len:a.length,rk,raw,tk,hl,cat:c.cat,tw,a}}
     if(!FLAV.has(c.id)&&(!alt||sc>alt.sc+1e-9))alt={id:c.id,len:a.length,rk,raw,sc,tk};
   }
   // Geschmacksrichtung (Kräuter, Erdbeere, Paprika …) verliert gegen ein klares Grundwort: „Speisequark Kräuter“ ist Quark
@@ -684,7 +712,7 @@ const nAdd=(a,b,f=1)=>{for(let i=0;i<a.length;i++)a[i]+=(b[i]||0)*f;return a};
 const nOfIng=(ing,g)=>NUTR[ing]?nAdd(NZERO(),NUTR[ing],g/100):NZERO();
 // Getränke aus dem Vorrat: welche Getränke-Art ein Vorratseintrag ist (für Nährwerte und Glasgröße)
 function drinkOf(it){const n=nameKey(it.name);switch(it.ing){
-  case 'wasser':return'wasser';case 'milch':return /kakao|schoko/.test(n)?null:'milch';case 'pflanzendrink':return /soja/.test(n)?'sojadrink':'haferdrink';
+  case 'wasser':return'wasser';case 'milch':return /kakao|schoko/.test(n)?null:'milch';case 'proteindrink':return'proteindrink';case 'pflanzendrink':return /soja/.test(n)?'sojadrink':'haferdrink';
   case 'saft':return /schorle/.test(n)?'apfelschorle':/orange|o saft|blutorange/.test(n)?'orangensaft':'apfelsaft';
   case 'limo':return /eistee|ice ?tea/.test(n)?'eistee':/zero|light/.test(n)?'cola_zero':/cola/.test(n)?'cola':'limo';
   case 'bier':return /radler|alster/.test(n)?'radler':/alkoholfrei|\baf\b|0 0/.test(n)?'bier_af':/weizen|weiss/.test(n)?'weizen':'pils';
@@ -701,8 +729,10 @@ function drinkFrom(u,it,ml){const d=drinkOf(it),undo=snapshot(),old=clone(dlog);
   const left_=Math.max(0,toG(it)-ml),gone=left_<1;
   if(gone)items=items.filter(i=>i!==it);else{it.amt=roundU(fromG(left_,it.unit,it.ing),it.unit);
     if(d!=='wasser'&&!it.opened){const inf=markOpen(it);if(!inf){it.opened=today();if(it.loc!=='tk')it.loc='kuehl'}}}
-  save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfDrink(d,ml)});
+  save();addEntry(u.id,{kind:'drink',name:cleanName(it.name),desc:ml+' ml',amt:ml,drink:d,n:nOfStock(it,d,ml)});
   const wasOpen=it.opened===today()&&!gone&&d!=='wasser';toast(gone?`${cleanName(it.name)} ausgetrunken`:wasOpen?`${cleanName(it.name)} offen → Kühlschrank`:`${cleanName(it.name)} −${ml} ml`,()=>{undo();dlog=old;saveH();renderHeute()})}
+// Protein-Drinks unterscheiden sich stark: Werte von der Packung gehen vor, wenn sie per Barcode bekannt sind
+const nOfStock=(it,d,ml)=>{const u=it.nut;if(d!=='proteindrink'||!u||!(u.p>0))return nOfDrink(d,ml);const n=NZERO();n[NI.kcal]=(u.kcal||0)*ml/100;n[NI.p]=u.p*ml/100;n[NI.ch]=(u.ch||0)*ml/100;n[NI.f]=(u.f||0)*ml/100;return n};
 const nOfDrink=(d,ml)=>NUTR_DRINK[d]?nAdd(NZERO(),NUTR_DRINK[d],ml/100):NZERO();
 const rnd1=v=>Math.round(v*10)/10;
 const DRK=Object.fromEntries(DRINKS.map(d=>[d[0],d]));
@@ -1638,7 +1668,7 @@ $('#vQx').onclick=()=>{vQ='';$('#vQ').value='';$('#vQx').classList.add('hide');r
 const LIQW=/saft|drink|milch|wasser|schorle|limo|cola|bier|wein|sirup|essig|oel\b|sahne/i;
 function unitSus(i){return !i.unitOk&&((['Flasche','Glas','Dose','Becher'].includes(i.unit)&&i.amt>=50)||(i.unit==='Stk'&&i.amt>=50&&i.ing&&K[i.ing]&&['gemuese','obst'].includes(K[i.ing].cat)))}
 function unitAsk(){const L=items.filter(unitSus);if(!L.length)return'';
-  return`<div class="uask"><b>Stimmt das?</b>${L.slice(0,4).map(i=>{const to=catOf(i.ing)==='getraenke'||LIQW.test(i.name)||['milch','pflanzendrink','saft','wasser','limo','bier','wein'].includes(i.ing)?'ml':'g';
+  return`<div class="uask"><b>Stimmt das?</b>${L.slice(0,4).map(i=>{const to=catOf(i.ing)==='getraenke'||LIQW.test(i.name)||['milch','pflanzendrink','proteindrink','saft','wasser','limo','bier','wein'].includes(i.ing)?'ml':'g';
     return`<div class="uq"><span>${esc(i.name)}: <b>${esc(fmtAmt(i.amt,i.unit))}</b></span><button class="pri mini" data-ufix="${i.id}" data-to="${to}">${esc(i.amt+' '+to)}</button><button class="sec mini" data-uok="${i.id}">Stimmt so</button></div>`}).join('')}</div>`}
 $('#kList').addEventListener('click',e=>{const f=e.target.closest('[data-ufix]'),k=e.target.closest('[data-uok]');if(!f&&!k)return;e.stopPropagation();
   const i=items.find(x=>x.id===(f||k).dataset[f?'ufix':'uok']);if(!i)return;const undo=snapshot();
@@ -1834,7 +1864,9 @@ async function eanLocal(ean){
   const k=ean.slice(-2);if(!eanDB[k]){try{eanDB[k]=await (await fetch('eans/'+k+'.json')).json()}catch(e){eanDB[k]={}}}
   const D=eanDB[k],r=D[ean]||D['0'+ean]||D[ean.replace(/^0+/,'')];if(!r)return null;
   const [name,brand,pq,pu,ing,kcal,pr,ch,f]=r;
-  return{name,brand,qty:'',pq,pu,ing:ing&&K[ing]?ing:null,cats:'',nut:kcal!=null?{kcal,p:pr,ch,f}:null,src:'lokal'}}
+  // Trinkfertige Protein-Drinks stehen in der Liste teils als Pulver, Milch oder Schokolade
+  const trink=(!ing||['proteinpulver','milch','schokolade','pudding'].includes(ing))&&bonProtein(nameKey((brand||'')+' '+name),pu?{amt:+pq,unit:pu}:null)==='proteindrink'&&(pr==null||pr<25);
+  return{name,brand,qty:'',pq,pu,ing:trink?'proteindrink':ing&&K[ing]?ing:null,cats:'',nut:kcal!=null?{kcal,p:pr,ch,f}:null,src:'lokal'}}
 async function eanOnline(ean){
   try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
     const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(ean)+'.json?fields=product_name,product_name_de,generic_name_de,brands,quantity,product_quantity,product_quantity_unit,nutriments,categories_tags',{signal:ctl.signal});
@@ -2105,42 +2137,84 @@ $('#cSetB').onclick=()=>addSet(BREAKFAST);$('#cSetG').onclick=()=>addSet(BASICS)
 
 // ================= Kassenbon / Einkauf einlesen =================
 // Bon-Zeilen ohne Ware (Pfand, Rabatte, Zahlung …) – Wortgrenzen, damit „Hähnchenbrust“, „Pfannengemüse“, „Kasseler“ nicht rausfallen
-const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro)\b/;
+const SKIP=/pfand|leergut|rabatt|(^|[\s\-])(leerg|coupon|gutschein|summe|kartenzahlung|zahlung|rueckgeld|mwst|brutto|netto|ersparnis|payback|punkte|bonus|steuer|ust|filiale|kasse|beleg|terminal|datum|eur|euro|spende|aufrundung|aufrunden|treuepunkte|treuerabatt|preisnachlass|preisvorteil|nachlass|lidl plus|sofortrabatt|kundenkarte|deutschlandcard)\b/;
 // Texterkennungs-Fehler in Produktnamen korrigieren: „4509“ -> „450g“, „Minis37,5>9“ -> „37,5g“, „ı“ -> „i“
 const ocrFix=n=>n.replace(/ı/g,'i').replace(/(\d)\s?,\s(\d)/g,'$1,$2').replace(/(\d{2,4})9(?=\s|$)/g,'$1g').replace(/[>›»]9(?=\s|$)/g,'g').replace(/^[^A-Za-zÄÖÜäöü0-9]+/,'').trim();
+// Mengen- und Gewichtszeilen stehen je nach Markt über (Edeka, Netto, Aldi) oder unter dem Artikel (REWE, Penny, Lidl, Kaufland).
+// Entschieden wird rechnerisch: Menge × Einzelpreis muss den Artikelpreis ergeben. Passt beides, gilt die Mehrheit auf diesem Bon.
 function parseBon(text,ocr){
+  const v={o:0,u:0},r=parseBon1(text,ocr,'',v);
+  return v.o&&v.u?r:(v.tie?parseBon1(text,ocr,v.o>v.u?'o':v.u>v.o?'u':'',{}):r)}
+const bonPrice=x=>parseFloat(String(x).replace(/\s/g,'').replace(',','.'));
+function parseBon1(text,ocr,dir,vote){
   const L=String(text).split(/\r?\n/).map(l=>l.replace(/[|_~]+/g,' ').trim()).filter(Boolean);
-  const out=[],pend=[];let qty=1,inItems=false,last=null,lastSkip=false;
+  const out=[],pend=[];let mul=null,inItems=false,last=null,lastSkip=false,bare='';
+  // Für das Prüf-Fenster: un = Zeilen, mit denen nichts anzufangen war, sk = Pfand/Rabatt, tot/sum = Summenprobe
+  out.un=[];out.sk=[];out.tot=0;out.sum=null;
+  const drop=()=>{if(bare&&inItems)out.un.push(bare);bare=''},endP=x=>{const m=x.match(/(-?\d{1,4},\d\d)(-)?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);return m?bonPrice(m[2]?'-'+m[1]:m[1]):null};
+  const skip=x=>{const p=endP(x);if(p!=null){out.sk.push({name:x.replace(/\s+-?\d{1,4},\d\d-?\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/,'').trim()||x,price:p});out.tot+=p}};
+  const near=(a,b)=>a!=null&&b!=null&&Math.abs(a-b)<=.021;
   // Foto: sicher erkannte Produkte vor dem ersten lesbaren Preis nachtragen (Preis war nur unleserlich)
   const start=()=>{if(!inItems){inItems=true;out.push(...pend)}};
-  for(const raw of L){
+  const put=(it,m)=>{if(m.w)it.w=m.w;else it.qty=m.q;it.mq=1};
+  const item=(name,price,tax,m)=>{start();tax=String(tax||'').toUpperCase().replace('8','B').replace('4','A');
+    last={name,qty:1,price,tax};if(m)put(last,m);out.push(last);lastSkip=false};
+  const clean=x=>{if(ocr)x=ocrFix(x);
+    return x.replace(/\s+/g,' ').replace(/^\d{5,}\s+(?=\D)/,'').replace(/^[*#>•-]+\s*/,'').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim()};
+  for(let li=0;li<L.length;li++){const raw=L[li];
     const l=raw.replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2');   // „2.69“, „2 ,69“, „0;99“ -> „2,69“
     const n=norm(l).replace(/\s+/g,' ');
-    if(/^(summe|zu zahlen|gesamt|total)\b/.test(n))break;
+    if(/^(summe|zu zahlen|gesamt(summe|betrag)?|total|endsumme|endbetrag|rechnungsbetrag)\b/.test(n)){drop();out.sum=endP(l);break}
+    if(/^(zwischensumme|zw ?summe|posten|anzahl|artikelanzahl)\b/.test(n)){mul=null;drop();continue}
     const l1=l.replace(/\s+/g,' ');
-    // REWE & Co.: Menge/Gewicht steht UNTER dem Artikel – „2 Stk x 2,39“, „0,480 kg x 1,29 EUR/kg“
-    const qa=l1.match(/^(\d{1,3})\s*(stk|stck|st|5tk)\.?\s*[x×X*]\s*-?\d+,\d\d\b/i);
-    if(qa){if(last&&!lastSkip)last.qty=+qa[1];continue}
-    const wa=l1.match(/^(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(eur|€)?\s*\/\s*kg/i);
-    if(wa){if(last&&!lastSkip)last.w=parseFloat(wa[1].replace(',','.'));continue}
-    // Netto & Co.: Menge steht ÜBER dem Artikel – „3 x 0,49“
-    const q=l1.match(/^(\d{1,2})\s*[x×X*]\s*-?\d+,\d\d\b/);if(q){qty=+q[1];start();continue}
-    if(inItems&&SKIP.test(n)){qty=1;lastSkip=true;continue}       // Pfand-/Leergut-/Rabattzeile samt ihrer Mengenzeile überspringen
+    // Reine Mengen-/Gewichtszeile: „2 Stk x 2,39“, „3 x 0,49“, „0,480 kg x 1,29 EUR/kg“, „2 * 3,99 7,98 B“; auch „kg x 0,336 1,79 €/kg“
+    let m=null,rest='';
+    const wa=l1.match(/^(?:gewicht:?\s*)?(\d{1,3}[,.]\d{1,3})\s*kg\s*(?:[x×X*à@]\s*)?(\d+,\d\d)\s*(?:eur|€)?\s*(?:\/\s*(?:1\s*)?kg)?(.*)$/i);
+    if(wa)m={w:parseFloat(wa[1].replace(',','.')),e:bonPrice(wa[2]),below:0},rest=wa[3];
+    else{const q=l1.match(/^(\d{1,3})\s*(stk|stck|st|5tk|stueck|stück)?\.?\s*[x×X*]\s*(-?\d+,\d\d)(?!\d)\s*(?:eur|€)?(.*)$/i);
+      if(q&&+q[1]>0)m={q:+q[1],e:bonPrice(q[3]),stk:!!q[2]},rest=q[4]}
+    if(m){m.t=Math.round((m.w||m.q)*m.e*100)/100;rest=rest.trim();
+      const rp=rest.match(/^(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
+      const rn=!rp&&rest.match(/^([^\d\s].*?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?$/);
+      if(rp&&bare){if(!SKIP.test(norm(bare)))item(clean(bare),bonPrice(rp[1]),/^[AB48]$/i.test(rp[2]||'')?rp[2]:'',m);bare='';mul=null;continue}  // Kaufland: Name, darunter Menge und Gesamtpreis
+      if(rn&&!SKIP.test(norm(rn[1]))&&bonPrice(rn[2])>0){item(clean(rn[1]),bonPrice(rn[2]),/^[AB48]$/i.test(rn[3]||'')?rn[3]:'',m);mul=null;drop();continue} // dm: „2x 0,65 Riegel 1,30“
+      drop();
+      const up=last&&!lastSkip&&!last.mq&&near(last.price,m.t);
+      // Preis des nächsten Artikels ansehen, um „oben“ und „unten“ zu unterscheiden
+      let nx=null;for(let k=li+1;k<L.length&&k<li+3;k++){const z=L[k].replace(/(\d)\s?[,.;]\s?(\d\d)(?!\d)/g,'$1,$2').match(/[A-Za-zÄÖÜäöüß]{3}.*?\s(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*(?:[A-Za-z0-9]{1,2})?\s*\*?\s*$/);if(z&&!/^\d+[,.]?\d*\s*(kg|stk|x)/i.test(L[k])){nx=bonPrice(z[1]);break}}
+      const dn=near(nx,m.t);
+      if(up&&dn)vote.tie=1;else if(up)vote.u=(vote.u||0)+1;else if(dn)vote.o=(vote.o||0)+1;
+      if(up&&!(dn&&dir==='o')){put(last,m);mul=null;continue}
+      if(dn){mul=m;start();continue}
+      // Rechnet sich nirgends (Preis unleserlich, Rabatt eingerechnet): Schreibweise entscheidet
+      if(m.stk||m.w){if(last&&!lastSkip&&!last.mq)put(last,m);mul=null;continue}
+      mul=lastSkip?null:m;start();continue}
+    if(inItems&&SKIP.test(n)){mul=null;drop();
+      if(last&&!lastSkip&&/pfand|leergut/.test(n)&&endP(l1)>0)last.pf=true;   // Pfand direkt unter dem Artikel: Es ist ein Getränk
+      skip(l1);
+      lastSkip=true;continue}       // Pfand-/Leergut-/Rabattzeile samt ihrer Mengenzeile überspringen
+    if(/^(sofort)?storno\b/.test(n)){drop();continue}
     let name,price=null,tax='';
     const gap=ocr&&l.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s{3,}(.*)$/);    // Foto: Name | große Lücke | Preis
-    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));
+    if(gap){name=gap[1];const pm=gap[2].match(/(-?\d{1,3},\d\d)(?!.*\d,\d\d)/);if(pm)price=parseFloat(pm[1].replace(',','.'));
       // Komma als „7“ oder gar nicht gelesen: „1729 B“, „129 B“ -> 1,29 (nur mit Steuerkennzeichen dahinter)
       else{const z=gap[2].match(/^(\d{1,2})7(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i)||gap[2].match(/^(\d{1,2})(\d\d)(?:\s+[AB48]{1,2}|[AB]{1,2})\s*$/i);if(z)price=+(z[1]+'.'+z[2])}
       const tm=gap[2].match(/\b([AB48])\s*$/i);if(tm)tax=tm[1]}
-    else{const m=l.replace(/\s+/g,' ').match(/^(.+?)\s+(-?\d{1,3},\d\d)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);if(!m)continue;name=m[1];price=parseFloat(m[2].replace(',','.'));tax=/^[AB48]$/i.test(m[3]||'')?m[3]:''}
-    if(ocr)name=ocrFix(name);
-    name=name.replace(/\s+/g,' ').replace(/\s+(DS|ST|FL|STK|BT|PK|GL|SB)$/i,'').trim();
+    else{const m=l1.match(/^(.+?)\s+(-?\d{1,3},\d\d-?)\s*(?:€|EUR)?\s*[*"°]?\s*([A-Za-z0-9]{1,2})?\s*\*?\s*$/);
+      if(!m){drop();bare=inItems&&/[a-zäöüß]{3}/i.test(l1)?l1:'';if(/\d,\d\d/.test(bare))drop();continue}                 // Name ohne Preis: Menge und Preis können darunter stehen
+      name=m[1];price=bonPrice(m[2].endsWith('-')?'-'+m[2].slice(0,-1):m[2]);tax=/^[AB48]$/i.test((m[3]||'')[0]||'')&&!/\d\d/.test(m[3]||'')?m[3][0]:''}
+    drop();
+    // Lidl: Menge in derselben Zeile – „Vollmilch 0,99 x 2   1,98 A“; auch „Bananen 0,858 kg x 1,19 €/kg 1,02“
+    let im=null;const iq=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3},\d\d)\s*(?:€|EUR)?\s*[x×X*]\s*(\d{1,3})$/),iw=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,3}[,.]\d{1,3})\s*kg\s*[x×X*]\s*\d+,\d\d\s*(?:€|EUR)?\s*(?:\/\s*kg)?$/i),iv=name.match(/^(.*?[A-Za-zÄÖÜäöüß].*?)\s+(\d{1,2})\s*[x×X*]\s*(\d{1,3},\d\d)$/);
+    if(iq){name=iq[1];im={q:+iq[3]}}else if(iw){name=iw[1];im={w:parseFloat(iw[2].replace(',','.'))}}else if(iv&&near(+iv[2]*bonPrice(iv[3]),price)){name=iv[1];im={q:+iv[2]}}
+    name=clean(name);
+    if(price!=null&&price<0){const k=nameKey(name),x=k&&out.map(o=>nameKey(o.name)===k&&near(o.price,-price)).lastIndexOf(true);if(x>=0&&k){out.splice(x,1);mul=null;lastSkip=true;continue}}   // storniert
     if(price==null&&!inItems){if(gap&&/\d/.test(gap[2])&&!SKIP.test(norm(name))&&matchInfo(name).score>=.9)pend.push({name,qty:1,price:null,tax:''});continue}                              // ohne Preis nur innerhalb des Artikelblocks
-    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name)){qty=1;lastSkip=true;continue}
-    start();
-    tax=String(tax).toUpperCase().replace('8','B').replace('4','A');
-    last={name,qty,price,tax};out.push(last);qty=1;lastSkip=false;
+    if((price!=null&&price<=0)||SKIP.test(norm(name))||!/[a-zäöüß]{3}/i.test(name.replace(/^7\s?up/i,'cola'))){if(inItems){if(/[a-zäöüß]{3}/i.test(name)||(price!=null&&price<0))skip(l1);else out.un.push(l1)}mul=null;lastSkip=true;continue}
+    item(name,price,tax,im||mul);mul=null;
   }
+  for(const o of out){delete o.mq;out.tot+=o.price||0}
+  out.tot=Math.round(out.tot*100)/100;
   return out;
 }
 async function pdfText(buf){
@@ -2199,6 +2273,18 @@ window.kkSharedFile=json=>{try{const o=JSON.parse(json);const bin=atob(o.b64),u=
 window.kkSharedPdf=b64=>window.kkSharedFile(JSON.stringify({b64,mime:'application/pdf',name:'bon.pdf'}));
 
 let diff=[],dupBon=null,curBonKeys=null,curStore='';
+// Unbekanntes Getränk auf dem Bon? Pfand darunter ist sicher, Liter/ml, Flasche/Dose und Weinwörter sind starke Hinweise. Dann zeigen statt ausblenden
+const GETR=new Set(['proteindrink','milch','pflanzendrink','joghurt']);
+function drinkHint(o,mi,t19){
+  if(mi.learned)return mi;const isG=mi.id&&(catOf(mi.id)==='getraenke'||GETR.has(mi.id)),n=nameKey(o.name),raw=String(o.name);
+  if(o.pf)return isG?{...mi,trink:true}:{id:'limo',score:.7,trink:true};           // Pfand gibt es nur auf Getränke
+  if(mi.score>=.75||!t19||o.tax!==t19)return mi;
+  if(/\b(trocken|halbtrocken|feinherb|lieblich|brut|extra dry|qba|doc|docg|igt|igp|aoc|riserva|reserva|crianza|cuvee|rosso|bianco|rosato|blanc|noir|rouge|spaetlese|kabinett|auslese|winzer\w*|weingut|tinto|vino|vin|secco|frizzante|spumante)\b/.test(n))return{id:'wein',score:.7,trink:true};
+  if(/\b(vol|gin|rum|vodka|wodka|whisk\w*|korn|brandy|cognac|grappa|tequila|bitter|aperitif|schnaps|obstler|obstbrand|likoer\w*)\b/.test(n))return{id:'spirituosen',score:.7,trink:true};
+  if(/\b(pils\w*|lager|export|hell|helles|dunkel|weizen|weisse|ale|ipa|stout|bock|kellerbier|braeu|brauerei|radler)\b|braeu\b/.test(n))return{id:'bier',score:.7,trink:true};
+  const z=sizeOf(raw);
+  if((z&&(z.unit==='ml'||z.unit==='l'))||/\d[,.]\d+\s*L?\s*(DS|FL|PET|EW|MW|KA)?\s*$|\b(PET|EW|MW|Dose|Flasche|Fl\.|Kasten)\b/.test(raw))return isG?{...mi,trink:true}:{id:null,score:0,trink:true};
+  return isG?{...mi,trink:true}:{id:null,score:0,frag:true}}                       // 19 %, aber kein Hinweis: Getränk oder Haushalt? -> nachfragen
 function check(lines,fromBon){
   const seen=new Set();
   let src=fromBon?lines:lines.map(l=>l.replace(/^[\s\-•*·–]+/,'').replace(/^(\d+)\s*(x|×)\s+/i,(m,a)=>'').trim()).filter(l=>l.length>1&&!/^https?:/i.test(l)).map(name=>({name,qty:1}));

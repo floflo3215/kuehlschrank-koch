@@ -4,6 +4,7 @@
 // OPEN[zutat] = [Tage, Hinweis]. Zutaten ohne Eintrag (frisches Gemüse, Brot …) haben keinen „Geöffnet“-Zustand.
 const OPEN={
  milch:[3,'Frischmilch ca. 3 Tage'],
+ proteindrink:[2,'Offen gekühlt 1–2 Tage'],
  pflanzendrink:[5,'Hersteller nennen meist 4–5 Tage'],
  sahne:[3,'Hält offen nur wenige Tage'],
  joghurt:[4,'Hält offen ein paar Tage'],
