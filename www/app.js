@@ -614,7 +614,12 @@ const openMsg=(it,inf)=>`${it.name} offen: ${leftTxt(left(it.exp))}`;
 function stapleDef(ing){const u=PIECE.has(ing)?'Stk':(K[ing]&&K[ing].unit)||'g';
   if(u==='l')return{ing,min:.5,unit:'l'};if(u==='kg')return{ing,min:.25,unit:'kg'};
   if(isCount(u))return{ing,min:u==='Stk'?2:1,unit:u};return{ing,min:Math.round(pw(ing)/4/10)*10||50,unit:'g'}}
+// Eigene Einträge ohne Zutat im Katalog (Klopapier, Katzenfutter …): Steht so etwas im Vorrat, zählt das; sonst tippt man selbst auf „Da“ oder „Leer“
+const stOwn=s=>!K[s.ing]&&!!s.name,stName=s=>s.name||(K[s.ing]?K[s.ing].name:s.ing);
+function ownBought(name){const k=nameKey(name);for(const s of staples)if(stOwn(s)&&nameKey(s.name)===k){s.leer=false;s.inV=false}}
 function stapleState(s){
+  if(stOwn(s)){const k=nameKey(s.name),it=items.find(i=>nameKey(i.name)===k);if(it){s.inV=true;s.leer=false;return{cls:'green',txt:'noch '+fmtAmt(it.amt,it.unit),have:1}}
+    return s.leer||s.inV?{cls:'red',txt:'leer',have:0}:{cls:'green',txt:'da',have:1}}
   const g=stockG(s.ing),have=fromG(g,s.unit,s.ing);
   if(g<=0)return{cls:'red',txt:'leer',have};
   if(have<s.min)return{cls:'orange',txt:'knapp – noch '+fmtAmt(have,s.unit),have};
@@ -2135,7 +2140,7 @@ function editDlg(it,pre){
     if(SH){save();closeD();renderAll();toast(`${name}: ${fmtAmt(rec.amt,rec.unit)} → ${boxN(rec)} · „${SH.name}“ abgehakt`,undo);if(more)scanFor(SH);return}
     save();closeD();renderAll();toast(isNew?name+' eingetragen':autoOpen||rec.opened&&!it.opened?'Gespeichert · '+openMsg(rec,autoOpen):'Gespeichert',undo);if(more)startSerie()};
   if(SH){$('#eMore').onclick=()=>{more=true;$('#eSave').click()};
-    $('#eTick').onclick=()=>{const undo=snapshot();SH.done=true;save();closeD();renderAll();toast(`„${SH.name}“ abgehakt`,undo)};
+    $('#eTick').onclick=()=>{const undo=snapshot();SH.done=true;ownBought(SH.name);save();closeD();renderAll();toast(`„${SH.name}“ abgehakt`,undo)};
     if($('#eAgain'))$('#eAgain').onclick=()=>{closeD();scanFor(SH)}}
   if(!isNew)$('#eDel').onclick=()=>gone();
   if(isNew&&!o.name)setTimeout(()=>{const x=$('#eName');if(x)x.focus()},50);
@@ -2389,7 +2394,7 @@ function tick(s){
     if(all.length){const rm=new Set(L.map(x=>x.id));items=items.filter(x=>!rm.has(x.id));save();renderAll();
       toast((L.length?(L.length>1?`${L.length} Einträge wieder aus dem Vorrat genommen`:`„${L[0].name}“ wieder aus dem Vorrat genommen`):'Haken entfernt')+(keep?` · ${keep} schon angebrochen, bleibt im Vorrat`:''),undo)}else{save();renderShop()}return}
   const ing=s.ing||match(s.name);
-  if(!toStock||isNF(ing)){s.done=true;save();renderShop();return}
+  if(!toStock||isNF(ing)){s.done=true;ownBought(s.name);save();renderShop();return}
   const undo=snapshot(),q=shopAmt(s,ing),loc=locOf(ing,s.name),it={id:uid(),name:s.name,ing:ing||null,loc,amt:q.amt,amt0:q.amt,unit:q.unit,exp:defExp(ing,loc,s.name),added:today(),ls:today()};
   items.push(it);s.done=true;s.pid=it.id;save();renderAll();toast(`${s.name}: ${fmtAmt(it.amt,it.unit)} → ${boxN(it)}`,undo)}
 // Passender Eintrag, der in den letzten 3 Tagen über die Liste in den Vorrat kam
@@ -2453,9 +2458,10 @@ const CKT=[['leer','Leer','red'],['knapp','Knapp','orange'],['exp','Läuft ab','
 let ckF='',ckBuy=[];
 // Leeres zuerst, dann nach Knappheit aufsteigend (Anteil an der Mindestmenge), dann was am frühesten abläuft
 function checkList(){const L={leer:[],knapp:[],exp:[],gut:[]},low=new Set(),de=(a,b)=>a.name.localeCompare(b.name,'de');
-  for(const s of staples){const st=stapleState(s);if(st.cls==='green'||!K[s.ing])continue;low.add(s.ing);
+  for(const s of staples){const st=stapleState(s);if(st.cls==='green'||!K[s.ing]&&!stOwn(s))continue;
+    if(stOwn(s)){L.leer.push({k:'leer',ing:null,own:true,name:s.name,cls:'red',buy:true,q:0,txt:'nichts mehr da'});continue}low.add(s.ing);
     const k=st.cls==='red'?'leer':'knapp',it=items.filter(i=>i.ing===s.ing).sort((a,b)=>left(a.exp)-left(b.exp))[0];
-    L[k].push({k,ing:s.ing,name:K[s.ing].name,cls:st.cls,buy:true,it:k==='knapp'?it:null,q:s.min>0?st.have/s.min:0,
+    L[k].push({k,ing:s.ing,name:stName(s),cls:st.cls,buy:true,it:k==='knapp'?it:null,q:s.min>0?st.have/s.min:0,
       txt:k==='leer'?'nichts mehr da':`<b class="t-orange">noch ${fmtAmt(st.have,s.unit)}</b> von mind. ${fmtAmt(s.min,s.unit)}`})}
   for(const i of items){if(catOf(i.ing)==='nonfood')continue;const d=left(i.exp),cl=expCls(d),soon=cl==='red'||cl==='orange';if(!soon&&low.has(i.ing))continue;
     L[soon?'exp':'gut'].push({k:soon?'exp':'gut',ing:i.ing,name:i.name,cls:soon?cl:'green',it:i,q:d,txt:fmtAmt(i.amt,i.unit)+' · '+(soon?`<b class="t-${cl}">${leftTxt(d)}</b>`:leftTxt(d))})}
@@ -2466,25 +2472,25 @@ function renderCheck(){
   const L=checkList(),F=ckF&&!L[ckF].length?(ckF=''):ckF;
   // Kacheln sind Filter: antippen zeigt sofort genau diese Sachen, nochmal antippen alles, was Aufmerksamkeit braucht
   $('#lights').innerHTML=CKT.map(([k,n,cl])=>`<button class="light ${cl}" data-ck="${k}" aria-pressed="${F===k}" ${L[k].length?'':'disabled'}><b>${L[k].length}</b><span>${n}</span></button>`).join('');
-  const onList=ing=>shop.some(x=>!x.done&&x.ing===ing);
+  const onList=r=>shop.some(x=>!x.done&&(r.own?nameKey(x.name)===nameKey(r.name):x.ing===r.ing));
   const row=r=>`<div class="crow">${r.it?`<button class="crb" data-ei="${r.it.id}" aria-label="${esc(r.name)} ändern">`:'<span class="crb">'}<i class="dot fl-${r.cls}"></i>
     <span class="cn"><b>${esc(r.name)}</b><span class="note">${r.txt}</span></span>${r.it?'</button>':'</span>'}
-    ${r.buy?(onList(r.ing)?`<span class="cok">${icon('check','sm')} Auf der Liste</span>`:`<button class="sec mini" data-buy="${r.ing}">${icon('cart','sm')} Kaufen</button>`)
+    ${r.buy?(onList(r)?`<span class="cok">${icon('check','sm')} Auf der Liste</span>`:`<button class="sec mini" data-buy="${esc(r.own?'':r.ing)}" data-bn="${esc(r.name)}">${icon('cart','sm')} Kaufen</button>`)
       :r.ing&&r.k==='exp'?`<button class="sec mini" data-ri="${r.ing}">${icon('pot','sm')} Rezepte</button>`:''}</div>`;
   const grp=(F?[F]:['leer','knapp','exp']).filter(k=>L[k].length);
-  const buy=[...L.leer,...L.knapp].filter(r=>(!F||r.k===F)&&!onList(r.ing));
+  const buy=[...L.leer,...L.knapp].filter(r=>(!F||r.k===F)&&!onList(r));
   $('#cList').innerHTML=(buy.length>1?`<button class="pri cbuy" id="cShop">${icon('cart')} Alle ${buy.length} auf die Einkaufsliste</button>`:'')
     +(grp.length?grp.map(k=>{const t=CKT.find(x=>x[0]===k);return`<h3 class="t-${t[2]}">${t[1]}</h3><div class="card">${L[k].map(row).join('')}</div>`}).join('')
       :L.gut.length?`<div class="sdone">${icon('check')} Alles da, nichts läuft ab</div>`:`<div class="sempty"><span>Vorrat ist noch leer</span></div>`);
   ckBuy=buy;
   $('#cStN').textContent=staples.length;
   $('#cSt').innerHTML=staples.length?staples.map((s,k)=>{const st=stapleState(s);return`<div class="crow"><i class="dot fl-${st.cls}"></i>
-    <span class="cn"><b>${esc(K[s.ing]?K[s.ing].name:s.ing)}</b><span class="note t-${st.cls}">${esc(st.txt)}</span></span>
-    <span class="minf" title="Ab dieser Menge gilt es als knapp"><span class="note">min.</span><input data-mi="${k}" inputmode="decimal" value="${String(s.min).replace('.',',')}" aria-label="Mindestmenge ${esc(K[s.ing]?K[s.ing].name:'')}"><span class="note">${s.unit}</span></span>
+    <span class="cn"><b>${esc(stName(s))}</b><span class="note t-${st.cls}">${esc(st.txt)}${s.name&&K[s.ing]&&s.name!==K[s.ing].name?' · zählt als '+esc(K[s.ing].name):''}</span></span>
+    ${stOwn(s)?(items.some(i=>nameKey(i.name)===nameKey(s.name))?'':`<span class="seg2 sown"><button data-so="${k}" data-v="0" aria-pressed="${st.cls==='green'}">Da</button><button data-so="${k}" data-v="1" aria-pressed="${st.cls==='red'}">Leer</button></span>`)
+      :`<span class="minf" title="Ab dieser Menge gilt es als knapp"><span class="note">min.</span><input data-mi="${k}" inputmode="decimal" value="${String(s.min).replace('.',',')}" aria-label="Mindestmenge ${esc(stName(s))}"><span class="note">${s.unit}</span></span>`}
     <button class="x" data-sx="${k}" aria-label="entfernen">${icon('x')}</button></div>`}).join('')
     :'<p class="note">Noch nichts ausgewählt.</p>';
   $('#cSt').classList.toggle('stl',staples.length>0);
-  $('#cAddSel').innerHTML=catOpts('','Zutat wählen …');
   // Was oft gekauft wird, aber noch kein Stammartikel ist
   const cnt={};for(const h of hist)if(h.d>=addDays(-60))cnt[h.ing]=(cnt[h.ing]||0)+1;
   const sug=Object.entries(cnt).filter(([i,n])=>n>=3&&K[i]&&catOf(i)!=='nonfood'&&!staples.some(s=>s.ing===i)).sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -2492,15 +2498,38 @@ function renderCheck(){
 }
 $('#lights').onclick=e=>{const b=e.target.closest('[data-ck]');if(!b)return;ckF=ckF===b.dataset.ck?'':b.dataset.ck;renderCheck()};
 $('#cList').onclick=e=>{const r=e.target.closest('[data-ri]'),ed=e.target.closest('[data-ei]'),by=e.target.closest('[data-buy]');
-  if(by){const g=by.dataset.buy;addShop([{name:K[g].name,ing:g}]);renderAll();return}
+  if(by){const g=by.dataset.buy;addShop([{name:g?K[g].name:by.dataset.bn,ing:g||null}]);renderAll();return}
   if(e.target.closest('#cShop')){const n=addShop(ckBuy.map(x=>({name:x.name,ing:x.ing})));renderAll();toast(n+' auf die Einkaufsliste gesetzt');return}
   if(r){fIng=r.dataset.ri;fMiss=9;chips($('#fMiss'),[[0,'Alles da'],[1,'max. 1 fehlt'],[2,'max. 2 fehlen'],[9,'alle']],()=>fMiss,v=>fMiss=v);show('rez');renderRez()}
   if(ed)editDlg(items.find(i=>i.id===ed.dataset.ei))};
 $('#cSt').onchange=e=>{const k=e.target.dataset.mi;if(k!=null){const v=pNum(e.target.value);if(v!=null&&v>=0){staples[k].min=v;save();renderAll()}}};
-$('#cSt').onclick=e=>{const b=e.target.closest('[data-sx]');if(b){const undo=snapshot();staples.splice(+b.dataset.sx,1);save();renderAll();toast('Entfernt',undo)}};
+$('#cSt').onclick=e=>{const o=e.target.closest('[data-so]');if(o){const x=staples[o.dataset.so];x.leer=o.dataset.v==='1';x.inV=false;save();renderAll();return}
+  const b=e.target.closest('[data-sx]');if(b){const undo=snapshot();staples.splice(+b.dataset.sx,1);save();renderAll();toast('Entfernt',undo)}};
 $('#cSug').onclick=e=>{const b=e.target.closest('[data-sg]');if(!b)return;const ing=b.dataset.sg;if(!staples.some(s=>s.ing===ing)){staples.push(stapleDef(ing));save();renderAll();toast(K[ing].name+' ist jetzt Stammartikel')}};
-$('#cAdd').onclick=()=>{const ing=$('#cAddSel').value;if(!ing||staples.some(s=>s.ing===ing))return;
-  staples.push(stapleDef(ing));save();renderAll()};
+// Suchfeld: Vorschlag antippen oder frei eintippen. Was es im Katalog nicht gibt, wird zugeordnet oder als eigener Eintrag angelegt
+const stHas=ing=>staples.some(s=>s.ing===ing);
+const stKL=()=>Object.values(K).filter(k=>catOf(k.id)!=='nonfood');
+function stAdd(ing,name){const n=name||K[ing].name;$('#cAddQ').value='';
+  if(ing&&stHas(ing)){toast(`${K[ing].name} ist schon dabei`);return}
+  const own=!ing&&'eigen:'+nameKey(name);if(own&&stHas(own)){toast(`${name} ist schon dabei`);return}
+  const undo=snapshot();staples.push(ing?{...stapleDef(ing),...(name&&nq(name)!==nq(K[ing].name)?{name}:{})}:{ing:own,name,min:1,unit:'Stk'});save();renderAll();toast(n+' hinzugefügt',undo)}
+suggest($('#cAddQ'),q=>sugTop(stKL(),q,k=>[k.nq||(k.nq=nq(k.name)),k.als||(k.als=k.al.join(' '))],6).map(k=>({v:k.name,s:stHas(k.id)?'schon dabei':'',o:k})),x=>stAdd(x.o.id),false);
+function stNew(){const t=$('#cAddQ').value.trim().replace(/\s+/g,' ');if(!t){$('#cAddQ').focus();return}
+  const q=nq(t),ex=Object.values(K).find(k=>nq(k.name)===q||k.al.some(a=>nq(a)===q));if(ex&&catOf(ex.id)!=='nonfood'){stAdd(ex.id,t);return}
+  stSort(t)}
+function stSort(t){const mi=matchInfo(t),G=[...new Set([mi.id,...sugTop(stKL(),nq(t),k=>[nq(k.name),k.al.join(' ')],3).map(k=>k.id)])].filter(i=>i&&K[i]&&catOf(i)!=='nonfood').slice(0,4);
+  openD(`<h2>„${esc(t)}“ einordnen</h2>
+  <p class="note">Zugeordnet zählt die App deinen Vorrat davon mit und schlägt Rezepte vor.</p>
+  ${G.length?`<span class="lbl">Meintest du</span><div class="chips wrapc">${G.map(i=>`<button class="chip" data-stg="${i}">${esc(K[i].name)}</button>`).join('')}</div>`:''}
+  <label class="lbl" for="stQ">Gehört zu</label><input id="stQ" type="search" placeholder="Zutat suchen, z. B. Joghurt" autocomplete="off">
+  <select id="stS" aria-label="Zutat aus Liste wählen">${catOpts('','oder aus der Liste wählen …')}</select>
+  <span class="lbl">Passt nirgends?</span><button class="sec big stown" id="stOwn">Als eigenen Eintrag anlegen</button>
+  <p class="note">Zum Beispiel Klopapier oder Katzenfutter. Du tippst dann selbst auf „Da“ oder „Leer“.</p>`);
+  const go=i=>{if(!i)return;learn(t,{...learnedOf(t),ing:i});closeD();stAdd(i,t)};
+  $$('#dlgIn [data-stg]').forEach(b=>b.onclick=()=>go(b.dataset.stg));$('#stS').onchange=e=>{const i=e.target.value;if(i&&catOf(i)==='nonfood'){closeD();stAdd(null,t)}else go(i)};
+  suggest($('#stQ'),sugFood(stKL()),x=>go(x.o.id));
+  $('#stOwn').onclick=()=>{closeD();stAdd(null,t)}}
+$('#cAdd').onclick=stNew;$('#cAddQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();stNew()}});
 const addSet=set=>{let n=0;for(const[ing,min,unit]of set)if(!staples.some(s=>s.ing===ing)){staples.push({ing,min,unit});n++}save();renderAll();toast(n?n+' Stammartikel hinzugefügt':'Schon alle drin')};
 $('#cSetB').onclick=()=>addSet(BREAKFAST);$('#cSetG').onclick=()=>addSet(BASICS);
 
@@ -2726,7 +2755,8 @@ function check(lines,fromBon){
   diff=src.map(o=>{const mi=drinkHint(o,matchInfo(o.name),t19);const ing=(mi.id==='nonfood'&&mi.score<.75)?null:mi.id;const key=ing&&!isNF(ing)?ing:nameKey(o.name);if(!fromBon&&seen.has(key))return null;seen.add(key);
     const sz=sizeOf(o.name);let amt=1,unit='Stk';
     if(o.w){const g=Math.round(o.w*1000);if(g>=1000){amt=Math.round(o.w*1000)/1000;unit='kg'}else{amt=g;unit='g'}}
-    else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else{amt=o.qty||1;unit=defUnit(ing);if(unit==='g'||unit==='ml')amt=Math.round(amt*pw(ing))}
+    else if(sz&&sz.unit!=='Stk'){amt=Math.round(sz.amt*(o.qty||1)*1000)/1000;unit=sz.unit}else if(sz){amt=sz.amt*(o.qty||1);unit='Stk'}else if(ing==='broetchen'&&/^\d{1,2}\s+[a-zäöü]/i.test(o.name)){amt=parseInt(o.name,10)*(o.qty||1)}   // „6 Bauernbrötchen“
+    else{amt=o.qty||1;unit=defUnit(ing);if(unit==='g'||unit==='ml')amt=Math.round(amt*pw(ing))}
     if(unit==='kg'){amt=Math.round(amt*1000);unit='g'}else if(unit==='l'){amt=Math.round(amt*1000);unit='ml'}
     ({amt,unit}=toPref(ing,amt,unit));
     const there=items.some(i=>ing?i.ing===ing:nameKey(i.name)===nameKey(o.name));
@@ -2743,7 +2773,7 @@ function check(lines,fromBon){
 }
 // Gruppe eines Artikels. Wer selbst zuordnet, behält den Artikel an seiner Stelle (bonPin), sonst springt er beim Ändern weg
 const bonG=d=>isNF(d.ing)?'nf':!d.ing?'unk':d.sure||d.changed?'ok':'gs';
-const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',fmtAmt(d.amt,d.unit),boxN(d),d.exp?'bis\u00a0'+(left(d.exp)>300?d.exp.slice(5,7)+'/'+d.exp.slice(0,4):dDE(d.exp)):''].filter(Boolean).join(' · ');
+const bonLine=d=>[d.ing?K[d.ing].name:d.changed?'ohne Zuordnung':'',fmtAmt(d.amt,d.unit),d.price>0&&d.qty>1?d.qty+' × '+eur(d.price/d.qty):'',boxN(d),d.exp?'bis\u00a0'+(left(d.exp)>300?d.exp.slice(5,7)+'/'+d.exp.slice(0,4):dDE(d.exp)):''].filter(Boolean).join(' · ');
 function bonCount(){const n={ok:0,gs:0,unk:0,nf:0};for(const d of diff)n[bonG(d)]++;const t=diff.filter(d=>d.take).length,rest=!t&&curBonKeys&&!dupBon;
   $('#bonS').innerHTML=[['ok','erkannt'],['gs','unsicher'],['unk','nicht erkannt']].map(([g,l])=>`<button class="bst ${g}" data-g="${g}" ${n[g]?'':'disabled'}><b>${n[g]}</b> ${l}</button>`).join('');
   const b=$('#pTake');b.textContent=t?t+' übernehmen':rest?'Nur Liste und Ausgaben':'Nichts ausgewählt';b.disabled=!t&&!rest;return n}
@@ -2822,7 +2852,7 @@ $('#pTake').onclick=()=>{
   const nf=curBonKeys&&!dupBon?diff.filter(d=>isNF(d.ing)):[],words=t=>nameKey(t).split(' ').filter(w=>w.length>=5);
   const same=(a,b)=>words(a).some(x=>words(b).some(y=>x===y||x.endsWith(y)||y.endsWith(x)||(x.length>=7&&y.startsWith(x))||(y.length>=7&&x.startsWith(y))));
   let ticked=0;for(const s of shop){if(s.done)continue;const si=s.ing||match(s.name);
-    if(add.some(a=>(s.ing&&!isNF(s.ing)&&a.ing===s.ing)||nameKey(a.name)===nameKey(s.name))||((!si||isNF(si))&&nf.some(d=>same(d.name,s.name)))){s.done=true;ticked++}}
+    if(add.some(a=>(s.ing&&!isNF(s.ing)&&a.ing===s.ing)||nameKey(a.name)===nameKey(s.name))||((!si||isNF(si))&&nf.some(d=>same(d.name,s.name)))){s.done=true;ownBought(s.name);ticked++}}
   save();bonEnd();$('#pTxt').value='';renderAll();
   toast([add.length?add.length+' Artikel'+' im Vorrat':'Eingelesen',ticked?ticked+' abgehakt':'',swapped?swapped+' ersetzt':''].filter(Boolean).join(' · '),undo)};
 

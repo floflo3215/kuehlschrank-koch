@@ -101,6 +101,7 @@ const BONR=[
   [/\b(tiefkuehltasche|kompostbeutel|zip beutel|mehrweg deckel|allzwecktuecher|cremeseife|springform|backform)\b/,'nonfood'],
   [/^pita\b|pita ?brot/,'brot'],[/^(ham)?burger ?(sauce|sosse)/,'ketchup'],[/knusper? ?dschungel|knusp dschungel/,'chips'],[/pfeffer ?koerner/,'gewuerz'],[/braten ?fond|^(kalbs|gemuese|gefluegel|wild|fisch|rinder) ?fond/,'bruehe'],
   // Netto: „SG Schlefi Broccoli“ = Schlemmerfilet, „SB HM H-BFil.gebr.“ = gebratene Hähnchenbrust in Scheiben, „Cl. LigeriffeltPaprika“ = Riffelchips
+  [/raeucher ?schinke\w*/,'speck',/pizza|vegan|baguette/],[/^altenburger\b/,'camembert',/likoer|schnaps|senf/],
   [/schlemmer ?filet/,'tkfertig'],[/geriffelt|riffelchips/,'chips'],[/haehnchen ?brust ?(filet)? ?(gebraten|geraeuchert|gegart)|gebratene?s? haehnchenbrust/,'aufschnitt',/roh/],
   [/haehnchen.*mini ?schnitz|mini ?schnitz\w* haehnchen/,'haehnchenteile'],[/\bpinsa\b/,'pizza'],[/^(ostmann|fuchs|ubena|kotanyi) /,'gewuerz'],[/pulver (universal|color|sensitiv)|(universal|color|voll|fein) ?waschpulver|^priva\b/,'nonfood'],
   [/\bleberwurst\b/,'leberwurst',/vegan|veggie/],[/^(bistro |steinofen )?baguette\b/,'baguette'],[/^(schweine|schwarzwaelder) ?schinken/,'speck'],[/(spaghetti|nudel|reis|fertig|pfannen|kartoffel)gericht/,'fertiggericht'],

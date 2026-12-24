@@ -972,3 +972,27 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 /* iPhone: Safari zoomt in Felder unter 16 px hinein; langes Drücken soll kein Textmenü öffnen */
 @supports (-webkit-touch-callout:none){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}button,summary,.it,label{-webkit-touch-callout:none;-webkit-user-select:none}}
 .inst{margin:10px 0;padding-left:22px;line-height:1.5}.inst li{margin:10px 0}.inst .ic{width:20px;height:20px;vertical-align:-4px}
+/* Eintragen bei „Immer im Haus“ */
+.cadd button{font-size:15px;padding:0 14px;flex:none}.sown{flex:none;width:116px;padding:3px;gap:3px}.sown button{min-height:38px;padding:0 6px;font-size:13px}.stown{width:100%}#stS{margin-top:8px}
+/* Tippen sichtbar machen: sofort an, sanft aus */
+button:active,.btnl:active,summary:active,a:active{transition:none}
+.sec:active,.chip:active,.btnl:active,.stepper button:active,.x:active,.seg:active,.crb:active,.addt:active{background:color-mix(in srgb,var(--ink) 16%,var(--card))}
+.it:active,.rc:active,.lgrp>summary:active,.dmo:active{background:color-mix(in srgb,var(--ink) 9%,var(--card))}
+/* Dunkel: Flächen und Ränder klarer trennen, Ausgewähltes ist immer hell */
+@media (prefers-color-scheme:dark){
+:root{color-scheme:dark;--card:#172a35;--line:#33505f;--soft:#10212a}
+.pri:active{background:#ff6a53}
+.sec:active,.chip:active,.btnl:active,.stepper button:active,.x:active,.seg:active,.crb:active,.addt:active{background:#3b5d70;border-color:#7fa6ba}
+.it:active,.rc:active,.lgrp>summary:active,.dmo:active{background:#26414f}
+.seg2{background:#0f1e26;box-shadow:inset 0 0 0 1.5px var(--line)}
+.subnav,.kitt{background:#0f1e26;box-shadow:inset 0 0 0 1.5px var(--line)}
+.seg2 button:active,.subnav button:active,.kitt button:active{background:#3b5d70}
+.subnav button[aria-selected=true],.kitt [aria-selected=true]{background:var(--ink);color:#0b161d}
+.stile:active{background:#26414f;border-color:#7fa6ba}
+.seg2 button[aria-pressed=true],.chip[aria-pressed=true],.chip.on,.zseg button[aria-pressed=true],#fMore.on,.pdl[aria-pressed=true],#eOD .sec[aria-pressed=true]{background:var(--ink);color:#0b161d;border-color:var(--ink)}
+.opt[aria-pressed=true]{border-color:var(--ink);background:#2b4857}
+.seg[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.sugi[aria-selected=true],.sugi:active{background:#2b4857}
+.ashop[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+:focus-visible{outline-color:#ffb547}
+}
