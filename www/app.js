@@ -2737,13 +2737,18 @@ function drinkHint(o,mi,t19){
   if((z&&(z.unit==='ml'||z.unit==='l'))||/\d[,.]\d+\s*L?\s*(DS|FL|PET|EW|MW|KA)?\s*$|\b(PET|EW|MW|Dose|Flasche|Fl\.|Kasten)\b/.test(raw))return isG?{...mi,trink:true}:{id:null,score:0,trink:true};
   return isG?{...mi,trink:true}:{id:null,score:0,frag:true}}                       // 19 %, aber kein Hinweis: Getränk oder Haushalt? -> nachfragen
 // Packungsgrößen, die nicht auf dem Bon stehen: gelernt > Abgleich mit der Produktliste > üblicher Wert (mit „ca.“)
+// Gelernte Größen hängen am Stückpreis: „JA! GOUDA“ für 2,45 € ist eine andere Packung als für 4,99 €
+const pkL=l=>l&&l.pk?[].concat(l.pk):[],stP=d=>d.price>0?Math.round(d.price/(d.qty||1)*100)/100:null;
+function pkFor(d){const L=pkL(learnedOf(d.name)),p=stP(d);if(!L.length)return null;if(p==null)return L[0];
+  const N=L.filter(x=>x.p).map(x=>[Math.abs(Math.log(p/x.p)),x]).sort((a,b)=>a[0]-b[0])[0];return N&&N[0]<.22?N[1]:L.find(x=>!x.p)||null}
 async function bonGr(){const D=diff,mg=d=>d.unit==='g'||d.unit==='ml',offen=d=>!d.amtU&&!d.gw&&mg(d)&&!sizeOf(d.name);
-  for(const d of D)if(offen(d)){const l=learnedOf(d.name);if(l&&l.pk){d.amt=Math.round(l.pk.amt*d.qty);d.unit=l.pk.unit;d.pq='gelernt'}else d.pq='ca'}
+  for(const d of D)if(offen(d)){const l=pkFor(d);if(l){d.amt=Math.round(l.amt*d.qty);d.unit=l.unit;d.pq='gelernt'}else d.pq='ca'}
   renderDiff();const L=await grLaden();if(!L.length)return;let n=0;grScans(prodCache);
-  for(const d of D){await new Promise(r=>setTimeout(r));if(diff!==D)return;if(d.pq!=='ca'&&d.ing||d.hid||isNF(d.ing)||d.amtU||d.gw)continue;
-    const ing0=d.ing,x=groesse(L,d.name,d.ing,curStore,d.price>0?d.price/d.qty:null);if(!x||!(x.sicher||x.brauchbar)||diff!==D||d.ing!==ing0||d.amtU)continue;
+  for(const d of D){await new Promise(r=>setTimeout(r));if(diff!==D)return;if(d.pq!=='ca'&&d.pq!=='gelernt'&&d.ing||d.hid||isNF(d.ing)||d.amtU||d.gw)continue;
+    const ing0=d.ing,x=groesse(L,d.name,d.ing,curStore,d.price>0?d.price/d.qty:null);if(!x||diff!==D||d.ing!==ing0||d.amtU)continue;if(d.ing){d.alt=x.alt;d.altU=x.unit;n++}
+    if(d.pq==='gelernt'||!(x.sicher||x.brauchbar))continue;
     if(!d.ing){if(!x.ing||!K[x.ing]||d.changed)continue;d.ing=x.ing;d.guess=true;d.off=true;d.loc=locOf(x.ing,d.name);d.exp=defExp(x.ing,d.loc,d.name);d.unit=defUnit(x.ing);if(!mg(d)){n++;continue}}
-    d.amt=x.amt*d.qty;d.unit=x.unit;d.pq=x.sicher?'liste':'ca';d.pw=x.wie;n++}
+    d.amt=x.amt*d.qty;d.unit=x.unit;d.pq=x.sicher?'liste':'ca';d.pw=x.wie;d.alt=x.alt;d.altU=x.unit;n++}
   if(!n||diff!==D)return;
   // nicht dazwischenfunken, während jemand gerade ein Feld bearbeitet
   const los=()=>{if(diff!==D||!bonVis())return;const a=document.activeElement;if(a&&$('#pList').contains(a)&&/INPUT|SELECT/.test(a.tagName)&&a.type!=='checkbox'){setTimeout(los,800);return}renderDiff()};los()}
@@ -2806,7 +2811,7 @@ function renderDiff(){
     return`<div class="df ${d.take?'':'off'}">
     <div class="dtop"><label class="dck"><input type="checkbox" data-k="${k}" ${d.take?'checked':''} aria-label="${esc(d.name)} übernehmen"></label>
       <button class="dmo" data-x="${k}" aria-expanded="${x}"><span class="dn">${d.qty>1?d.qty+'× ':''}${esc(d.name)}<small>${esc(bonLine(d))}</small></span>${tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}${icon('chev','sm')}</button></div>
-    ${d.scan&&(d.noName||d.named)?`<input class="dnm" data-n="${k}" value="${d.noName?'':esc(d.name)}" placeholder="Name, z. B. Tomatensoße" aria-label="Name für Barcode ${d.ean}" autocomplete="off">`:''}${d.hid&&!d.ing&&!d.changed?`<div class="chips wrapc dqk">${[['limo','Limo'],['bier','Bier'],['wein','Wein'],['spirituosen','Schnaps'],['saft','Saft'],['wasser','Wasser']].map(([v,t])=>`<button class="chip" data-gk="${k}" data-dr="${v}">${t}</button>`).join('')}<button class="chip" data-nf="${k}">Nicht essbar</button></div>`:''}${sel?ing:''}<div class="dctl${x?'':' hide'}">${sel?'':ing}
+    ${d.scan&&(d.noName||d.named)?`<input class="dnm" data-n="${k}" value="${d.noName?'':esc(d.name)}" placeholder="Name, z. B. Tomatensoße" aria-label="Name für Barcode ${d.ean}" autocomplete="off">`:''}${d.hid&&!d.ing&&!d.changed?`<div class="chips wrapc dqk">${[['limo','Limo'],['bier','Bier'],['wein','Wein'],['spirituosen','Schnaps'],['saft','Saft'],['wasser','Wasser']].map(([v,t])=>`<button class="chip" data-gk="${k}" data-dr="${v}">${t}</button>`).join('')}<button class="chip" data-nf="${k}">Nicht essbar</button></div>`:''}${sel?ing:''}<div class="dctl${x?'':' hide'}">${d.alt&&d.alt.length>1?`<div class="dpk"><span class="lbl">Welche Packung?${d.qty>1?` (${d.qty} Stück)`:''}</span><div class="chips wrapc">${[...new Set([...d.alt,...((d.unit===d.altU)?[Math.round(d.amt/d.qty)]:[])])].sort((a,b)=>a-b).map(a=>`<button class="chip" data-pk="${k}" data-g="${a}" aria-pressed="${d.unit===d.altU&&Math.abs(a*d.qty-d.amt)<1}">${esc(fmtAmt(a,d.altU))}</button>`).join('')}</div></div>`:''}${sel?'':ing}
       <span class="amt sm"><input data-a="${k}" inputmode="decimal" value="${String(d.amt).replace('.',',')}" aria-label="Menge"><select data-u="${k}" aria-label="Einheit">${unitOpts(d.unit)}</select></span>
       <select data-l="${k}" aria-label="Ort">${boxOpts(boxOf(d).id)}</select>
       <input type="date" data-e="${k}" value="${esc(d.exp)}" aria-label="Haltbar bis">
@@ -2830,6 +2835,8 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if
 // Vor dem Ändern (capture): Platz festhalten, Ergebnis als geändert merken. Danach: Zähler und Kurzzeile nachziehen
 $('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.k??s.m??s.l??s.u??s.a??s.e;if(k==null)return;const d=diff[k];if(s.a!=null||s.u!=null)d.amtU=true;bonChg=diff;bonOwn=true;setTimeout(()=>{bonOwn=false});if(s.m!=null&&!bonPin.has(d))bonPin.set(d,bonG(d))},true);
 $('#pList').addEventListener('focusout',()=>{if(bonLate)setTimeout(()=>{if(bonLate&&diff.length&&bonVis())renderDiff()},400)});
+// Packungsgröße antippen
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;const d=diff[b.dataset.pk];bonChg=diff;d.unit=d.altU;d.amt=+b.dataset.g*d.qty;d.amtU=true;renderDiff()});
 // Schnellwahl bei unbekannten Artikeln mit 19 %: Getränkeart oder „nicht essbar“
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-gk],[data-nf]');if(!b)return;const D=b.dataset,d=diff[D.gk??D.nf];bonChg=diff;
   if(D.nf!=null)Object.assign(d,{ing:'nonfood',changed:true,take:false});
@@ -2850,7 +2857,7 @@ $('#pList').addEventListener('change',e=>{const s=e.target.dataset,k=s.a??s.e;if
 $('#pTake').onclick=()=>{
   const nn=diff.findIndex(d=>d.take&&d.noName);if(nn>=0){const f=$(`#pList [data-n="${nn}"]`);if(f){f.focus();f.scrollIntoView({block:'center'})}toast('Bitte noch benennen oder Haken entfernen');return}
   const undo=snapshot();
-  diff.filter(d=>d.amtU&&!d.scan&&d.amt>0&&(d.unit==='g'||d.unit==='ml')).forEach(d=>learn(d.name,{...(learnedOf(d.name)||{ing:d.ing,loc:d.loc}),pk:{amt:Math.round(d.amt/(d.qty||1)),unit:d.unit}}));
+  diff.filter(d=>d.amtU&&!d.scan&&d.amt>0&&(d.unit==='g'||d.unit==='ml')).forEach(d=>learn(d.name,{...(learnedOf(d.name)||{ing:d.ing,loc:d.loc}),pk:[{amt:Math.round(d.amt/(d.qty||1)),unit:d.unit,...(stP(d)?{p:stP(d)}:{})},...pkL(learnedOf(d.name)).filter(x=>x.p&&stP(d)&&Math.abs(Math.log(stP(d)/x.p))>=.22)].slice(0,6)}));
   diff.filter(d=>d.changed||d.locChanged||(d.off&&d.take)).forEach(d=>learn(d.name,{ing:d.ing,loc:d.loc}));
   diff.filter(d=>d.take&&d.locChanged).forEach(d=>boxLearn(d.ing,d.box));
   const add=diff.filter(d=>d.take).map(d=>({id:uid(),name:cleanName(d.name),raw:d.name,ing:d.ing,loc:d.loc,box:d.box,amt:d.amt,amt0:d.amt,unit:d.unit,exp:d.exp,added:today(),...(d.price!=null?{price:d.price,store:curStore||undefined}:{}),...(d.scan?scnRec(d):{})}));

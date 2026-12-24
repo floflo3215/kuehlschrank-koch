@@ -18,7 +18,7 @@ let grOwn=new Map();   // selbst gescannte Produkte: Name ohne Marke -> Marke
 const grKey=n=>grNorm(n).replace(/['’`]/g,'').replace(/\b\d+([.,]\d+)?\s*(kg|g|gr|ml|cl|l|liter|stueck|stk|er|x)\b/g,' ').replace(/[^a-z0-9% ]+/g,' ').replace(/\s+/g,' ').trim();
 function grScans(P){grOwn=new Map();for(const p of Object.values(P||{}))if(p&&p.name){const m=grKey(p.brand||''),n=grKey(p.name);grOwn.set(m&&n.startsWith(m+' ')?n.slice(m.length+1):n,m)}}
 function groesse(L,name,ing,store,preis){
-  const pr=ing&&typeof PRICE!=='undefined'&&PRICE[ing],ref=pr&&pr[1]!=='Stk'?pr[0]:null,pw_=a=>{if(!preis||!ref)return 1;const q=Math.log(preis/a*1000/ref);return Math.exp(-q*q/.7)};
+  const pr=ing&&typeof PRICE!=='undefined'&&PRICE[ing],ref=pr&&pr[1]!=='Stk'?pr[0]:null,pw_=a=>{if(!preis||!ref)return 1;const q=Math.log(preis/a*1000/ref);return Math.exp(-q*q/.4)};
   const W=grWort(name);if(!W.length||!L.length)return null;
   W[W.length-1].dot=true;                                                              // das letzte Wort ist auf dem Bon oft abgeschnitten
   const N=L.length,P=new Map();
@@ -32,7 +32,11 @@ function groesse(L,name,ing,store,preis){
           if(t.length>=6&&grLev(t,wort))setz(i,.88);else if(t.startsWith(wort)&&x.replace(/ /g,'').includes(t))setz(i,.95)})}}
     w.g=Math.log(N/(H.size+1))+.5;for(const[i,q]of H){const o=P.get(i)||[0,0];o[0]+=q*w.g;o[1]++;P.set(i,o)}}
   const ges=W.reduce((t,w)=>t+w.g,0),own=GRM[store];let C=[];
-  for(const[i,[sc,tr]]of P){const x=L[i];let p=sc/ges;if(p<.55)continue;
+  // A: alle Packungsgrößen ähnlicher Produkte jeder Marke (klein, normal, XXL), zur Auswahl
+  const A={};
+  for(const[i,[sc,tr]]of P){const x=L[i];let p=sc/ges;
+    if(p>=.22&&(!ing||!x.ing||x.ing===ing))for(const[g,c]of x.g){const n=parseInt(g,10);if(n>=20)A[g]=(A[g]||0)+Math.log2(1+c)*p*p*(.25+pw_(n))}
+    if(p<.55)continue;
     const roh=p,rest=Math.max(0,x.n.split(' ').length-tr);p-=.035*rest;
     if(own&&own.test(x.m))p+=.07;else for(const k in GRM)if(k!==store&&GRM[k].test(x.m)){p-=.2;break}
     if(ing&&x.ing)p+=x.ing===ing?.12:-.18;const sc_=grOwn.has(x.n)&&(!x.m||!grOwn.get(x.n)||x.m.startsWith(grOwn.get(x.n).slice(0,4)));if(sc_)p+=.12;   // schon einmal gescannt
@@ -46,5 +50,14 @@ function groesse(L,name,ing,store,preis){
   // Sicher nur mit Beleg für die Marke: Eigenmarke des Marktes oder Markenname steht auf dem Bon; dazu müssen fast alle Bon-Wörter passen
   const T=C.filter(c=>c[1].g.some(z=>z[0]===g)),beleg=T.some(([,x,,z])=>z||x.m&&((own&&own.test(x.m))||W.some(w=>w.r.length>=4&&(' '+x.m).includes(' '+w.r))));
   const genau=C.length<=8&&T.some(c=>c[2]);   // seltenes Produkt, jedes Wort passt: gilt auch bei ungewöhnlichem Preis
-  const stimmt=!preis||!ref||pw_(parseInt(g,10))>.35;
-  return{amt:parseInt(g,10),unit:/m$/.test(g)?'ml':'g',sicher:beleg&&stimmt&&v/all>=.65&&top>=.95,brauchbar:genau||stimmt&&(top>=.85&&(v/all>=.4||beleg)||top>=.78&&bi&&bi[0]===ing),anteil:v/all,top,ing:bi&&bi[1]>=C.length*.5?bi[0]:null,wie:(C[0][1].m?C[0][1].m+' ':'')+C[0][1].n}}
+  const marke=T.some(([,x])=>x.m&&!(own&&own.test(x.m))&&W.some(w=>w.r.length>=4&&(' '+x.m).includes(' '+w.r))),stimmt=!preis||!ref||marke||pw_(parseInt(g,10))>.25;
+  const fam=/m$/.test(g);let G=parseInt(g,10),teuer=false;
+  const alt=Object.entries(A).filter(([k])=>/m$/.test(k)===fam&&parseInt(k,10)%5===0).sort((a,b)=>b[1]-a[1]).map(([k])=>parseInt(k,10));
+  // Passt der Preis klar nicht zur gefundenen Größe, aber gut zu einer anderen (XXL oder kleine Packung), gilt die andere
+  // Nur bei Eigenmarken, nicht bei Obst und Gemüse (Preise schwanken): Markenware ist teurer als der übliche Preis, da führt der Vergleich in die Irre
+  const eigen=own&&T.some(([,x])=>own.test(x.m))&&typeof K!=='undefined'&&K[ing]&&!/gemuese|obst|konserven|kartoffel/.test(K[ing].cat);
+  if(eigen&&pw_(G)<.45){const wt=n=>pw_(n)*(A[n+(fam?'m':'')]||0),n=alt.slice(0,20).sort((a,b)=>wt(b)-wt(a))[0];if(n&&pw_(n)>pw_(G)*1.8){G=n;teuer=true}}
+  const wahl=[G],neu=n=>n<=G*4&&n>=G/6&&wahl.every(m=>Math.abs(m-n)>Math.min(m,n)*.11);
+  for(const n of alt)if(wahl.length<5&&neu(n))wahl.push(n);
+  for(const f of[n=>n>=Math.max(...wahl)*1.5,n=>n<=Math.min(...wahl)*.67]){const n=alt.find(n=>f(n)&&neu(n));if(n)wahl.push(n)}   // große und kleine Packung gehören dazu
+  return{alt:wahl.sort((a,b)=>a-b),amt:G,unit:fam?'ml':'g',sicher:!teuer&&beleg&&stimmt&&v/all>=.65&&top>=.95,brauchbar:teuer||genau||stimmt&&(top>=.85&&(v/all>=.4||beleg)||top>=.78&&bi&&bi[0]===ing),anteil:v/all,top,ing:bi&&bi[1]>=C.length*.5?bi[0]:null,wie:teuer?'':(C[0][1].m?C[0][1].m+' ':'')+C[0][1].n}}

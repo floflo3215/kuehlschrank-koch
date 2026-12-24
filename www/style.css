@@ -996,3 +996,4 @@ button:active,.btnl:active,summary:active,a:active{transition:none}
 .ashop[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
 :focus-visible{outline-color:#ffb547}
 }
+.dpk{flex:1 0 100%;grid-column:1/-1}.dpk .lbl{margin:2px 0 6px}.dpk .chip{min-height:42px}
