@@ -231,8 +231,8 @@ main>section.wrap{padding-top:22px;padding-bottom:18px}
 /* Vorrat: seitlich wischen -> −/+ und Löschen */
 .sw{position:relative;margin-top:8px;border-radius:16px;overflow:hidden;box-shadow:var(--sh);background:var(--line)}
 .sw>.it{margin-top:0;box-shadow:none;position:relative;z-index:1;transition:transform .16s ease-out;will-change:transform;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.sw.open>.it{transform:translateX(-222px)}
-.swa{position:absolute;top:0;right:0;bottom:0;display:flex;width:222px}
+.sw.open>.it{transform:translateX(-270px)}
+.swa{position:absolute;top:0;right:0;bottom:0;display:flex;width:270px}
 .swa button{flex:1;border:0;border-radius:0;color:#fff;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;min-height:0;line-height:1.1}
 .swa button b{font-size:22px;line-height:1}
 .swa .swm{background:#c46a00}.swa .swp{background:#2e8a54}.swa .swd{background:#d33a26}
@@ -950,3 +950,14 @@ button.link{background:none;border:0;padding:0;color:var(--deep);text-decoration
 #pList .dnm{margin:0 0 10px 44px;width:calc(100% - 44px);min-height:44px}
 .dop{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}.dop input{width:22px;height:22px;min-height:0!important}
 .ao>b s,.ao s{margin-left:6px}
+
+/* Wischen im Vorrat: fünf Felder nebeneinander, feine Schritte zuerst sichtbar */
+.swa button{padding:0 2px;border-left:1px solid rgba(255,255,255,.22)}.swa button b{font-size:19px;white-space:nowrap}.swa button b.al{font-size:15px}.swa button{min-width:0}.swa button small{font-size:12px;font-weight:600;opacity:.9}
+/* Rezeptkarten: Name, Infozeile und zwei Reihen Zutaten sind immer gleich hoch – beim Durchblättern springt nichts */
+.rw .rch h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px;height:24px;flex:1;min-width:0}.rw .rch h3.sm{font-size:15px}.rw .rch h3.xs{font-size:13.5px}
+.rw .meta.m2{margin-top:0}.rw .meta:has(+.m2){margin-bottom:1px}
+.rw .meta{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;height:24px}.rw .meta>*{flex:none}
+.rw .meta .pill{display:inline-flex;align-items:center;gap:3px;padding:1px 8px}
+.rw .ings{height:55px;overflow:hidden;align-content:flex-start}.rw .topwhy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .toplb{white-space:nowrap;overflow:hidden}@media(max-width:380px){.rw .toplb{font-size:11px;letter-spacing:.02em}}
+.rw>.rc{padding-top:9px;padding-bottom:8px}

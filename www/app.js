@@ -1340,11 +1340,14 @@ const cardDiet=r=>dietTag(r).replace('<span class="dtag veg">vegetarisch</span>'
 const cardPrice=r=>{const p=rPrice(r);return p.e>0?` <span>·</span> ${eur(p.e)}${ofTag(p)}`:''};
 const missN=e=>e.miss.length+e.xm+e.low.length;
 const xChips=r=>(r.extra||[]).map(x=>hasX(x)?`<span class="ig ok">${esc(x.n)}</span>`:x.opt?'':`<span class="ig miss">${esc(x.n)}</span>`).join('');
+// Name in einer Zeile: lange Namen etwas kleiner
+const hTit=n=>`<h3${n.length>31?' class="xs"':n.length>25?' class="sm"':''}>${esc(n)}</h3>`;
 // Karte für Liste und „Gespeichert“
 function rCard(e){const mc=missN(e),pc=e.miss.length+e.xm?'red':mc?'orange':e.can>=portions?'green':'orange';
   return`<div class="rw" data-r="${e.r.id}"${isPin(e.r.id)?' data-pinned="1"':''}><button class="rc" data-r="${e.r.id}">
-      <div class="rch"><h3>${esc(e.r.name)}</h3><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span></div>
-      <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß${cardPrice(e.r)}${cardDiet(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${rateTag(e.r.id)}</div>
+      <div class="rch">${hTit(e.r.name)}</div>
+      <div class="meta">${icon('clock','sm')} ${e.r.min} Min. <span>·</span> ${e.kcal} kcal <span>·</span> ${e.p} g Eiweiß</div>
+      <div class="meta m2"><span class="pill ${pc}" aria-label="${mc?mc+' fehlt':'reicht für '+e.can+' Portionen'}">${mc?(mc===1?'1 fehlt':mc+' fehlen'):icon('users','sm')+' '+Math.min(e.can,20)+(e.can>20?'+':'')}</span>${cardPrice(e.r).replace(' <span>·</span> ','')}${cardDiet(e.r)}${e.r.own?' <span class="dtag own">Meins</span>':''}${rateTag(e.r.id)}</div>
       <div class="ings">${cardIngs(e.r)}</div>
     </button>${savBtn(e.r.id)}${pinBtn(e.r.id)}</div>`}
 const pinBtn=id=>`<button class="rpin" data-pin="${id}" aria-pressed="${isPin(id)}" aria-label="${isPin(id)?'Pin lösen':'Anpinnen'}">${icon('pin')}</button>`;
@@ -1784,9 +1787,16 @@ function sameNote(i){if(!i.ing)return'';const o=sameItems(i);if(o.length<2)retur
 // Schrittweite fürs schnelle Ab-/Zubuchen: 100 g / 100 ml, bei kg/l 0,1, bei Stück, Dose, Packung … 1
 const stepOf=u=>isCount(u)?1:(u==='g'||u==='ml')?100:.1;
 let openSw=null,swHint=!load('kk-swhint',0);   // Wisch-Hinweis, bis einmal gewischt wurde
-function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),st=fmtAmt(stepOf(i.unit),i.unit);
+// Schritte beim Wischen: Gemüse, Obst, Dosen … auch halb und viertel, Eier und Scheiben nur ganz, Gramm/ml passend zur Packung.
+// Mehr als da ist, wird nicht angeboten; der letzte Schritt heißt dann „alles“
+function swSteps(i){const u=i.unit,a=i.amt,f=Math.max(i.amt0||0,a);let m,p;
+  if(isCount(u)){const g=u==='Scheibe'||i.ing==='eier';m=g?[1,2,3]:[1,.5,.25];p=1}
+  else{const k=u==='g'||u==='ml'?1:1000,t=f*k;m=t>1500?[500,250,100]:t>=300?[200,100,50]:t>=100?[100,50,25]:[20,10,5];p=t>1500?500:t>=300?100:t>=100?50:10;m=m.map(x=>x/k);p/=k}
+  const L=m.filter(x=>x<a-1e-6);return{m:L.length<3?[a,...L]:L,p,all:L.length<3}}
+const swLab=(v,u,sg)=>{const[a,b]=isCount(u)?[FR[v]||fmtNum(v),'']:fmtAmt(v,u).split(' ');return`<b>${sg}${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}`};
+function itemRow(i){const d=left(i.exp),c=expCls(d),fr=fillR(i),st=swSteps(i),lb=(v,sg)=>swLab(v,i.unit,sg);
   return`<div class="sw${openSw===i.id?' open':''}" data-id="${i.id}"><div class="swa" aria-hidden="${openSw===i.id?'false':'true'}">
-      <button class="swm" data-sa="minus" tabindex="-1"><b>−</b>${esc(st)}</button><button class="swp" data-sa="plus" tabindex="-1"><b>+</b>${esc(st)}</button><button class="swd" data-sa="del" tabindex="-1">${icon('trash')}Löschen</button></div>
+      ${st.m.map((v,k)=>`<button class="swm" data-sa="minus" data-sv="${v}" tabindex="-1" aria-label="${st.all&&!k?'Alles verbraucht':esc(fmtAmt(v,i.unit))+' weniger'}">${st.all&&!k?'<b class="al">alles</b>':lb(v,'−')}</button>`).join('')}<button class="swp" data-sa="plus" data-sv="${st.p}" tabindex="-1" aria-label="${esc(fmtAmt(st.p,i.unit))} mehr">${lb(st.p,'+')}</button><button class="swd" data-sa="del" tabindex="-1" aria-label="Löschen">${icon('trash')}</button></div>
     <button class="it ${c}" data-id="${i.id}">
       <i class="dot fl-${c}"></i>
       <span class="itx"><span class="n">${esc(i.name)}</span>
@@ -1833,19 +1843,21 @@ $('#kList').addEventListener('click',e=>{const f=e.target.closest('[data-ufix]')
   if(f){i.unit=f.dataset.to;i.amt0=Math.max(i.amt,i.amt0||0);toast(`${i.name}: ${fmtAmt(i.amt,i.unit)}`,undo)}else{i.unitOk=true}save();renderAll()},true);
 $('#kList').onclick=e=>{
   if(e.target.closest('#vQshop')){const n=vQ.trim();const n2=n.charAt(0).toUpperCase()+n.slice(1);if(n){const k=addShop([{name:n2,ing:match(n)}]);toast(k?`„${n2}“ steht auf der Einkaufsliste`:`„${n2}“ stand schon auf der Einkaufsliste`)}return}
-  const a=e.target.closest('[data-sa]');if(a){swAct(a.closest('.sw').dataset.id,a.dataset.sa);return}
+  const a=e.target.closest('[data-sa]');if(a){swAct(a.closest('.sw').dataset.id,a.dataset.sa,+a.dataset.sv);return}
   const b=e.target.closest('.it');if(!b)return;
   if(Date.now()-swEnd<150)return;                                   // Klick direkt nach dem Wischen ignorieren
   if(openSw){closeSw();return}                                      // offene Zeile: Tippen schließt sie nur
   editDlg(items.find(i=>i.id===b.dataset.id))};
 // ---- Seitlich wischen: −/+ und Löschen ----
-const SWW=222;let drag=null,swEnd=0;
+const SWW=270;let drag=null,swEnd=0;
 function closeSw(){if(!openSw)return false;const el=$(`.sw[data-id="${openSw}"]`);if(el){el.classList.remove('open');el.querySelector('.swa').setAttribute('aria-hidden','true')}openSw=null;return true}
-function swAct(id,act){const i=items.find(x=>x.id===id);if(!i)return;const undo=snapshot();
+function swAct(id,act,sv){const i=items.find(x=>x.id===id);if(!i)return;const undo=snapshot();
   if(act==='del'){openSw=null;if(typeof goneDlg==='function'){goneDlg(i);return}items=items.filter(x=>x.id!==id);save();renderAll();toast(i.name+' gelöscht',undo);return}
-  const st=stepOf(i.unit),v=Math.round((i.amt+(act==='plus'?st:-st))*1000)/1000;
+  const st=sv||stepOf(i.unit),v=Math.round((i.amt+(act==='plus'?st:-st))*1000)/1000;
   if(v<=0){openSw=null;goneDlg(i);return}
-  const inf=act==='minus'&&!boxed(i)?markOpen(i):null;
+  // 2½ Dosen: zwei bleiben zu, die angebrochene wird ein eigener, offener Eintrag
+  const fr=v%1;if(act==='minus'&&boxed(i)&&i.unit!=='Stk'&&v>1&&fr>.01&&fr<.99&&openInfo(i)){const o=splitOpen(i,Math.floor(v),fr*unitG(i.unit,i.ing)),inf=markOpen(o);save();renderAll();toast(`${i.name}: ${fmtAmt(i.amt,i.unit)} zu, ${fmtAmt(o.amt,o.unit)} offen`+(inf?` · ${leftTxt(left(o.exp))}`:''),undo);return}
+  const inf=act==='minus'&&(!boxed(i)||v<1)?markOpen(i):null;
   i.amt=v;if(v>i.amt0)i.amt0=v;save();renderAll();toast(`${i.name}: noch ${fmtAmt(v,i.unit)}`+(inf?` · offen, ${leftTxt(left(i.exp))}`:''),undo)}
 $('#kList').addEventListener('pointerdown',e=>{const it=e.target.closest('.sw>.it');if(!it||e.button>0)return;const sw=it.parentElement;
   drag={sw,it,x:e.clientX,y:e.clientY,base:sw.classList.contains('open')?-SWW:0,dx:0,tr:[[performance.now(),0]],mode:null,id:e.pointerId}});
@@ -2809,9 +2821,9 @@ function topCard(best,wann){
   if(urgent.length)why.push('verbraucht '+urgent.slice(0,3).join(', '));
   if(!why.length)why.push(best.miss.length+best.xm||best.old?'fast alles da':'alles da');
   return`<div class="rw" data-r="${best.r.id}"><button class="rc top" data-r="${best.r.id}"><div class="toplb">${icon('star','sm')} Empfehlung ${wann}</div>
-    <div class="rch"><h3>${esc(best.r.name)}</h3><span class="pill green">${best.r.min} Min.</span></div>
+    <div class="rch">${hTit(best.r.name)}</div>
     <div class="topwhy">${esc(why.join(' · '))}</div>
-    <div class="meta">${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß${rpTag(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${savBtn(best.r.id)}${pinBtn(best.r.id)}</div>`}
+    <div class="meta">${icon('clock','sm')} ${best.r.min} Min. <span>·</span> ${best.kcal} kcal <span>·</span> ${best.p} g Eiweiß</div><div class="meta m2">${rpTag(best.r).replace(' <span>·</span> ','')}${cardDiet(best.r)}${rateTag(best.r.id)}</div><div class="ings">${cardIngs(best.r)}</div></button>${savBtn(best.r.id)}${pinBtn(best.r.id)}</div>`}
 
 // ================= Reste =================
 const isRest=i=>!!i.rest;
