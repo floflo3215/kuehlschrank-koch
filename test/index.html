@@ -17,10 +17,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <script>try{new RegExp('(?<!a)b')}catch(e){document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<p style="padding:40px 20px;font:17px sans-serif">Für Kühlschrank-Koch braucht dein iPhone mindestens iOS 16.4. Bitte unter Einstellungen → Allgemein → Softwareupdate aktualisieren.</p>'})}</script>
-<link rel="stylesheet" href="style.css?v=myah3l9e">
+<link rel="stylesheet" href="style.css?v=myahlekr">
 </head>
 <body>
-<div style="background:#ffd23f;color:#1a1a1a;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:calc(5px + env(safe-area-inset-top,0px)) 12px 5px">TESTVERSION · Füttern auf Tag › Heute, Futterplan heißt jetzt Tagesportion · Stand 30.12., 19:33</div>
+<div style="background:#ffd23f;color:#1a1a1a;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:calc(5px + env(safe-area-inset-top,0px)) 12px 5px">TESTVERSION · Heute aufgeräumt: Essen und Trinken in einem Feld, Hund mit eigenem Fe · Stand 30.12., 19:47</div>
 
 <h1 class="vh">Kühlschrank-Koch</h1>
 
@@ -61,12 +61,11 @@
   <button class="bxopen bxquiet" id="boxBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 11v2M15 11v2"/></svg> Schränke verwalten</button>
 </section>
 
-<section id="v-woc" class="wrap hide"><div class="prow"></div><div id="wBody"></div></section>
-<section id="v-zie" class="wrap hide"><div class="prow"></div><div id="zBody"></div></section>
+<section id="v-woc" class="wrap hide"><div class="thead"><div class="hdate" id="wDate"></div><div class="prow"></div></div><div id="wBody"></div></section>
+<section id="v-zie" class="wrap hide"><div class="thead"><div class="hdate"><span class="dt"><b>Gewicht und Ziel</b></span></div><div class="prow"></div></div><div id="zBody"></div></section>
 <section id="v-mue" class="wrap hide"><h2>Müll</h2><div id="mueBody"></div></section>
 <section id="v-heu" class="wrap hide">
-  <div class="prow" id="hUsers"></div>
-  <div class="hdate" id="hDate"></div>
+  <div class="thead"><div class="hdate" id="hDate"></div><div class="prow" id="hUsers"></div></div>
   <div id="hBody"></div>
 </section>
 <section id="v-pla" class="wrap hide">
@@ -155,7 +154,7 @@
 
 <script src="vendor/html5-qrcode.min.js" defer></script>
 <script src="vendor/pdf.min.js" defer></script>
-<script src="bonocr.js?v=myah3l9e" defer></script>
-<script src="app.js?v=myah3l9e" defer></script>
+<script src="bonocr.js?v=myahlekr" defer></script>
+<script src="app.js?v=myahlekr" defer></script>
 </body>
 </html>
