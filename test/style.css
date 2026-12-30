@@ -969,3 +969,14 @@ html.fest{overflow:hidden}html.fest.rinne{scrollbar-gutter:stable}
 .mSuche .mStrasse summary{font-weight:600;color:var(--mute)}
 .mSuche .mStrasse p{line-height:1.75;font-variant-numeric:tabular-nums}
 .mSuche summary{min-height:44px;padding:10px 0;overflow-wrap:anywhere;cursor:pointer}
+.fuk{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px 12px;margin:0 0 12px;box-shadow:var(--sh)}
+.fukh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.fukh b{display:flex;align-items:center;gap:8px}
+.fuk .note{margin:0 0 10px}.fuk .pri{width:100%}
+.fukm{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}.fukm button{justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:0;min-height:48px;padding:6px 12px;text-align:left}.fukm small{font-weight:500;color:var(--mute);overflow-wrap:anywhere}.fukm b{display:flex;align-items:center;gap:6px}.fukm .da{opacity:.65}
+.fub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:2px 0 14px;padding:0 4px}.fub small{color:var(--mute);font-size:13px}
+.fupl{width:100%;margin:2px 0 8px}
+.fuamt{align-items:center;margin-top:10px}.fuamt span{align-self:center;color:var(--mute);font-weight:600}
+.fuw{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 4px}.fuw button{min-height:44px;padding:0;border-radius:12px;background:var(--card);border:1.5px solid var(--edge);color:var(--ink);font-weight:600}.fuw .hat{border-color:var(--green)}.fuw [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fum{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.fum>b{display:block}.fue{display:grid;grid-template-columns:minmax(0,1fr) 62px auto 44px;gap:6px;align-items:center;margin:8px 0}.fue select,.fue input{min-width:0;width:100%}.fue span{font-size:14px;color:var(--mute)}.fum .mini,#fpKo{min-height:44px;margin-top:6px}
+#fuB .chip{min-height:44px}#fpKo{margin-top:12px}
+.nk{margin:6px 0 16px}.nk h3{margin:0 0 6px}.nkr{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 6px 8px 12px;margin-bottom:6px}.nkr>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.nkr small{display:block;color:var(--mute)}.nkr .mini{min-height:44px;flex:none}.nkd{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--green)}
