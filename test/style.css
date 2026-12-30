@@ -985,3 +985,5 @@ html.fest{overflow:hidden}html.fest.rinne{scrollbar-gutter:stable}
 .nk{margin:6px 0 16px}.nk h3{margin:0 0 6px}.nkr{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 6px 8px 12px;margin-bottom:6px}.nkr>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.nkr small{display:block;color:var(--mute)}.nkr .mini{min-height:44px;flex:none}.nkd{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--green)}
 .fufo{display:flex;flex-wrap:wrap;gap:8px;margin:10px 4px}.fufo button{flex:1 1 100%;min-height:44px}#fnE{color:var(--red,#b3261e)}
 #fnA{grid-template-columns:repeat(3,1fr)}
+.mhow{margin:0 0 4px;padding-left:22px}.mhow li{margin:0 0 10px}.mhow li::marker{font-weight:700}
+.mkt.frei b,.mks .frei{color:var(--red)}.mkt.frei.heute b{color:var(--card);background:var(--red)}.mkf{display:flex;flex-wrap:wrap;gap:2px 12px;margin:8px 6px 0;font-size:14px;color:var(--mute)}.mkf b{flex-basis:100%;font-size:13px}.mkf i{font-style:normal;font-weight:700;color:var(--red)}.mkal+.bxopen,.bxopen+.mkal{margin-top:12px}#mFt .warnbox{margin:12px 0}
