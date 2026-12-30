@@ -43,28 +43,32 @@
 <section id="v-mrk" class="wrap hide"><div id="mBody"></div></section>
 
 <section id="v-kue" class="wrap hide">
-  <h2>Vorrat</h2>
+  <h2>Vorrat</h2><div id="kMue"></div>
 <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" aria-label="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div></div>
+    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" aria-label="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div>
+    <button class="sec fbtn" id="vfBtn" aria-expanded="false" aria-controls="vfBox0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="vfN" class="hide"></b></button></div>
+  <div class="vfb hide" id="vfBox0" role="group" aria-label="Vorrat filtern">
+    <label><span>Art</span><select id="vfArt" data-k="art"></select></label>
+    <label><span>Zustand</span><select id="vfSt" data-k="st"></select></label>
+    <label><span>Schrank</span><select id="vfBox" data-k="box"></select></label></div>
   <div class="row2">
     <button class="pri big" id="scanBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <div class="chips" id="vCat" role="group" aria-label="Nur eine Kategorie zeigen"></div>
   <div id="kList"></div>
   <button class="bxopen bxquiet" id="boxBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 11v2M15 11v2"/></svg> Schränke verwalten</button>
 </section>
 
-<section id="v-woc" class="wrap hide"><div class="prow"></div><div id="wBody"></div></section>
-<section id="v-zie" class="wrap hide"><div class="prow"></div><div id="zBody"></div></section>
+<section id="v-woc" class="wrap hide"><div class="thead"><div class="hdate" id="wDate"></div><div class="prow"></div></div><div id="wBody"></div></section>
+<section id="v-zie" class="wrap hide"><div class="thead"><div class="hdate"><span class="dt"><b>Gewicht und Ziel</b></span></div><div class="prow"></div></div><div id="zBody"></div></section>
 <section id="v-mue" class="wrap hide"><h2>Müll</h2><div id="mueBody"></div></section>
 <section id="v-heu" class="wrap hide">
-  <div class="prow" id="hUsers"></div>
-  <div class="hdate" id="hDate"></div>
+  <div class="thead"><div class="hdate" id="hDate"></div><div class="prow" id="hUsers"></div></div>
   <div id="hBody"></div>
 </section>
 <section id="v-pla" class="wrap hide">
   <h2>Plan</h2>
+  <div id="nkBody"></div>
   <div id="plBody"></div>
   <button class="bxopen bxquiet" id="proB"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg> Eigenen Prospekt einlesen</button>
 </section>
