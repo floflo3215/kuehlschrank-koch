@@ -17,10 +17,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <script>try{new RegExp('(?<!a)b')}catch(e){document.addEventListener('DOMContentLoaded',function(){document.body.innerHTML='<p style="padding:40px 20px;font:17px sans-serif">Für Kühlschrank-Koch braucht dein iPhone mindestens iOS 16.4. Bitte unter Einstellungen → Allgemein → Softwareupdate aktualisieren.</p>'})}</script>
-<link rel="stylesheet" href="style.css?v=my9s0izw">
+<link rel="stylesheet" href="style.css?v=my9zbmao">
 </head>
 <body>
-<div style="background:#ffd23f;color:#1a1a1a;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:calc(5px + env(safe-area-inset-top,0px)) 12px 5px">TESTVERSION · Tierfutter: Füttern, Futterplan, Nachkaufen · Stand 30.12., 07:50</div>
+<div style="background:#ffd23f;color:#1a1a1a;font:600 13px/1.4 system-ui,sans-serif;text-align:center;padding:calc(5px + env(safe-area-inset-top,0px)) 12px 5px">TESTVERSION · Vorrat: Filter zum Ausklappen, Haustiere immer da · Stand 30.12., 11:15</div>
 
 <h1 class="vh">Kühlschrank-Koch</h1>
 
@@ -47,12 +47,16 @@
 <section id="v-kue" class="wrap hide">
   <h2>Vorrat</h2>
 <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" aria-label="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div></div>
+    <input id="vQ" type="search" placeholder="Vorrat durchsuchen" aria-label="Vorrat durchsuchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="vQx" aria-label="Suche leeren">×</button></div>
+    <button class="sec fbtn" id="vfBtn" aria-expanded="false" aria-controls="vfBox0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="vfN" class="hide"></b></button></div>
+  <div class="vfb hide" id="vfBox0" role="group" aria-label="Vorrat filtern">
+    <label><span>Art</span><select id="vfArt" data-k="art"></select></label>
+    <label><span>Zustand</span><select id="vfSt" data-k="st"></select></label>
+    <label><span>Schrank</span><select id="vfBox" data-k="box"></select></label></div>
   <div class="row2">
     <button class="pri big" id="scanBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg> Scannen</button>
     <button class="sec big" id="addBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Eintragen</button>
   </div>
-  <div class="chips" id="vCat" role="group" aria-label="Nur eine Kategorie zeigen"></div>
   <div id="kList"></div>
   <button class="bxopen bxquiet" id="boxBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M9 11v2M15 11v2"/></svg> Schränke verwalten</button>
 </section>
@@ -151,7 +155,7 @@
 
 <script src="vendor/html5-qrcode.min.js" defer></script>
 <script src="vendor/pdf.min.js" defer></script>
-<script src="bonocr.js?v=my9s0izw" defer></script>
-<script src="app.js?v=my9s0izw" defer></script>
+<script src="bonocr.js?v=my9zbmao" defer></script>
+<script src="app.js?v=my9zbmao" defer></script>
 </body>
 </html>
