@@ -654,3 +654,25 @@ Grobe Richtwerte für Restaurant, Imbiss und Kantine, keine Messwerte einzelner 
 | Berliner mit Marmelade | 70 g | 231 | 70 g Berliner/Pfannkuchen/Krapfen (Hefeteig) frittiert, gefüllt mit Konfitüre |
 | Rote Grütze mit Vanillesauce | 200 g | 191 | 200 g Rote Grütze mit Vanillesauce |
 | Gebackene Banane mit Honig | 178 g | 313 | 50 g Backteig ungesüßt, mit Bier, roh + 100 g Banane roh + 8 g Rapsöl/Rüböl + 20 g Honig |
+
+## Richtwerte für Kinder und Jugendliche (`www/personen.js`)
+
+Abgerufen am 31.12.2026. DGE/ÖGE-Referenzwerte für die Nährstoffzufuhr, Altersgruppen 1 bis unter 19 Jahre, getrennt nach Geschlecht:
+
+- Alle Nährstoffe: DGE Referenzwerte-Tool, https://www.dge.de/wissenschaft/referenzwerte-tool/ (Filter: Kinder und Jugendliche)
+- Gegengeprüft: Energie https://www.dge.de/wissenschaft/referenzwerte/energie/, Protein https://www.dge.de/wissenschaft/referenzwerte/protein/, Wasser https://www.dge.de/wissenschaft/referenzwerte/wasser/, Vitamin A https://www.dge.de/wissenschaft/referenzwerte/vitamin-a/
+
+Energie nach PAL 1,4 / 1,6 / 1,8 (1 bis unter 4 Jahre nur 1,4 und 1,6). Energie und Protein (g/Tag) gelten für das Referenzgewicht der Altersgruppe. Fett: Mitte des Richtwerts (30–40 %, 30–35 %, 30 %). Kein Wert in der App: Ballaststoffe (die DGE nennt für diese Altersgruppen keinen) sowie Salz und Grundumsatz (nicht belegt).
+
+Größe und Gewicht (nur um Tippfehler zu erkennen): 3. und 97. Perzentile aus KiGGS, Robert Koch-Institut, Referenzperzentile, 2. Auflage 2013, https://edoc.rki.de/handle/176904/3254. Die Zuschläge darauf sind eigene Wahl.
+
+Hinweise für Kinder:
+
+- Nüsse: BfR, https://www.bfr.bund.de/presseinformation/erstickungsgefahr-von-kleinkindern-durch-nuesse; Netzwerk Gesund ins Leben, Handlungsempfehlungen für das Kleinkindalter (2022)
+- Rohes vom Tier, durchgaren: BfR, Fragen und Antworten zu Lebensmittelinfektionen im Privathaushalt (22.08.2024) und Presseinformation 11/2012 (Kinder unter 5 Jahren)
+- Honig im ersten Jahr: BfR, Fragen und Antworten zum Botulismus
+- Alkohol: DGE Referenzwerte-Tool (Kinder und Jugendliche: keiner); BZfE, Weihnachtsessen mit Kleinkindern. Energydrinks: BfR
+
+## Allergene (`www/allergene.js`)
+
+Die 14 Gruppen: Anhang II der Verordnung (EU) Nr. 1169/2011, konsolidierte Fassung vom 01.04.2025, https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:02011R1169-20250401. Welche Katalog-Zutat zu welcher Gruppe gehört, ist eigene, vorsichtige Zuordnung und kein Nachweis.

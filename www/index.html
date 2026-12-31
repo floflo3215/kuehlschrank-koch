@@ -23,7 +23,7 @@
 <h1 class="vh">Kühlschrank-Koch</h1>
 
 <main>
-<div class="wrap subwrap"><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="gsBtn" aria-label="Suche über alles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="gear" id="logo" aria-label="Einstellungen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div></div>
+<div class="wrap subwrap"><div id="ueb" class="hide" role="status"></div><div class="subrow"><div id="subnav" class="subnav" role="tablist"></div><b id="secTitle" class="sectitle hide"></b><button class="gear" id="gsBtn" aria-label="Suche über alles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button class="gear" id="logo" aria-label="Einstellungen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stat" hidden></div><div id="tmBar" class="hide" role="group" aria-label="Laufende Timer"></div></div>
 <div id="upd" class="wrap hide"></div>
 
 <section id="v-rez" class="wrap">
@@ -31,15 +31,17 @@
     <input id="rQ" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
     <button class="sec fbtn" id="fBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="fN" class="hide"></b></button></div>
   <div class="subnav mealb" id="fMealB" role="tablist" aria-label="Mahlzeit"></div>
+  <div class="fqk" id="fQk" role="group" aria-label="Schnellfilter"></div><div id="fGek"></div>
   <div class="fact"><div id="fAct" role="group" aria-label="Aktive Filter"></div><p class="note" id="rCount" aria-live="polite"></p></div>
   <div class="shead">
     <h2>Vorschläge</h2>
-    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> Eigenes Rezept</span></button></div>
+    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> <span class="ownl">Eigenes </span>Rezept</span></button><button class="sec mini" id="tmNeu" aria-label="Timer"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
     <div class="stepper" aria-label="Portionen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
       <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button></div>
   </div>
   <div id="rList"></div>
 </section>
+<section id="v-gep" class="wrap hide"><div id="gBody"></div></section>
 <section id="v-mrk" class="wrap hide"><div id="mBody"></div></section>
 
 <section id="v-kue" class="wrap hide">
@@ -86,7 +88,7 @@
   </div></details>
 </section>
 <section id="v-aus" class="wrap hide">
-  <h2>Ausgaben</h2>
+  <h2>Monatsübersicht</h2>
   <div id="ausBody"></div>
 </section>
 <section id="v-chk" class="wrap hide">
@@ -107,8 +109,9 @@
   <div class="addrow"><input id="sName" placeholder="Was fehlt?" aria-label="Auf die Einkaufsliste" autocomplete="off"><button class="pri" id="sAdd" aria-label="Hinzufügen">+</button><button class="sec ibtn hide" id="sCopy" aria-label="Liste kopieren"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button></div>
   <span class="vh" id="sCount"></span>
   <button class="swt" id="sStock" role="switch" aria-checked="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M6 10h12M9 5.5v2M9 13v3"/></svg><span>Abgehaktes direkt in den Vorrat</span><i></i></button>
-  <div class="bonrow"><button class="sec" id="bonBtn" aria-haspopup="dialog"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> Kassenbon</button><button class="sec" id="ausBtn" data-mon="1"><span>Ausgaben</span> <b id="ausSum"></b></button></div>
+  <div class="bonrow"><button class="sec" id="bonBtn" aria-haspopup="dialog"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M14 2v5h5M9 12h7M9 16h7"/></svg> Kassenbon</button><button class="sec" id="ausBtn" data-mon="1"><span>Monat</span> <b id="ausSum"></b></button></div>
   <div id="sList"></div>
+  <div id="sTip"></div>
 </section>
 </main>
 
@@ -148,7 +151,8 @@
 <div id="toast" class="hide" role="status"><span id="tTxt"></span><button id="tAct" class="hide"></button><button id="tUndo">Rückgängig</button></div>
 
 <div id="bub" class="bub hide" aria-hidden="true"></div>
-<nav id="dial" aria-label="Bereiche – wischen oder antippen"><div class="wheel" aria-hidden="true"><i></i></div><div id="dItems"></div><span class="grip" aria-hidden="true"></span></nav>
+<div id="licht" aria-hidden="true"></div>
+<nav id="dial" aria-label="Bereiche – wischen oder antippen"><div class="grund" aria-hidden="true"></div><div class="wheel" aria-hidden="true"><canvas></canvas><canvas class="heiss"></canvas></div><div class="glas" aria-hidden="true"></div><span class="mark" aria-hidden="true"></span><div id="dItems"></div><span class="grip" aria-hidden="true"></span></nav>
 
 <script src="vendor/html5-qrcode.min.js" defer></script>
 <script src="vendor/pdf.min.js" defer></script>
