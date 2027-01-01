@@ -27,19 +27,14 @@
 <div id="upd" class="wrap hide"></div>
 
 <section id="v-rez" class="wrap">
-  <div class="srow"><div class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-    <input id="rQ" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button></div>
-    <button class="sec fbtn" id="fBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="fN" class="hide"></b></button></div>
-  <div class="subnav mealb" id="fMealB" role="tablist" aria-label="Mahlzeit"></div>
-  <div class="fqk" id="fQk" role="group" aria-label="Schnellfilter"></div><div id="fGek"></div>
-  <div class="fact"><div id="fAct" role="group" aria-label="Aktive Filter"></div><p class="note" id="rCount" aria-live="polite"></p></div>
-  <div class="shead">
-    <h2>Vorschläge</h2>
-    <div class="ownb"><button class="sec mini" id="ownAdd" aria-label="Eigenes Rezept anlegen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span> <span class="ownl">Eigenes </span>Rezept</span></button><button class="sec mini" id="tmNeu" aria-label="Timer"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
-    <div class="stepper" aria-label="Portionen"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.9.2 5 2 5 4.9"/></svg>
-      <button class="sec" id="pMinus" aria-label="weniger Portionen">−</button><b id="pNum">2</b><button class="sec" id="pPlus" aria-label="mehr Portionen">+</button></div>
-  </div>
+  <div class="search rsuch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+    <input id="rQ" type="search" placeholder="Rezepte suchen" aria-label="Rezepte suchen" enterkeyhint="search" autocomplete="off"><button class="qx hide" id="rQx" aria-label="Suche leeren">×</button>
+    <button id="fBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span>Filter</span><b id="fN" class="hide"></b></button></div>
+  <div class="rwahl"><select id="fMealS" aria-label="Mahlzeit"></select><select id="pSel" aria-label="Portionen"></select><button class="sec" id="tmNeu" aria-label="Timer"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>
+  <div class="fqk hide" id="fQk" role="group" aria-label="Filter"></div>
+  <p id="rCount" class="hide" aria-live="polite"></p>
   <div id="rList"></div>
+  <button class="lnk rown" id="ownAdd">Eigenes Rezept anlegen</button>
 </section>
 <section id="v-gep" class="wrap hide"><div id="gBody"></div></section>
 <section id="v-mrk" class="wrap hide"><div id="mBody"></div></section>
