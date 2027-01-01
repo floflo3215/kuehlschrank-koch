@@ -1116,3 +1116,4 @@ body:has(#ckm:not(.hide)) #toast{z-index:31}body:has(#kgW:not(.hide)) #toast#toa
 .wpi .wpge{color:var(--orange)}
 :root{--wpr:#c0311c}@media(prefers-color-scheme:dark){:root{--wpr:var(--red)}}@media(prefers-color-scheme:light){#v-pla,#dlgIn:has(#wpA),#dlgIn:has(.plms){--mute:#4f6774;--green:#1f6b3e}}
 .wpkopf .sec:disabled,.wpkopf .x:disabled,.wpfu .pri:disabled{opacity:1}.schild{position:fixed;inset:0;z-index:15}
+.spn{display:flex;gap:8px;align-items:flex-start}.spn .ic{flex:none;margin-top:2px}.spn b{color:var(--ink);font-weight:650}.stile small.spk{color:var(--orange);font-size:12.5px;line-height:1.25;font-weight:650}
